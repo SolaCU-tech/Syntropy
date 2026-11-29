@@ -1,6 +1,6 @@
 # Syntropy — Project Brief and Design Specification
 
-> Repo copy of the Claude Doc (exported 24 Nov 2026). The Claude Doc in the Syntropy Project is the master; update both together when a decision changes.
+> Repo copy of the Claude Doc (exported 24 Nov 2026, Phase 3.5 and engineering conventions synced 29 Nov 2026). The Claude Doc in the Syntropy Project is the master; update both together when a decision changes.
 
 Nov 24, 2026 · @Akande Solabomi
 
@@ -23,6 +23,8 @@ This is the single source of truth for building Syntropy. It combines the SRS v0
 | Open | Not decided. Needs an answer before the work that depends on it. |
 
 Implementation suggestions are not product requirements until marked Agreed.
+
+After the MVP demo target passes (section 21), plan and record updates in the Claude Doc, and keep this document describing the system as built.
 
 ## 2. Product overview
 
@@ -746,7 +748,7 @@ The MVP is done when one clear demo works end to end and the integrity gates bel
 
 ## 22. Implementation roadmap
 
-The MVP is Phases 0–5, with offline entry built into Phase 3 and Ask into Phase 5; each phase ends at an exit gate.
+The MVP is Phases 0–5, with offline entry built into Phase 3, operations (scheduling, email, monitoring) as Phase 3.5, and Ask into Phase 5; each phase ends at an exit gate.
 
 **The MVP ends at Phase 5, with Ask and offline entry included**
 
@@ -756,6 +758,7 @@ The MVP is Phases 0–5, with offline entry built into Phase 3 and Ask into Phas
 | 1 Schema registry | Pydantic SSD, versions | Retail SSD valid |
 | 2 Storage | JSONB records, links | Benchmark done |
 | 3 Workspace UI | Tables, forms, offline | Sync tests pass |
+| 3.5 Operations | Scheduling, email, monitoring | Scheduled job, email and error tracking verified |
 | 4 AI generation | Profile, propose, QA | Eval set scored |
 | 5 Business MVP | Ask, reports, insights | Demo target passes (**MVP complete**) |
 | 6 AI adaptation | Suggestions, approvals; exports, dashboards | After the MVP |
@@ -763,18 +766,23 @@ The MVP is Phases 0–5, with offline entry built into Phase 3 and Ask into Phas
 
 *Roadmap · 8 phases, MVP after Phase 5. (Diagram redrawn as a table from the Claude Doc for the repo copy.)*
 
-Work runs left to right and then onto the second row; nothing in a phase starts before the previous gate passes. Changes from the SRS: offline entry joins Phase 3, and Ask moves from Phase 7 into Phase 5.
+Work runs left to right and then down to the next row; nothing in a phase starts before the previous gate passes. Changes from the SRS: offline entry joins Phase 3, Phase 3.5 (operations) is new, and Ask moves from Phase 7 into Phase 5.
 
 **Deliverables per phase**
 
-0. **Foundation:** monorepo, Docker Compose (PostgreSQL, Redis, MinIO), Django + DRF, React + Vite, CI, test harness, design tokens.
-1. **Schema registry:** Pydantic SSD v1 with JSON Schema; versioned registry with immutable snapshots; workspace, membership and resolver; the hand-written retail SSD passes validation.
-2. **Storage:** JSONB records, scoped relationships, uniqueness, transactions and adversarial integrity tests; the JSONB vs physical-table benchmark, with a decision recorded in ADR-08/09.
-3. **Workspace UI:** SSD-driven table, record page, generated form and filter builder; app shell and navigation; PWA shell, IndexedDB cache, sync queue and the sync endpoint, with the adversarial offline tests.
-4. **AI generation:** onboarding flow; upload and profiling; provider interface; schema proposal and independent QA; mapping, reconciliation and review items; the generation and review screens; the evaluation set and its scores.
-5. **Business MVP:** activation and transactional import; starter reports and Home dashboard; insight detectors and cards; Ask with the interpretation strip and query builder; saved reports; roles; quotas and cost tracking; deployment hardening. Exit gate: the demo target in section 21.
-6. **AI adaptation:** suggestions feed, impact previews, approvals, additive migrations, versioning and audit; CSV/PDF exports; custom dashboards; data-quality panel.
-7. **Expanded inputs and intelligence:** handwritten ledgers, anomaly detection and weekly digests, advanced reports, schema restructuring.
+- **Phase 0 — Foundation:** monorepo, Docker Compose (PostgreSQL, Redis, MinIO), Django + DRF, React + Vite, CI, test harness, design tokens.
+- **Phase 1 — Schema registry:** Pydantic SSD v1 with JSON Schema; versioned registry with immutable snapshots; workspace, membership and resolver; the hand-written retail SSD passes validation.
+- **Phase 2 — Storage:** JSONB records, scoped relationships, uniqueness, transactions and adversarial integrity tests; the JSONB vs physical-table benchmark, with a decision recorded in ADR-08/09.
+- **Phase 3 — Workspace UI:** SSD-driven table, record page, generated form and filter builder; app shell and navigation; PWA shell, IndexedDB cache, sync queue and the sync endpoint, with the adversarial offline tests.
+- **Phase 3.5 — Operations** (added 26 November 2026). It comes before AI generation because onboarding needs verification and "workspace ready" emails, and long AI jobs need monitoring from the start.
+  - **Scheduling:** Celery Beat with database-stored schedules (django-celery-beat recommended). Every scheduled job carries and revalidates its workspace context. First jobs: a nightly insight-refresh slot (filled in Phase 5), clean-up of expired uploads and abandoned onboarding drafts, and retries for stuck sync batches.
+  - **Email:** a transactional email provider behind one sending interface (provider Open, section 23). Templates for email verification, password reset, member invites and "workspace ready". Mailpit in Docker Compose for local testing. Sending runs as Celery jobs with retries; failures and bounces are logged.
+  - **Monitoring:** error tracking for backend, workers and frontend (Sentry recommended), tagged with workspace and job IDs, with no record values in error reports. Structured JSON logs. Health checks for web, workers, Redis and PostgreSQL. Alerts when jobs fail repeatedly.
+  - **Exit gate:** a scheduled job runs and logs; a verification email arrives in Mailpit and through the real provider in a test; a deliberate error appears in error tracking with its workspace tag.
+- **Phase 4 — AI generation:** onboarding flow; upload and profiling; provider interface; schema proposal and independent QA; mapping, reconciliation and review items; the generation and review screens; the evaluation set and its scores.
+- **Phase 5 — Business MVP:** activation and transactional import; starter reports and Home dashboard; insight detectors and cards; Ask with the interpretation strip and query builder; saved reports; roles; quotas and cost tracking; deployment hardening. Exit gate: the demo target in section 21.
+- **Phase 6 — AI adaptation:** suggestions feed, impact previews, approvals, additive migrations, versioning and audit; CSV/PDF exports; custom dashboards; data-quality panel.
+- **Phase 7 — Expanded inputs and intelligence:** handwritten ledgers, anomaly detection and weekly digests, advanced reports, schema restructuring.
 
 ## 23. Open decisions and risks
 
@@ -797,6 +805,8 @@ The storage benchmark and the AI provider check are the two open items that bloc
 | Handwriting | Acceptable extraction accuracy and human verification process | Phase 7 |
 | Data governance | Retention, deletion, export, backup and incident procedures | Phase 5 |
 | Metrics | Measured p95 latency, import throughput, reliability and AI spend targets | Phase 5 |
+| Operations providers | Choose the transactional email service; confirm Sentry or an alternative for error tracking | Phase 3.5 |
+| Hosting | Production host for web, workers, PostgreSQL and Redis; S3 or a compatible service replacing MinIO | Phase 5 |
 
 **Risks** (from the SRS review on 23 October 2026; still relevant)
 
@@ -832,6 +842,28 @@ The first sprint builds the deterministic foundation (repo, SSD, registry, one d
 - **Secrets:** never paste or screenshot real passwords, API keys or connection strings into chat. Use `.env` files that are git-ignored, with a committed `.env.example`.
 - **Changes to this document:** when a decision changes, update the decision register (section 4) with the new status rather than letting chats drift. Superseded decisions stay listed.
 - **Build order:** follow the roadmap phases and their exit gates; don't start AI work before Phase 3 passes.
+
+### Engineering conventions
+
+Defaults for decisions the spec hadn't made, added 26 November 2026. All are Recommended. Phases 0–2 are already built, so **where the repo already does something different, the repo wins**: update this table to match it rather than changing working code.
+
+| Area | Convention | Status |
+| --- | --- | --- |
+| Language versions | Python 3.12 and the current Node LTS, pinned in `.python-version` and `.node-version`; CI uses the same files | Recommended |
+| Python packaging | `pyproject.toml` with a lockfile (uv recommended) | Recommended |
+| Python quality | ruff for linting and formatting; pytest; pre-commit hooks run ruff before each commit | Recommended |
+| Frontend quality | ESLint + Prettier; TypeScript strict mode; `tsc --noEmit` in CI | Recommended |
+| CI | GitHub Actions: backend lint and tests, frontend lint, type-check and tests, OpenAPI types up to date | Recommended |
+| Auth library | django-allauth in headless mode for sign-up, email verification, password reset and later Google sign-in, on the session-cookie setup (ADR-24) | Recommended |
+| File parsing | openpyxl (read-only mode) for XLSX; Python's csv module with encoding and delimiter detection; values stay strings until profiling types them; pandas or polars only if profiling needs them | Recommended |
+| Pagination | Cursor pagination for record lists (stable while records are added, including by sync); page numbers for short lists | Recommended |
+| API versioning | No version prefix until there is a public API; the generated OpenAPI types keep frontend and backend in step | Recommended |
+| Currency | One currency per workspace in the MVP (₦ default), stored on the workspace; multi-currency later | Recommended |
+| Removing records | Archive (hidden from lists, kept for history and reports) is the default; hard delete only for records nothing links to | Recommended |
+| Language | English only in the MVP, with UI strings written through an i18n layer (react-i18next, Django gettext) so Pidgin or Yoruba can follow | Recommended |
+| Browser support | Latest two versions of Chrome, Edge, Firefox and Safari; Chrome on low-end Android phones is a test target | Recommended |
+
+Scheduling, email and monitoring are planned as Phase 3.5 (section 22). Hosting stays Open (section 23).
 
 ## 25. Glossary
 
