@@ -8,14 +8,27 @@ The single source of truth for what to build is [`docs/syntropy-spec.md`](docs/s
 
 ## Status
 
-**Phase 3 — Workspace UI.** The app shell with the nine-item navigation, sign-in, the tables
+**Phase 3.5 — Operations.** Scheduled jobs (Celery Beat with schedules stored in the database:
+an every-minute heartbeat, a sync watch, the nightly insight-refresh slot and clean-up), each
+per-workspace job revalidating its workspace. Transactional email through one sending
+interface (Celery jobs with retries and a delivery log), with templates for email
+verification, password reset, member invites and "workspace ready": Mailpit locally, Resend in
+production. Sign-up with email verification and password reset (django-allauth headless).
+Monitoring: Sentry for the backend, workers and the app (tagged with workspace and job IDs, no
+record values), JSON logs with request, workspace and job IDs, a readiness check for
+PostgreSQL, Redis and workers, and alerts when a job keeps failing. See
+[`docs/operations.md`](docs/operations.md). Exit gate: a scheduled job runs and logs; a
+verification email arrives in Mailpit and through Resend; a deliberate error appears in Sentry
+with its workspace tag.
+
+Phase 3 — Workspace UI. The app shell with the nine-item navigation, sign-in, the tables
 index, an SSD-driven table view (search, filter chips, server-side sorting and pages), record
 pages with linked records, and generated forms with link pickers that can create a linked
 record inline. Offline entry: the app installs as a PWA and opens with no connection, reads
 come from an IndexedDB cache, and creates and edits go through a sync queue
 (`POST /api/workspaces/{id}/sync/`) with idempotency keys, conflicts the user resolves, and
 rejections the user fixes. Exit gate: sync tests pass (backend adversarial tests and the
-Playwright offline journeys).
+Playwright offline journeys). Passed its gate.
 
 Phase 2 — Storage. Business records as JSONB rows with links in a relational link table,
 workspace- and table-scoped foreign keys, a unique-value registry, delete policies,
@@ -52,7 +65,7 @@ docker-compose.yml   PostgreSQL, Redis and MinIO for local development
 The commands below are for PowerShell, run from the repository root.
 
 ```powershell
-# 1. Start PostgreSQL, Redis and MinIO
+# 1. Start PostgreSQL, Redis, MinIO and Mailpit
 docker compose up -d
 
 # 2. Backend
@@ -81,7 +94,17 @@ If PowerShell refuses to run `Activate.ps1`, run
 The frontend's dev server forwards `/api` to Django, so the browser sees one site and the
 session cookie and CSRF token work without CORS (ADR-24).
 
-To run everything (Django, a Celery worker and Vite) in Docker instead:
+Background jobs (emails, scheduled jobs) need a Celery worker and the scheduler, each in its
+own terminal with the venv active, from `backend/`:
+
+```powershell
+celery -A config worker --pool=solo --loglevel=info   # --pool=solo is needed on Windows
+celery -A config beat --loglevel=info                 # queues the scheduled jobs
+```
+
+Emails sent locally land in Mailpit at http://localhost:8025, never in a real inbox.
+
+To run everything (Django, a Celery worker, the scheduler and Vite) in Docker instead:
 `docker compose --profile app up -d`.
 
 ## Running the checks
@@ -140,7 +163,8 @@ Interactive API docs are at http://localhost:8000/api/docs/ while `DJANGO_DEBUG=
 | What | URL |
 | --- | --- |
 | Frontend | http://localhost:5173 |
-| API health | http://localhost:8000/api/health/ |
+| API health | http://localhost:8000/api/health/ (readiness: `/api/health/ready/`) |
+| Mailpit (local email inbox) | http://localhost:8025 |
 | API docs | http://localhost:8000/api/docs/ |
 | Django admin | http://localhost:8000/admin/ |
 | MinIO console | http://localhost:9001 (user `syntropy`, password `syntropy-dev-secret`) |

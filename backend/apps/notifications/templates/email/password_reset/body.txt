@@ -1,0 +1,10 @@
+{% autoescape off %}Hello{% if first_name %} {{ first_name }}{% endif %},
+
+Someone asked to reset the password for your Syntropy account. To choose a new password, open this link:
+
+{{ reset_url }}
+
+If it wasn't you, ignore this email: your password stays the same.
+
+Syntropy
+{% endautoescape %}

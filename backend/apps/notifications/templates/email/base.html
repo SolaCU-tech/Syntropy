@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{% block title %}Syntropy{% endblock %}</title>
+</head>
+<body style="margin:0;padding:0;background:#F5F6F8;font-family:Inter,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1B2433;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F6F8;padding:24px 12px;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:12px;overflow:hidden;border:1px solid #E3E6EB;">
+<tr><td style="background:#0B1A33;padding:18px 28px;">
+<span style="color:#FFFFFF;font-size:18px;font-weight:600;letter-spacing:0.2px;">Syntropy</span><span style="display:inline-block;width:6px;height:6px;border-radius:3px;background:#B8913A;margin-left:4px;vertical-align:middle;"></span>
+</td></tr>
+<tr><td style="padding:28px;font-size:15px;line-height:1.55;">
+{% block content %}{% endblock %}
+</td></tr>
+<tr><td style="padding:16px 28px 24px;font-size:12px;line-height:1.5;color:#667186;border-top:1px solid #E3E6EB;">
+{% block footer %}You're getting this email because of your Syntropy account.{% endblock %}
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -57,3 +57,13 @@ _RETAIL = load_retail_ssd()
 def retail() -> dict:
     """A fresh, mutable copy of the hand-written retail SSD."""
     return copy.deepcopy(_RETAIL)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_cache():
+    """Rate limits, heartbeats and failure counters live in the cache; start each test clean."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()

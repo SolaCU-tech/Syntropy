@@ -27,9 +27,16 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U syntropy -d syntropy"
           --health-interval 5s --health-timeout 3s --health-retries 10
+      # Catches the verification email sent by the live-delivery test.
+      mailpit:
+        image: axllent/mailpit:v1.34
+        ports: ["1025:1025", "8025:8025"]
     env:
       DATABASE_URL: postgres://syntropy:syntropy@localhost:5432/syntropy
       DJANGO_SETTINGS_MODULE: config.settings_test
+      MAILPIT_URL: http://localhost:8025
+      EMAIL_HOST: localhost
+      EMAIL_PORT: "1025"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -152,7 +159,7 @@ jobs:
         run: docker compose pull
       - name: Infrastructure services start and become healthy
         run: |
-          docker compose up -d --wait --wait-timeout 120 db redis minio
+          docker compose up -d --wait --wait-timeout 120 db redis minio mailpit
           for i in $(seq 1 15); do docker compose run --rm minio-init && exit 0; sleep 2; done
           exit 1
       - name: Show service logs on failure

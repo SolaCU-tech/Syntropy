@@ -805,7 +805,7 @@ The storage benchmark and the AI provider check are the two open items that bloc
 | Handwriting | Acceptable extraction accuracy and human verification process | Phase 7 |
 | Data governance | Retention, deletion, export, backup and incident procedures | Phase 5 |
 | Metrics | Measured p95 latency, import throughput, reliability and AI spend targets | Phase 5 |
-| Operations providers | Choose the transactional email service; confirm Sentry or an alternative for error tracking | Phase 3.5 |
+| Operations providers | Email: Resend, chosen by Sola 29 Nov 2026 (Agreed), sent through django-anymail so it can be swapped. Error tracking: Sentry (Recommended), built in and confirmed at the Phase 3.5 exit gate | Phase 3.5 |
 | Hosting | Production host for web, workers, PostgreSQL and Redis; S3 or a compatible service replacing MinIO | Phase 5 |
 
 **Risks** (from the SRS review on 23 October 2026; still relevant)

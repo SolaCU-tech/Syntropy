@@ -70,6 +70,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/ready/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Readiness: PostgreSQL, Redis and the background workers (via the heartbeat job).
+         *
+         *     Returns 503 only when the database is down, since the API can't serve anything then;
+         *     Redis or workers being down shows as "degraded" with a 200, so a load balancer keeps
+         *     sending traffic while the problem is visible to monitoring.
+         */
+        get: operations["health_ready"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/": {
         parameters: {
             query?: never;
@@ -220,12 +243,6 @@ export interface components {
          */
         Cardinality: "many_to_one" | "one_to_one";
         /**
-         * @description * `ok` - ok
-         *     * `unavailable` - unavailable
-         * @enum {string}
-         */
-        DatabaseEnum: "ok" | "unavailable";
-        /**
          * DeletePolicy
          * @enum {string}
          */
@@ -321,7 +338,7 @@ export interface components {
         };
         Health: {
             status: components["schemas"]["HealthStatusEnum"];
-            database: components["schemas"]["DatabaseEnum"];
+            database: components["schemas"]["ServiceStatusEnum"];
         };
         /**
          * @description * `ok` - ok
@@ -386,6 +403,13 @@ export interface components {
              * @default null
              */
             note: string | null;
+        };
+        Readiness: {
+            status: components["schemas"]["HealthStatusEnum"];
+            database: components["schemas"]["ServiceStatusEnum"];
+            redis: components["schemas"]["ServiceStatusEnum"];
+            workers: components["schemas"]["WorkersEnum"];
+            last_heartbeat_seconds_ago: number | null;
         };
         Record: {
             /** Format: uuid */
@@ -522,6 +546,12 @@ export interface components {
         };
         /** @enum {string} */
         SSDStatusEnum: "draft" | "published" | "superseded";
+        /**
+         * @description * `ok` - ok
+         *     * `unavailable` - unavailable
+         * @enum {string}
+         */
+        ServiceStatusEnum: "ok" | "unavailable";
         Session: {
             authenticated: boolean;
             user: components["schemas"]["User"] | null;
@@ -650,6 +680,13 @@ export interface components {
             first_name: string;
             email: string;
         };
+        /**
+         * @description * `ok` - ok
+         *     * `stale` - stale
+         *     * `unknown` - unknown
+         * @enum {string}
+         */
+        WorkersEnum: "ok" | "stale" | "unknown";
         Workspace: {
             /** Format: uuid */
             readonly id: string;
@@ -768,6 +805,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    health_ready: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Readiness"];
                 };
             };
         };

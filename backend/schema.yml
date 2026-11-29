@@ -80,6 +80,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/health/ready/:
+    get:
+      operationId: health_ready
+      description: |-
+        Readiness: PostgreSQL, Redis and the background workers (via the heartbeat job).
+
+        Returns 503 only when the database is down, since the API can't serve anything then;
+        Redis or workers being down shows as "degraded" with a 200, so a load balancer keeps
+        sending traffic while the problem is visible to monitoring.
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+          description: ''
   /api/workspaces/:
     get:
       operationId: workspaces_list
@@ -586,14 +606,6 @@ components:
       - one_to_one
       title: Cardinality
       type: string
-    DatabaseEnum:
-      enum:
-      - ok
-      - unavailable
-      type: string
-      description: |-
-        * `ok` - ok
-        * `unavailable` - unavailable
     DeletePolicy:
       enum:
       - restrict
@@ -761,7 +773,7 @@ components:
         status:
           $ref: '#/components/schemas/HealthStatusEnum'
         database:
-          $ref: '#/components/schemas/DatabaseEnum'
+          $ref: '#/components/schemas/ServiceStatusEnum'
       required:
       - database
       - status
@@ -880,6 +892,27 @@ components:
           title: Note
       title: Provenance
       type: object
+    Readiness:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthStatusEnum'
+        database:
+          $ref: '#/components/schemas/ServiceStatusEnum'
+        redis:
+          $ref: '#/components/schemas/ServiceStatusEnum'
+        workers:
+          $ref: '#/components/schemas/WorkersEnum'
+        last_heartbeat_seconds_ago:
+          type:
+          - integer
+          - 'null'
+      required:
+      - database
+      - last_heartbeat_seconds_ago
+      - redis
+      - status
+      - workers
     Record:
       type: object
       properties:
@@ -1121,6 +1154,14 @@ components:
       - published
       - superseded
       type: string
+    ServiceStatusEnum:
+      enum:
+      - ok
+      - unavailable
+      type: string
+      description: |-
+        * `ok` - ok
+        * `unavailable` - unavailable
     Session:
       type: object
       properties:
@@ -1395,6 +1436,16 @@ components:
       - first_name
       - id
       - username
+    WorkersEnum:
+      enum:
+      - ok
+      - stale
+      - unknown
+      type: string
+      description: |-
+        * `ok` - ok
+        * `stale` - stale
+        * `unknown` - unknown
     Workspace:
       type: object
       properties:

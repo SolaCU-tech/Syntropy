@@ -11,6 +11,7 @@ import { AppShell } from '@/features/shell/AppShell'
 import { cachedGet, NotCachedError } from '@/features/sync/cache'
 import { syncNow } from '@/features/sync/queue'
 import { useSyncState } from '@/features/sync/state'
+import { tagWorkspace } from '@/lib/monitoring'
 import type { SSD } from '@/lib/ssd'
 
 import { WorkspaceContext, type WorkspaceValue } from './context'
@@ -30,6 +31,10 @@ export function WorkspaceLayout() {
   const { user } = useAuth()
   const workspaces = useWorkspaces(user?.id)
   const workspace = workspaces.data?.find((w) => w.slug === slug)
+  useEffect(() => {
+    tagWorkspace(workspace?.id ?? null)
+    return () => tagWorkspace(null)
+  }, [workspace?.id])
 
   const schema = useQuery({
     queryKey: keys.schema(workspace?.id ?? ''),

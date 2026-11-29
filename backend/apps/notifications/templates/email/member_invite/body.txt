@@ -1,0 +1,12 @@
+{% autoescape off %}Hello,
+
+{{ inviter_name }} has invited you to join {{ workspace_name }} on Syntropy, where the team keeps its sales, customers and stock records.
+
+To accept, open this link:
+
+{{ accept_url }}
+
+If you weren't expecting this, you can ignore this email.
+
+Syntropy
+{% endautoescape %}

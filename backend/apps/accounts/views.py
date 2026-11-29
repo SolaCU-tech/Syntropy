@@ -39,6 +39,15 @@ def _session(request) -> dict:
     return {"authenticated": True, "user": UserSerializer(user).data}
 
 
+def _needs_verification(user) -> bool:
+    """Accounts created by sign-up must confirm their email before signing in (section 16).
+    Accounts with no email record (made with createsuperuser or seed_demo) are exempt."""
+    from allauth.account.models import EmailAddress
+
+    addresses = list(EmailAddress.objects.filter(user=user).values_list("verified", flat=True))
+    return bool(addresses) and not any(addresses)
+
+
 class LoginThrottle(AnonRateThrottle):
     scope = "login"
     rate = "10/min"
@@ -75,7 +84,16 @@ class LoginView(APIView):
                 {"code": "invalid_login", "message": "That username and password don't match."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        login(request._request, user)
+        if _needs_verification(user):
+            return Response(
+                {
+                    "code": "email_unverified",
+                    "message": "Please confirm your email first. We sent you a link when you "
+                    "signed up.",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        login(request._request, user, backend="django.contrib.auth.backends.ModelBackend")
         request.user = user
         return Response(_session(request))
 

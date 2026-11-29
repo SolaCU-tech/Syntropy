@@ -1,0 +1,2 @@
+{% autoescape off %}Your workspace {{ workspace_name }} is ready
+{% endautoescape %}

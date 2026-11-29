@@ -1,0 +1,9 @@
+{% extends "email/base.html" %}
+{% block title %}Reset your password{% endblock %}
+{% block content %}
+<h1 style="font-size:20px;margin:0 0 12px;color:#0B1A33;">Reset your password</h1>
+<p style="margin:0 0 8px;">Hello{% if first_name %} {{ first_name }}{% endif %},</p>
+<p style="margin:0;">Someone asked to reset the password for your Syntropy account. To choose a new password, use the button below.</p>
+{% include "email/button.html" with url=reset_url label="Choose a new password" %}
+<p style="margin:16px 0 0;font-size:13px;color:#667186;">If it wasn't you, ignore this email: your password stays the same.</p>
+{% endblock %}
