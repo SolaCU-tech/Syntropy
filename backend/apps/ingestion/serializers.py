@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.tenancy.serializers import WorkspaceSerializer
@@ -89,6 +90,7 @@ class SourceFileSerializer(serializers.ModelSerializer):
         model = SourceFile
         fields = ["id", "name", "kind", "size", "status", "error", "sheets", "created_at"]
 
+    @extend_schema_field(SheetProfileSerializer(many=True))
     def get_sheets(self, obj: SourceFile) -> list[dict]:
         excluded = set(obj.excluded_sheets)
         return SheetProfileSerializer(
@@ -102,6 +104,13 @@ class SourceFileUpdateSerializer(serializers.Serializer):
 
 class UploadSerializer(serializers.Serializer):
     file = serializers.FileField()
+
+
+class StageSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    label = serializers.CharField()
+    state = serializers.ChoiceField(choices=["waiting", "running", "done", "failed"])
+    message = serializers.CharField()
 
 
 class GenerationJobSerializer(serializers.ModelSerializer):
@@ -126,6 +135,7 @@ class GenerationJobSerializer(serializers.ModelSerializer):
             "finished_at",
         ]
 
+    @extend_schema_field(StageSerializer(many=True))
     def get_stages(self, obj: GenerationJob) -> list[dict[str, str]]:
         order = [s.value for s in GenerationJob.Stage]
         current = order.index(obj.stage)
@@ -161,14 +171,11 @@ class GenerationJobSerializer(serializers.ModelSerializer):
         ).count()
 
 
-class StageSerializer(serializers.Serializer):
-    key = serializers.CharField()
-    label = serializers.CharField()
-    state = serializers.ChoiceField(choices=["waiting", "running", "done", "failed"])
-    message = serializers.CharField()
-
-
 class ReviewItemSerializer(serializers.ModelSerializer):
+    choices = serializers.ListField(child=serializers.CharField())
+    payload = serializers.DictField()
+    resolution = serializers.DictField(allow_null=True)
+
     class Meta:
         model = ReviewItem
         fields = [
@@ -242,6 +249,19 @@ class ReviewGroupSerializer(serializers.Serializer):
     items = ReviewItemSerializer(many=True)
 
 
+class ReviewFieldSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    key = serializers.CharField()
+    label = serializers.CharField()
+    type = serializers.CharField(help_text="The logical type, or 'money' for a currency amount.")
+    logical_type = serializers.CharField()
+    required = serializers.BooleanField()
+    unique = serializers.BooleanField()
+    display_role = serializers.CharField(allow_null=True)
+    options = serializers.ListField(child=serializers.CharField())
+    source_column = serializers.CharField(allow_null=True)
+
+
 class ReviewTableSerializer(serializers.Serializer):
     id = serializers.CharField()
     key = serializers.CharField()
@@ -250,15 +270,51 @@ class ReviewTableSerializer(serializers.Serializer):
     icon = serializers.CharField(allow_null=True)
     records = serializers.IntegerField()
     sentence = serializers.CharField()
-    fields = serializers.ListField(child=serializers.DictField())
+    fields = ReviewFieldSerializer(many=True)
+
+
+class ReviewRelationshipSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    from_table = serializers.CharField()
+    from_field = serializers.CharField()
+    to_table = serializers.CharField()
+    from_label = serializers.CharField()
+    to_label = serializers.CharField()
+    field_label = serializers.CharField()
+    sentence = serializers.CharField()
+    cardinality = serializers.CharField()
+    optional = serializers.BooleanField()
+    on_delete = serializers.CharField()
+
+
+class ReconciliationSerializer(serializers.Serializer):
+    """A count check (rows in the file vs records) or a money total check."""
+
+    kind = serializers.ChoiceField(choices=["count", "total"])
+    table_id = serializers.CharField()
+    label = serializers.CharField()
+    file = serializers.CharField()
+    sheet = serializers.CharField()
+    matches = serializers.BooleanField()
+    source = serializers.JSONField(help_text="Rows in the file, or the file's total (string).")
+    imported = serializers.JSONField(help_text="Records, or the imported total (string).")
+    skipped_by_owner = serializers.IntegerField(required=False)
+    field_id = serializers.CharField(required=False)
+    currency = serializers.CharField(required=False)
+    difference = serializers.CharField(required=False)
+    corrected_by_owner = serializers.IntegerField(required=False)
+    accepted = serializers.BooleanField(required=False)
+    file_total = serializers.CharField(required=False)
+    file_total_row = serializers.IntegerField(required=False)
+    file_total_matches = serializers.BooleanField(required=False)
 
 
 class ReviewSerializer(serializers.Serializer):
     job = GenerationJobSerializer()
     summary = serializers.CharField()
     tables = ReviewTableSerializer(many=True)
-    relationships = serializers.ListField(child=serializers.DictField())
-    reconciliation = serializers.ListField(child=serializers.DictField())
+    relationships = ReviewRelationshipSerializer(many=True)
+    reconciliation = ReconciliationSerializer(many=True)
     groups = ReviewGroupSerializer(many=True)
     assumptions = ReviewItemSerializer(many=True)
     must_decide = serializers.IntegerField()

@@ -1136,6 +1136,24 @@ components:
       - one_to_one
       title: Cardinality
       type: string
+    ColumnProfile:
+      type: object
+      properties:
+        name:
+          type: string
+        filled:
+          type: integer
+        distinct:
+          type: integer
+        samples:
+          type: array
+          items:
+            type: string
+      required:
+      - distinct
+      - filled
+      - name
+      - samples
     DecisionRequest:
       type: object
       properties:
@@ -1334,9 +1352,7 @@ components:
         stages:
           type: array
           items:
-            type: object
-            additionalProperties:
-              type: string
+            $ref: '#/components/schemas/Stage'
           readOnly: true
         error_stage:
           type: string
@@ -1407,6 +1423,14 @@ components:
       description: |-
         * `ok` - ok
         * `degraded` - degraded
+    KindEnum:
+      enum:
+      - count
+      - total
+      type: string
+      description: |-
+        * `count` - count
+        * `total` - total
     LogicalType:
       enum:
       - text
@@ -1578,6 +1602,16 @@ components:
             type: string
             minLength: 1
           maxItems: 100
+    Problem:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message
     Provenance:
       additionalProperties: false
       description: 'Where a field came from: who proposed it and from which source
@@ -1632,6 +1666,53 @@ components:
       - redis
       - status
       - workers
+    Reconciliation:
+      type: object
+      description: A count check (rows in the file vs records) or a money total check.
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        table_id:
+          type: string
+        label:
+          type: string
+        file:
+          type: string
+        sheet:
+          type: string
+        matches:
+          type: boolean
+        source:
+          description: Rows in the file, or the file's total (string).
+        imported:
+          description: Records, or the imported total (string).
+        skipped_by_owner:
+          type: integer
+        field_id:
+          type: string
+        currency:
+          type: string
+        difference:
+          type: string
+        corrected_by_owner:
+          type: integer
+        accepted:
+          type: boolean
+        file_total:
+          type: string
+        file_total_row:
+          type: integer
+        file_total_matches:
+          type: boolean
+      required:
+      - file
+      - imported
+      - kind
+      - label
+      - matches
+      - sheet
+      - source
+      - table_id
     Record:
       type: object
       properties:
@@ -1825,13 +1906,11 @@ components:
         relationships:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/ReviewRelationship'
         reconciliation:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/Reconciliation'
         groups:
           type: array
           items:
@@ -1859,6 +1938,47 @@ components:
       - relationships
       - summary
       - tables
+    ReviewField:
+      type: object
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          description: The logical type, or 'money' for a currency amount.
+        logical_type:
+          type: string
+        required:
+          type: boolean
+        unique:
+          type: boolean
+        display_role:
+          type:
+          - string
+          - 'null'
+        options:
+          type: array
+          items:
+            type: string
+        source_column:
+          type:
+          - string
+          - 'null'
+      required:
+      - display_role
+      - id
+      - key
+      - label
+      - logical_type
+      - options
+      - required
+      - source_column
+      - type
+      - unique
     ReviewGroup:
       type: object
       properties:
@@ -1927,20 +2047,29 @@ components:
           - 'null'
           maximum: 2147483647
           minimum: 0
-        choices: {}
-        payload: {}
+        choices:
+          type: array
+          items:
+            type: string
+        payload:
+          type: object
+          additionalProperties: {}
         undoable:
           type: boolean
         status:
           $ref: '#/components/schemas/ReviewItemStatusEnum'
         resolution:
-          oneOf:
-          - {}
-          - type: 'null'
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
       required:
+      - choices
       - id
       - kind
       - message
+      - payload
+      - resolution
       - severity
     ReviewItemStatusEnum:
       enum:
@@ -1950,6 +2079,43 @@ components:
       description: |-
         * `open` - Open
         * `resolved` - Resolved
+    ReviewRelationship:
+      type: object
+      properties:
+        id:
+          type: string
+        from_table:
+          type: string
+        from_field:
+          type: string
+        to_table:
+          type: string
+        from_label:
+          type: string
+        to_label:
+          type: string
+        field_label:
+          type: string
+        sentence:
+          type: string
+        cardinality:
+          type: string
+        optional:
+          type: boolean
+        on_delete:
+          type: string
+      required:
+      - cardinality
+      - field_label
+      - from_field
+      - from_label
+      - from_table
+      - id
+      - on_delete
+      - optional
+      - sentence
+      - to_label
+      - to_table
     ReviewTable:
       type: object
       properties:
@@ -1974,8 +2140,7 @@ components:
         fields:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/ReviewField'
       required:
       - description
       - fields
@@ -2084,6 +2249,42 @@ components:
       description: |-
         * `must_decide` - Must decide
         * `assumed` - Assumed
+    SheetProfile:
+      type: object
+      properties:
+        name:
+          type: string
+        header_row:
+          type: integer
+        row_count:
+          type: integer
+        column_count:
+          type: integer
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColumnProfile'
+        preview:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/Problem'
+        included:
+          type: boolean
+      required:
+      - column_count
+      - columns
+      - header_row
+      - included
+      - name
+      - preview
+      - problems
+      - row_count
     SizeEnum:
       enum:
       - just_me
@@ -2121,8 +2322,7 @@ components:
         sheets:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/SheetProfile'
           readOnly: true
         created_at:
           type: string
@@ -2188,6 +2388,22 @@ components:
       - field
       title: SourceMapping
       type: object
+    Stage:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        state:
+          $ref: '#/components/schemas/StateEnum'
+        message:
+          type: string
+      required:
+      - key
+      - label
+      - message
+      - state
     StageEnum:
       enum:
       - reading
@@ -2202,6 +2418,18 @@ components:
         * `checking` - Checking the design
         * `matching` - Matching your records
         * `ready` - Ready for your review
+    StateEnum:
+      enum:
+      - waiting
+      - running
+      - done
+      - failed
+      type: string
+      description: |-
+        * `waiting` - waiting
+        * `running` - running
+        * `done` - done
+        * `failed` - failed
     StepEnum:
       enum:
       - business
