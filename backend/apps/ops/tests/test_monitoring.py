@@ -165,3 +165,13 @@ def test_celery_log_lines_dont_carry_job_arguments_or_results():
     entry = _format(record)
     assert "secret-link" not in json.dumps(entry) and "Mama" not in json.dumps(entry)
     assert entry["message"] == "Task t[1] succeeded in 0.1s"
+
+
+def test_only_requests_and_jobs_are_traced(settings):
+    settings.SENTRY_TRACES_SAMPLE_RATE = 0.5
+    sample = monitoring._traces_sampler
+    assert sample({"transaction_context": {"op": "http.server"}, "parent_sampled": None}) == 0.5
+    assert sample({"transaction_context": {"op": "queue.process"}, "parent_sampled": None}) == 0.5
+    # A management command's database queries are not traced on their own.
+    assert sample({"transaction_context": {"op": "db"}, "parent_sampled": None}) == 0.0
+    assert sample({"transaction_context": {"op": "db"}, "parent_sampled": True}) == 1.0

@@ -45,6 +45,21 @@ def _scrub(event: dict[str, Any], hint: dict[str, Any] | None = None) -> dict[st
     return event
 
 
+# Root spans worth tracing: web requests and background jobs. Anything else (a management
+# command's database queries, for example) would otherwise become dozens of stray traces.
+_TRACED_ROOT_OPS = ("http.server", "queue.process", "queue.task")
+
+
+def _traces_sampler(sampling_context: dict[str, Any]) -> float:
+    parent = sampling_context.get("parent_sampled")
+    if parent is not None:
+        return float(parent)  # follow the caller's decision, so traces stay whole
+    op = (sampling_context.get("transaction_context") or {}).get("op") or ""
+    if op.startswith(_TRACED_ROOT_OPS):
+        return settings.SENTRY_TRACES_SAMPLE_RATE
+    return 0.0
+
+
 def init_sentry() -> bool:
     dsn = getattr(settings, "SENTRY_DSN", "")
     if not dsn:
@@ -64,7 +79,7 @@ def init_sentry() -> bool:
             # Warnings and errors go to Sentry as logs next to the errors they belong to.
             LoggingIntegration(level=logging.WARNING, event_level=logging.ERROR),
         ],
-        traces_sample_rate=settings.SENTRY_TRACES_SAMPLE_RATE,
+        traces_sampler=_traces_sampler,
         data_collection={
             "user_info": False,
             "cookies": {"mode": "off"},
