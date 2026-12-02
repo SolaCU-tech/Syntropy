@@ -1,0 +1,150 @@
+# AI generation (Phase 4)
+
+How Syntropy turns a business description and a few spreadsheets into a draft workspace, and
+how to run the Phase 4 exit gate ("Eval set scored") on Windows.
+
+## What happens when the owner presses "Build my workspace"
+
+| Stage the owner sees | What runs | Code |
+| --- | --- | --- |
+| Reading your files | Each included sheet is parsed (CSV or XLSX), the header row is found, blank and totals rows are set aside and every column is profiled | `apps/ingestion/parsing.py`, `profiling.py` |
+| Understanding your business | One AI call returns a *proposal*: tables, fields with plain types, which column each field comes from, and links. The backend, not the model, assigns IDs and machine keys and builds the SSD | `apps/ai/proposal.py`, `prompts.py` |
+| Checking the design | The SSD is validated, then a second, independent AI call (a different model by default, ADR-05) reviews the design and can accept, flag or reject it | `apps/ai/qa.py` |
+| Matching your records | Deterministic code maps every row into staged records, links them by name, finds possible duplicates and reconciles row counts and money totals with the files | `apps/ingestion/mapping.py` |
+| Ready for your review | Review items are stored with stable fingerprints, so the owner's decisions survive every re-run of the mapping | `apps/ingestion/services.py`, `review.py` |
+
+Model output is never trusted. If the answer doesn't match the expected shape after one retry,
+or QA rejects the design, the build stops with "We need a bit more information" and a link back
+to the description step. Nothing is ever guessed silently: anything that changes a value's
+meaning becomes a "must decide" item (ADR-17).
+
+**What goes to the AI provider:** the business description and quick facts, column names, a
+few counts per column and at most five sample rows per sheet. Never whole files. Data sits
+inside `<business_data>` tags and the prompts tell the model to treat it as data, never as
+instructions (prompt-injection defence, tested in `apps/ingestion/tests/test_api.py`).
+
+**Limits:** files are CSV or XLSX, up to 10 MB each and 10 per workspace. Each workspace has
+an AI budget (`AI_WORKSPACE_BUDGET_USD`, default $2) and at most 10 builds a day. Tokens and
+cost are recorded per call in `AIUsage`.
+
+## The provider
+
+Gemini is the provider for the early MVP (ADR-11), behind one interface
+(`apps/ai/providers/`). Swapping models is a setting; swapping providers is one new class.
+
+| Setting (`backend/.env`) | Default | Notes |
+| --- | --- | --- |
+| `AI_PROVIDER` | `gemini` | `fake` runs without a network (tests use it) |
+| `GEMINI_API_KEY` | empty | Only ever in `backend/.env`. Never in chat, code or screenshots |
+| `AI_PROPOSAL_MODEL` | `gemini-3.5-flash` | $1.50 in / $9.00 out per million tokens (paid tier, checked 29 Nov 2026) |
+| `AI_QA_MODEL` | `gemini-3.1-flash-lite` | $0.25 / $1.50. Google shuts this model down on 7 May 2027 |
+| `AI_REVIEW_CONFIDENCE_THRESHOLD` | `0.8` | Below this, the design becomes a "must decide" item. Strict on purpose; loosen with eval evidence |
+| `AI_WORKSPACE_BUDGET_USD` | `2.0` | Per workspace, all builds together |
+
+**Free or paid key:** on Gemini's free tier, Google uses prompts to improve its products. That
+is fine for the synthetic evaluation files, but **real customer data needs a paid
+(billing-linked) key**.
+
+## The evaluation set
+
+Eight synthetic cases in `backend/apps/ai/evaluation/cases/`, each with its files, the expected
+tables, fields, links, record counts, money totals and review items, and a *gold proposal*:
+
+| Case | What it tests |
+| --- | --- |
+| 01 denormalized sales | One sales sheet that hides customers and products |
+| 02 ambiguous dates | 03/04/2024-style dates that need the owner's decision |
+| 03 mixed money | ₦, N, NGN, "1.2k", accounting negatives and unreadable amounts |
+| 04 duplicate customers | "Mr Ade", "Ade O." and "Adebayo" |
+| 05 header offset and totals | Headings on row 3 and a totals row (XLSX) |
+| 06 two files | Customers in one file, sales in another |
+| 07 description only | No files: empty tables from the description |
+| 08 pharmacy workbook | Several sheets in one XLSX |
+
+`--provider gold` replaces the model with the gold proposal. It checks all the deterministic
+code end to end and runs in CI (every case scores 1.00). `--provider gemini` asks the real
+model and scores what it proposes.
+
+Scores per case: tables (F1), fields (found and right type), links (F1), reconciliation
+(counts and totals match) and review items (the expected kinds were raised).
+
+## Running the exit gate on Windows
+
+You need a Gemini API key from https://aistudio.google.com/apikey. Do these steps yourself,
+on your own PC. Don't paste the key anywhere else.
+
+1. Open PowerShell and go to the project:
+
+   ```powershell
+   cd C:\Users\Solabomi\syntropy
+   git checkout dev
+   git pull
+   ```
+
+2. Open the backend settings file in Notepad:
+
+   ```powershell
+   notepad backend\.env
+   ```
+
+3. Add these two lines at the bottom, putting your key after the `=`. No spaces around the
+   `=`, and no quotes:
+
+   ```
+   AI_PROVIDER=gemini
+   GEMINI_API_KEY=paste-your-key-here
+   ```
+
+   Save the file (Ctrl+S) and close Notepad. `.env` is git-ignored, so the key never reaches
+   GitHub.
+
+4. Install the new Python packages and update the database:
+
+   ```powershell
+   cd backend
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements-dev.txt
+   python manage.py migrate
+   ```
+
+5. Run the gold check first. It doesn't use the AI or cost anything:
+
+   ```powershell
+   python manage.py run_eval --provider gold
+   ```
+
+   Every case should say 1.00.
+
+6. Run the real evaluation and save the report:
+
+   ```powershell
+   python manage.py run_eval --provider gemini --save
+   ```
+
+   It makes about 16 AI calls (a proposal and a check per case) and should cost well under one US dollar (the report shows the exact cost). The
+   report is written to `docs\eval\<date>-gemini.md`. Commit that file:
+
+   ```powershell
+   cd ..
+   git add docs\eval
+   git commit -m "Add Phase 4 evaluation report"
+   git push
+   ```
+
+## Trying it in the app
+
+Start the app as in the README (Docker, `runserver`, `npm run dev`) and also start a Celery
+worker in its own terminal, because builds run as background jobs:
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+celery -A config worker --pool=solo --loglevel=info
+```
+
+Then sign up with a new email at http://localhost:5173/signup. A new account goes straight to
+"Tell us about your business" (the verification email lands in Mailpit, http://localhost:8025). Files you upload are stored in MinIO (http://localhost:9001,
+bucket `syntropy-uploads`).
+
+Activation (importing the reviewed records into the workspace) is Phase 5, so the review
+screen's **Activate workspace** button stays disabled for now.
