@@ -94,7 +94,7 @@ ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2
 | ADR-08 | JSONB business records plus native relational metadata and links for the first prototype | Agreed for the MVP (24 Nov 2026, after the Phase 2 benchmark; `docs/storage-decision.md`), with a database trigger that checks types and required fields against the published schema. Was Provisional |
 | ADR-09 | Dynamic physical tables / schema-per-tenant kept as an alternative | Fallback behind the storage adapter; benchmarked faster but not adopted for the MVP; revisit at Phase 5 (`docs/storage-decision.md`). Was Under evaluation |
 | ADR-10 | Modular Django monolith plus async workers; no premature microservices | Recommended baseline |
-| ADR-11 | Gemini API as candidate provider; a consumer subscription does not cover API use | Candidate; verify pricing and terms |
+| ADR-11 | Gemini API as the AI provider for the early MVP, behind a provider interface so another model can be swapped in; a consumer subscription does not cover API use | Agreed for the early MVP (2 Dec 2026, Sola). Was Candidate. Pricing and data terms checked 29 Nov 2026 (section 7); real customer data needs a paid key |
 | ADR-12 | Django ORM for platform entities; storage adapter for dynamic business records | Recommended baseline |
 | ADR-13 | Forms, queries, reports and dashboards are core workspace capabilities | Agreed |
 | ADR-14 | No interruptions during AI generation; review before activation when ambiguity or data risk warrants it | Agreed; review rule defined in ADR-17 |
@@ -183,7 +183,7 @@ flowchart TB
   end
   client -- "DRF API, session cookie + CSRF" --> monolith
   monolith --> celery["Celery + Redis<br/>generation, QA, import"]
-  celery --> ai["AI provider<br/>Gemini (candidate)"]
+  celery --> ai["AI provider<br/>Gemini"]
   monolith --> pg["PostgreSQL<br/>records + metadata"]
   monolith --> s3["Object storage<br/>uploads and exports"]
   style resolver fill:#dbeafe,stroke:#2f6fdb
@@ -235,7 +235,7 @@ The LLM proposes structure and mappings as validated JSON; deterministic Python 
 - Denormalized sheets: one sales sheet holding customer, product and sale columns must be split into Customers, Products and Sales with links.
 - Headers not on row 1, merged cells, totals rows inside data, blank spacer rows.
 
-**Provider.** Gemini API is the candidate (ADR-11). Before building against it, verify API pricing, rate limits, data-handling terms and residency. Keep a provider interface so another model can be swapped in. Track tokens and cost per job against a per-workspace budget.
+**Provider.** Gemini API for the early MVP (ADR-11), behind one provider interface (`apps/ai/providers/`) so another model is a setting and another provider is one class. Checked 29 Nov 2026 on Google's pricing pages: paid-tier prices per million tokens are $1.50 in / $9.00 out for `gemini-3.5-flash` (the proposal) and $0.25 / $1.50 for `gemini-3.1-flash-lite` (the independent QA, a different model per ADR-05; shut down by Google on 7 May 2027, so pick its successor before then). Free-tier prompts are used to improve Google's products and paid-tier prompts are not, so real customer data needs a paid, billing-linked key; the free tier is only for the synthetic evaluation set. Rate limits depend on the billing tier and data residency for Nigeria is unverified. Tokens and cost are tracked per call against a per-workspace budget (default $2). Details: `docs/ai-generation.md`.
 
 **Handwriting** (Later, SRS §5.3): keep source images, link extracted cells to image locations, flag illegible entries, reconcile totals, never invent values.
 
@@ -595,7 +595,7 @@ Generation runs without interruptions; afterward the owner reviews only what is 
 | Reconciliation mismatches in counts or totals | Dropping fully empty rows and columns |
 | QA flags below the confidence threshold | Trimming whitespace, normalizing case of enum values |
 
-The exact confidence threshold is Open; start strict and loosen with evidence from the evaluation set.
+The exact confidence threshold is Open. Phase 4 starts strict at 0.8 (`AI_REVIEW_CONFIDENCE_THRESHOLD`): a proposal or QA confidence below it makes the design itself a must-decide item. Loosen it with evidence from the evaluation set.
 
 **Activate.** Only the owner or an admin presses **Activate workspace**. The import runs transactionally, and they land on Home with starter reports and first insights already there.
 
@@ -795,8 +795,8 @@ The storage benchmark and the AI provider check are the two open items that bloc
 | Storage | Benchmark run 24 Nov 2026: both designs pass correctness; physical is 2–9x faster on reports; JSONB agreed for the MVP with database type checks (`docs/storage-decision.md`) | Phase 2 (done) |
 | Relationship representation | Done: one link row per source record and relationship, partial unique index for one_to_one, composite (workspace, table, record) foreign keys, RESTRICT in the database | Phase 2 (done) |
 | Unique constraints | Done: unique-value registry with a unique index and INSERT … ON CONFLICT claims; text ignores case and extra spaces | Phase 2 (done) |
-| AI provider | Verify Gemini API tier, cost, rate limits, privacy terms and a fallback model | Phase 4 |
-| Review confidence threshold | Set the QA confidence level that turns an item into "must decide" | Phase 4 |
+| AI provider | Gemini agreed for the early MVP (ADR-11); prices and data-use terms checked 29 Nov 2026 (section 7). Still open: confirm the generateContent JSON-schema field against the live API at the Phase 4 gate, Nigeria data residency, rate limits on the chosen billing tier, and a fallback model | Phase 4 gate, then Phase 5 |
+| Review confidence threshold | Starts at 0.8 (strict); adjust with the evaluation set's scores | Phase 4 (start), revisit with real use |
 | Workspace permissions | Confirm the RBAC matrix in section 5; report and form sharing rules | Phase 5 |
 | Offline conflict policy | Agreed 26 Nov 2026: the user chooses when an offline edit conflicts (both versions shown); deletes are never queued offline and always need a connection | Phase 3 (done) |
 | Google sign-in | Include in MVP or email-only first | Phase 5 |

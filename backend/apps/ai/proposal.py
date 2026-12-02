@@ -1,0 +1,501 @@
+"""The schema proposal contract and how the backend turns it into an SSD (spec section 7).
+
+The model never writes an SSD directly. It returns a small, constrained *proposal*: tables
+with plain labels, fields with a kind and the source column they come from, and links named
+by the target table's label. The backend then assigns immutable IDs and safe machine keys,
+fills in types, scales and currency, builds relationships and source mappings, and validates
+the result as an SSD. Anything the proposal gets wrong structurally is either repaired and
+listed as an assumption, or raised as a design flag for the owner; it is never silently
+accepted.
+"""
+
+import re
+from dataclasses import dataclass, field
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from apps.schema_registry.ssd import make_machine_key, new_id
+
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+LongText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+FieldKind = Literal[
+    "text", "integer", "decimal", "money", "boolean", "date", "datetime", "enum", "link"
+]
+Role = Literal["title", "money", "quantity", "status", "date"]
+
+MONEY_SCALE = 2
+MONEY_PRECISION = 18
+DECIMAL_SCALE = 4
+DECIMAL_PRECISION = 18
+
+
+class _Lenient(BaseModel):
+    # Extra keys from the model are ignored rather than fatal; everything we use is checked.
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+
+class ProposedField(_Lenient):
+    label: ShortText
+    kind: FieldKind
+    source_column: ShortText | None = None
+    required: bool = False
+    unique: bool = False
+    role: Role | None = None
+    options: Annotated[list[ShortText], Field(max_length=100)] | None = None
+    links_to: ShortText | None = None
+    link_sentence: ShortText | None = None
+    description: LongText | None = None
+
+
+class ProposedTable(_Lenient):
+    label: ShortText
+    description: LongText | None = None
+    icon: Annotated[str, StringConstraints(max_length=64)] | None = None
+    source_file: ShortText | None = None
+    source_sheet: ShortText | None = None
+    one_record_per: Literal["row", "distinct_title"] = "row"
+    fields: Annotated[list[ProposedField], Field(min_length=1, max_length=60)]
+
+
+class Proposal(_Lenient):
+    abstain: bool = False
+    abstain_reason: LongText | None = None
+    business_summary: LongText = ""
+    tables: Annotated[list[ProposedTable], Field(max_length=30)] = []
+    assumptions: Annotated[list[LongText], Field(max_length=30)] = []
+    confidence: Annotated[float, Field(ge=0, le=1)] = 0.5
+
+
+def _nullable(schema: dict[str, Any]) -> dict[str, Any]:
+    nullable = {**schema, "type": [schema["type"], "null"]}
+    if "enum" in schema:
+        nullable["enum"] = [*schema["enum"], None]
+    return nullable
+
+
+_TEXT = {"type": "string"}
+_FIELD_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "label": {**_TEXT, "description": "Plain-English field name the owner will see."},
+        "kind": {
+            "type": "string",
+            "enum": list(FieldKind.__args__),
+            "description": "money for amounts of currency; link for a value naming a record "
+            "in another table.",
+        },
+        "source_column": _nullable(
+            {**_TEXT, "description": "Exact column header this field is read from, or null."}
+        ),
+        "required": {"type": "boolean"},
+        "unique": {"type": "boolean"},
+        "role": _nullable({"type": "string", "enum": list(Role.__args__)}),
+        "options": _nullable(
+            {"type": "array", "items": _TEXT, "description": "Choices, for kind enum only."}
+        ),
+        "links_to": _nullable(
+            {**_TEXT, "description": "For kind link: the label of the table it points to."}
+        ),
+        "link_sentence": _nullable(
+            {**_TEXT, "description": "For kind link: e.g. 'Each sale belongs to one customer'."}
+        ),
+        "description": _nullable(_TEXT),
+    },
+    "required": ["label", "kind", "source_column", "required", "unique", "role"],
+}
+PROPOSAL_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "abstain": {
+            "type": "boolean",
+            "description": "true if the description and files are not enough to design "
+            "the tables with confidence.",
+        },
+        "abstain_reason": _nullable(_TEXT),
+        "business_summary": {
+            **_TEXT,
+            "description": "One sentence: how you understood the business.",
+        },
+        "tables": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "label": {**_TEXT, "description": "Plural, e.g. 'Customers'."},
+                    "description": _nullable(_TEXT),
+                    "icon": _nullable({**_TEXT, "description": "A Lucide icon name."}),
+                    "source_file": _nullable(_TEXT),
+                    "source_sheet": _nullable(_TEXT),
+                    "one_record_per": {
+                        "type": "string",
+                        "enum": ["row", "distinct_title"],
+                        "description": "distinct_title when this table is split out of "
+                        "another sheet (one record per distinct name).",
+                    },
+                    "fields": {"type": "array", "items": _FIELD_SCHEMA},
+                },
+                "required": ["label", "source_file", "source_sheet", "one_record_per", "fields"],
+            },
+        },
+        "assumptions": {"type": "array", "items": _TEXT},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    },
+    "required": ["abstain", "business_summary", "tables", "assumptions", "confidence"],
+}
+
+
+# --- Building the SSD -----------------------------------------------------------------------
+
+
+@dataclass
+class SourceSheet:
+    file: str
+    sheet: str
+    headers: list[str]
+
+
+@dataclass
+class BuildResult:
+    document: dict[str, Any]
+    # Per table ID: how records are read from the source (spec: denormalized sheets).
+    plan: dict[str, dict[str, Any]]
+    # Lower-risk choices made automatically ("What we assumed").
+    assumptions: list[dict[str, Any]] = field(default_factory=list)
+    # Structural problems the owner must look at (design flags).
+    flags: list[dict[str, Any]] = field(default_factory=list)
+
+
+_TRANSFORMS = {
+    "text": "trim",
+    "integer": "parse_integer",
+    "decimal": "parse_decimal",
+    "money": "parse_money",
+    "boolean": "parse_boolean",
+    "date": "parse_date_day_first",
+    "datetime": "parse_datetime",
+    "enum": "enum_lookup",
+    "link": "link_lookup",
+}
+_ICON_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+def _norm(text: str | None) -> str:
+    return re.sub(r"[\s._-]+", " ", (text or "").casefold()).strip()
+
+
+def singular(label: str) -> str:
+    word = label.strip()
+    lower = word.lower()
+    if lower.endswith("ies") and len(word) > 3:
+        return word[:-3] + "y"
+    if lower.endswith(("sses", "xes", "ches", "shes")):
+        return word[:-2]
+    if lower.endswith("s") and not lower.endswith("ss"):
+        return word[:-1]
+    return word
+
+
+class _Builder:
+    def __init__(self, proposal: Proposal, sources: list[SourceSheet], currency: str):
+        self.proposal = proposal
+        self.sources = sources
+        self.currency = currency
+        self.assumptions: list[dict[str, Any]] = []
+        self.flags: list[dict[str, Any]] = []
+
+    def _find_source(self, table: ProposedTable) -> SourceSheet | None:
+        if table.source_file is None and table.source_sheet is None:
+            return None
+        matches = [
+            s
+            for s in self.sources
+            if (table.source_file is None or _norm(s.file) == _norm(table.source_file))
+            and (table.source_sheet is None or _norm(s.sheet) == _norm(table.source_sheet))
+        ]
+        if len(matches) == 1:
+            return matches[0]
+        if not matches and table.source_file:
+            by_file = [s for s in self.sources if _norm(s.file) == _norm(table.source_file)]
+            if len(by_file) == 1:
+                return by_file[0]
+        if not matches and len(self.sources) == 1:
+            return self.sources[0]
+        self.flags.append(
+            {
+                "kind": "design",
+                "table": table.label,
+                "message": f"We couldn't tell which file '{table.label}' comes from, so it "
+                "starts empty.",
+            }
+        )
+        return None
+
+    def build(self) -> BuildResult:
+        tables_doc: list[dict[str, Any]] = []
+        plan: dict[str, dict[str, Any]] = {}
+        table_keys: set[str] = set()
+        by_label: dict[str, dict[str, Any]] = {}
+        pending_links: list[tuple[dict[str, Any], dict[str, Any], ProposedField]] = []
+        mappings: list[dict[str, Any]] = []
+
+        for ptable in self.proposal.tables:
+            if _norm(ptable.label) in by_label:
+                self.flags.append(
+                    {
+                        "kind": "design",
+                        "table": ptable.label,
+                        "message": f"The design had two tables called '{ptable.label}'; "
+                        "we kept the first.",
+                    }
+                )
+                continue
+            source = self._find_source(ptable)
+            key = make_machine_key(ptable.label, table_keys)
+            table_keys.add(key)
+            icon = (ptable.icon or "").strip().lower()
+            tdoc: dict[str, Any] = {
+                "id": new_id("table"),
+                "key": key,
+                "label": ptable.label,
+                "description": ptable.description,
+                "icon": icon if _ICON_RE.fullmatch(icon) else None,
+                "fields": [],
+            }
+            by_label[_norm(ptable.label)] = tdoc
+            field_keys: set[str] = set()
+            used_roles: set[str] = set()
+            for pfield in ptable.fields:
+                fdoc = self._field(ptable, pfield, source, field_keys, used_roles)
+                if fdoc is None:
+                    continue
+                tdoc["fields"].append(fdoc)
+                if pfield.kind == "link":
+                    pending_links.append((tdoc, fdoc, pfield))
+                column = fdoc.pop("_source_column", None)
+                if column and source is not None:
+                    mappings.append(
+                        {
+                            "id": new_id("mapping"),
+                            "source_file": source.file,
+                            "sheet": source.sheet,
+                            "column": column,
+                            "table": tdoc["id"],
+                            "field": fdoc["id"],
+                            "transform": _TRANSFORMS[pfield.kind],
+                        }
+                    )
+            if not tdoc["fields"]:
+                self.flags.append(
+                    {
+                        "kind": "design",
+                        "table": ptable.label,
+                        "message": f"'{ptable.label}' had no usable fields, so we left it out.",
+                    }
+                )
+                del by_label[_norm(ptable.label)]
+                continue
+            self._ensure_title(tdoc, ptable)
+            mode = ptable.one_record_per
+            if mode == "distinct_title" and not any(
+                f.get("display_role") == "title" for f in tdoc["fields"]
+            ):
+                mode = "row"
+            plan[tdoc["id"]] = {
+                "one_record_per": mode,
+                "source_file": source.file if source else None,
+                "source_sheet": source.sheet if source else None,
+            }
+            tables_doc.append(tdoc)
+
+        relationships = self._relationships(pending_links, by_label, tables_doc)
+        valid_fields = {f["id"] for t in tables_doc for f in t["fields"]}
+        mappings = [m for m in mappings if m["field"] in valid_fields]
+        document = {
+            "spec_version": "1.0",
+            "tables": tables_doc,
+            "relationships": relationships,
+            "source_mappings": mappings,
+        }
+        return BuildResult(document, plan, self.assumptions, self.flags)
+
+    def _field(
+        self,
+        ptable: ProposedTable,
+        pfield: ProposedField,
+        source: SourceSheet | None,
+        field_keys: set[str],
+        used_roles: set[str],
+    ) -> dict[str, Any] | None:
+        kind = pfield.kind
+        column = None
+        if pfield.source_column and source is not None:
+            column = next(
+                (h for h in source.headers if _norm(h) == _norm(pfield.source_column)), None
+            )
+            if column is None:
+                self.flags.append(
+                    {
+                        "kind": "design",
+                        "table": ptable.label,
+                        "field": pfield.label,
+                        "message": f"'{pfield.label}' was meant to come from a column called "
+                        f"'{pfield.source_column}', which isn't in {source.sheet}. "
+                        "It starts empty.",
+                    }
+                )
+        key = make_machine_key(pfield.label, field_keys)
+        field_keys.add(key)
+        fdoc: dict[str, Any] = {
+            "id": new_id("field"),
+            "key": key,
+            "label": pfield.label,
+            "description": pfield.description,
+            "required": bool(pfield.required),
+            "unique": bool(pfield.unique),
+            "provenance": {
+                "origin": "ai",
+                "source_file": source.file if (source and column) else None,
+                "source_column": column,
+            },
+            "_source_column": column,
+        }
+        if column and _norm(column) != _norm(pfield.label):
+            self.assumptions.append(
+                {
+                    "kind": "label_cleanup",
+                    "table": ptable.label,
+                    "field": pfield.label,
+                    "message": f"Called the column '{column}' “{pfield.label}”.",
+                }
+            )
+
+        if kind == "enum" and not pfield.options:
+            kind = "text"
+            self.assumptions.append(
+                {
+                    "kind": "type_choice",
+                    "table": ptable.label,
+                    "field": pfield.label,
+                    "message": f"Kept '{pfield.label}' as text because no choices were given.",
+                }
+            )
+        if kind == "money":
+            fdoc.update(
+                type="decimal",
+                scale=MONEY_SCALE,
+                precision=MONEY_PRECISION,
+                currency=self.currency,
+            )
+        elif kind == "decimal":
+            fdoc.update(type="decimal", scale=DECIMAL_SCALE, precision=DECIMAL_PRECISION)
+        elif kind == "link":
+            fdoc.update(type="reference", unique=False)
+        elif kind == "enum":
+            options, seen = [], set()
+            for label in pfield.options or []:
+                okey = make_machine_key(label, seen)
+                seen.add(okey)
+                options.append({"key": okey, "label": label})
+            fdoc.update(type="enum", options=options)
+        else:
+            fdoc["type"] = kind
+
+        role = pfield.role
+        if kind == "money":
+            role = "money"
+        fits = {
+            "title": kind == "text",
+            "money": kind == "money",
+            "quantity": kind in ("integer", "decimal"),
+            "status": kind == "enum",
+            "date": kind in ("date", "datetime"),
+        }
+        if role and fits.get(role) and (role in ("money", "quantity") or role not in used_roles):
+            fdoc["display_role"] = role
+            used_roles.add(role)
+        elif kind in ("date", "datetime") and "date" not in used_roles:
+            fdoc["display_role"] = "date"
+            used_roles.add("date")
+
+        if column and kind not in ("text", "link"):
+            self.assumptions.append(
+                {
+                    "kind": "type_choice",
+                    "table": ptable.label,
+                    "field": pfield.label,
+                    "field_id": fdoc["id"],
+                    "undoable": True,
+                    "message": f"Read '{column}' as {_KIND_WORDS[kind]}.",
+                }
+            )
+        return fdoc
+
+    def _ensure_title(self, tdoc: dict[str, Any], ptable: ProposedTable) -> None:
+        if any(f.get("display_role") == "title" for f in tdoc["fields"]):
+            return
+        first_text = next((f for f in tdoc["fields"] if f["type"] == "text"), None)
+        if first_text is not None:
+            first_text["display_role"] = "title"
+            self.assumptions.append(
+                {
+                    "kind": "title_choice",
+                    "table": ptable.label,
+                    "field": first_text["label"],
+                    "message": f"Used '{first_text['label']}' as the name of each "
+                    f"{singular(ptable.label).lower()}.",
+                }
+            )
+
+    def _relationships(self, pending, by_label, tables_doc) -> list[dict[str, Any]]:
+        relationships: list[dict[str, Any]] = []
+        for tdoc, fdoc, pfield in pending:
+            target = by_label.get(_norm(pfield.links_to))
+            if target is None or target is tdoc:
+                # Keep the value as plain text instead of dropping the column.
+                fdoc["type"] = "text"
+                fdoc.pop("display_role", None)
+                self.flags.append(
+                    {
+                        "kind": "design",
+                        "table": tdoc["label"],
+                        "field": fdoc["label"],
+                        "message": f"'{fdoc['label']}' was meant to link to "
+                        f"'{pfield.links_to}', which isn't one of the tables. We kept it as "
+                        "text.",
+                    }
+                )
+                continue
+            sentence = pfield.link_sentence or (
+                f"Each {singular(tdoc['label']).lower()} belongs to one "
+                f"{singular(target['label']).lower()}"
+            )
+            relationships.append(
+                {
+                    "id": new_id("relationship"),
+                    "from_table": tdoc["id"],
+                    "from_field": fdoc["id"],
+                    "to_table": target["id"],
+                    "cardinality": "many_to_one",
+                    "optional": not fdoc["required"],
+                    "on_delete": "restrict",
+                    "description": sentence[:120],
+                }
+            )
+        return relationships
+
+
+_KIND_WORDS = {
+    "integer": "whole numbers",
+    "decimal": "numbers",
+    "money": "amounts of money",
+    "boolean": "yes/no",
+    "date": "dates",
+    "datetime": "dates and times",
+    "enum": "a fixed list of choices",
+}
+
+
+def build_ssd(proposal: Proposal, sources: list[SourceSheet], *, currency: str) -> BuildResult:
+    return _Builder(proposal, sources, currency).build()

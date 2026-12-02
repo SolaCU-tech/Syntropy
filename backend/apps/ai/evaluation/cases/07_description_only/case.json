@@ -1,0 +1,61 @@
+{
+  "title": "Description only, no files",
+  "tests": "\"I don't have files yet\": the structure comes from the description alone and every table starts empty.",
+  "business": {
+    "name": "Mama Put Express",
+    "business_type": "restaurant",
+    "description": "I run a small canteen. I sell plates of food from a menu (rice, beans, swallow, soups, drinks) for cash or transfer. I buy foodstuff from the market every day and want to track what I spend and what sells best.",
+    "quick_facts": ["I track expenses"],
+    "currency": "NGN"
+  },
+  "files": [],
+  "expected": {
+    "tables": [
+      {"label": "Menu items", "aliases": ["Menu", "Products", "Dishes", "Items", "Food items"], "fields": [
+        {"label": "Name", "aliases": ["Item name", "Dish", "Item"], "type": "text"},
+        {"label": "Price", "aliases": ["Selling price", "Unit price"], "type": "decimal"}
+      ]},
+      {"label": "Sales", "aliases": ["Orders", "Sale records"], "fields": [
+        {"label": "Date", "aliases": ["Sale date", "Order date"], "type": "date"},
+        {"label": "Menu item", "aliases": ["Item", "Dish", "Product"], "type": "reference"},
+        {"label": "Quantity", "aliases": ["Qty", "Plates"], "type": "integer"},
+        {"label": "Amount", "aliases": ["Total", "Total amount"], "type": "decimal"},
+        {"label": "Payment method", "aliases": ["Payment", "Paid by", "Payment type"], "type": "enum"}
+      ]},
+      {"label": "Expenses", "aliases": ["Purchases", "Spending", "Market purchases"], "fields": [
+        {"label": "Date", "aliases": ["Expense date", "Purchase date"], "type": "date"},
+        {"label": "Description", "aliases": ["Item", "Details"], "type": "text"},
+        {"label": "Amount", "aliases": ["Cost"], "type": "decimal"}
+      ]}
+    ],
+    "relationships": [{"from": "Sales", "to": "Menu items"}],
+    "counts": {"Menu items": 0, "Sales": 0, "Expenses": 0},
+    "totals": [],
+    "review_items": {}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A canteen selling plates of food from a menu and buying foodstuff daily.",
+    "confidence": 0.82,
+    "assumptions": ["Each sale is one menu item; a customer buying several items makes several sales."],
+    "tables": [
+      {"label": "Menu items", "icon": "utensils", "source_file": null, "source_sheet": null, "one_record_per": "row", "fields": [
+        {"label": "Name", "kind": "text", "source_column": null, "required": true, "unique": true, "role": "title"},
+        {"label": "Category", "kind": "enum", "source_column": null, "required": false, "unique": false, "role": "status", "options": ["Rice", "Beans", "Swallow", "Soup", "Drink"]},
+        {"label": "Price", "kind": "money", "source_column": null, "required": true, "unique": false, "role": "money"}
+      ]},
+      {"label": "Sales", "icon": "receipt", "source_file": null, "source_sheet": null, "one_record_per": "row", "fields": [
+        {"label": "Date", "kind": "date", "source_column": null, "required": true, "unique": false, "role": "date"},
+        {"label": "Menu item", "kind": "link", "source_column": null, "required": true, "unique": false, "role": null, "links_to": "Menu items"},
+        {"label": "Quantity", "kind": "integer", "source_column": null, "required": true, "unique": false, "role": "quantity"},
+        {"label": "Amount", "kind": "money", "source_column": null, "required": true, "unique": false, "role": "money"},
+        {"label": "Payment method", "kind": "enum", "source_column": null, "required": false, "unique": false, "role": "status", "options": ["Cash", "Transfer"]}
+      ]},
+      {"label": "Expenses", "icon": "wallet", "source_file": null, "source_sheet": null, "one_record_per": "row", "fields": [
+        {"label": "Date", "kind": "date", "source_column": null, "required": true, "unique": false, "role": "date"},
+        {"label": "Description", "kind": "text", "source_column": null, "required": true, "unique": false, "role": "title"},
+        {"label": "Amount", "kind": "money", "source_column": null, "required": true, "unique": false, "role": "money"}
+      ]}
+    ]
+  }
+}

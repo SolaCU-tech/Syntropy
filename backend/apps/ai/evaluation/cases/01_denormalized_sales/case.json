@@ -1,0 +1,62 @@
+{
+  "title": "Denormalized sales sheet",
+  "tests": "One sheet holding customer, product and sale columns must split into Customers, Products and Sales with links. Money written with the naira sign and commas.",
+  "business": {
+    "name": "Mama Nkechi Provisions",
+    "business_type": "retail shop",
+    "description": "I run a provisions shop in Surulere. I sell groceries like milk, sugar, noodles and semovita. Some customers pay later and I want to know who owes me.",
+    "quick_facts": ["I sell on credit"],
+    "currency": "NGN"
+  },
+  "files": ["sales_jan.csv"],
+  "expected": {
+    "tables": [
+      {"label": "Customers", "aliases": ["Clients", "Buyers"], "fields": [
+        {"label": "Name", "aliases": ["Customer name", "Customer", "Full name"], "type": "text"},
+        {"label": "Phone", "aliases": ["Phone number", "Phone no"], "type": "text"}
+      ]},
+      {"label": "Products", "aliases": ["Items", "Goods", "Stock"], "fields": [
+        {"label": "Name", "aliases": ["Product name", "Product", "Item"], "type": "text"}
+      ]},
+      {"label": "Sales", "aliases": ["Transactions", "Orders", "Sales records"], "fields": [
+        {"label": "Date", "aliases": ["Sale date", "Date of sale"], "type": "date"},
+        {"label": "Customer", "aliases": [], "type": "reference"},
+        {"label": "Product", "aliases": ["Item"], "type": "reference"},
+        {"label": "Quantity", "aliases": ["Qty"], "type": "integer"},
+        {"label": "Amount", "aliases": ["Total", "Total amount", "Sale amount"], "type": "decimal"},
+        {"label": "Payment", "aliases": ["Payment status", "Status", "Payment type"], "type": "enum"}
+      ]}
+    ],
+    "relationships": [
+      {"from": "Sales", "to": "Customers"},
+      {"from": "Sales", "to": "Products"}
+    ],
+    "counts": {"Sales": 12, "Customers": 4, "Products": 4},
+    "totals": [{"table": "Sales", "field": "Amount", "value": "71400.00"}],
+    "review_items": {}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A provisions shop that sells groceries to customers, some on credit.",
+    "confidence": 0.9,
+    "assumptions": ["Unit price is the product's usual price."],
+    "tables": [
+      {"label": "Customers", "icon": "users", "source_file": "sales_jan.csv", "source_sheet": "sales_jan", "one_record_per": "distinct_title", "fields": [
+        {"label": "Name", "kind": "text", "source_column": "Customer", "required": true, "unique": false, "role": "title"},
+        {"label": "Phone", "kind": "text", "source_column": "Phone", "required": false, "unique": false, "role": null}
+      ]},
+      {"label": "Products", "icon": "package", "source_file": "sales_jan.csv", "source_sheet": "sales_jan", "one_record_per": "distinct_title", "fields": [
+        {"label": "Name", "kind": "text", "source_column": "Product", "required": true, "unique": false, "role": "title"},
+        {"label": "Unit price", "kind": "money", "source_column": "Unit Price", "required": false, "unique": false, "role": "money"}
+      ]},
+      {"label": "Sales", "icon": "receipt", "source_file": "sales_jan.csv", "source_sheet": "sales_jan", "one_record_per": "row", "fields": [
+        {"label": "Date", "kind": "date", "source_column": "Date", "required": true, "unique": false, "role": "date"},
+        {"label": "Customer", "kind": "link", "source_column": "Customer", "required": false, "unique": false, "role": null, "links_to": "Customers", "link_sentence": "Each sale belongs to one customer"},
+        {"label": "Product", "kind": "link", "source_column": "Product", "required": true, "unique": false, "role": null, "links_to": "Products", "link_sentence": "Each sale is of one product"},
+        {"label": "Quantity", "kind": "integer", "source_column": "Qty", "required": true, "unique": false, "role": "quantity"},
+        {"label": "Amount", "kind": "money", "source_column": "Amount", "required": true, "unique": false, "role": "money"},
+        {"label": "Payment", "kind": "enum", "source_column": "Payment", "required": false, "unique": false, "role": "status", "options": ["Paid", "Credit"]}
+      ]}
+    ]
+  }
+}

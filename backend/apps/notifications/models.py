@@ -44,3 +44,27 @@ class EmailLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.template} to {self.to}: {self.status}"
+
+
+class Notification(models.Model):
+    """An in-app notification, such as "Your workspace is ready for review" (spec s.17)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications"
+    )
+    workspace = models.ForeignKey(
+        "tenancy.Workspace", on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    kind = models.CharField(max_length=40)
+    title = models.CharField(max_length=200)
+    body = models.CharField(max_length=500, blank=True)
+    link = models.CharField(max_length=300, blank=True)  # an in-app path, e.g. /w/<id>/review
+    read_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "read_at"], name="notification_user_unread")]
+
+    def __str__(self) -> str:
+        return self.title

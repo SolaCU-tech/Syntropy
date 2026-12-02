@@ -1,0 +1,7 @@
+Order date,Customer name,Items,Amount,Status
+2024-07-01,Ngozi Okeke,Jollof rice tray x2,30000,Delivered
+2024-07-02,Segun Alabi,Small chops pack x50,25000,Pending
+2024-07-03,Halima Bello,Fried rice tray x1,15000,delivered
+2024-07-05,Tunde Bakare,Small chops pack x20,10000,Delivered
+2024-07-06,Uche Nwosu,Jollof rice tray x1,15000,Returned
+2024-07-08,Ngozi Okeke,Fried rice tray x2,30000,Cancelled

@@ -1,0 +1,52 @@
+{
+  "title": "Two related files",
+  "tests": "A customer list and an orders file linked by name. One order names a customer who isn't in the list (orphan link), one status is outside the known choices, and 'delivered' differs only in case.",
+  "business": {
+    "name": "Halima's Kitchen",
+    "business_type": "restaurant",
+    "description": "I cook party food to order: jollof rice, fried rice and small chops. I keep my regular customers in one file and every order in another.",
+    "quick_facts": [],
+    "currency": "NGN"
+  },
+  "files": ["customers.csv", "orders.csv"],
+  "expected": {
+    "tables": [
+      {"label": "Customers", "aliases": ["Clients"], "fields": [
+        {"label": "Name", "aliases": ["Customer name", "Full name"], "type": "text"},
+        {"label": "Phone", "aliases": ["Phone number"], "type": "text"},
+        {"label": "Area", "aliases": ["Location", "Address"], "type": "text"}
+      ]},
+      {"label": "Orders", "aliases": ["Sales", "Customer orders"], "fields": [
+        {"label": "Order date", "aliases": ["Date"], "type": "date"},
+        {"label": "Customer", "aliases": ["Customer name"], "type": "reference"},
+        {"label": "Items", "aliases": ["Description", "Order items", "Item"], "type": "text"},
+        {"label": "Amount", "aliases": ["Total", "Order amount"], "type": "decimal"},
+        {"label": "Status", "aliases": ["Order status", "Delivery status"], "type": "enum"}
+      ]}
+    ],
+    "relationships": [{"from": "Orders", "to": "Customers"}],
+    "counts": {"Customers": 4, "Orders": 6},
+    "totals": [{"table": "Orders", "field": "Amount", "value": "125000.00"}],
+    "review_items": {"orphan_link": 1, "unknown_option": 1}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A caterer taking party food orders from regular customers.",
+    "confidence": 0.9,
+    "assumptions": [],
+    "tables": [
+      {"label": "Customers", "icon": "users", "source_file": "customers.csv", "source_sheet": "customers", "one_record_per": "row", "fields": [
+        {"label": "Name", "kind": "text", "source_column": "Name", "required": true, "unique": false, "role": "title"},
+        {"label": "Phone", "kind": "text", "source_column": "Phone", "required": false, "unique": false, "role": null},
+        {"label": "Area", "kind": "text", "source_column": "Area", "required": false, "unique": false, "role": null}
+      ]},
+      {"label": "Orders", "icon": "shopping-bag", "source_file": "orders.csv", "source_sheet": "orders", "one_record_per": "row", "fields": [
+        {"label": "Order date", "kind": "date", "source_column": "Order date", "required": true, "unique": false, "role": "date"},
+        {"label": "Customer", "kind": "link", "source_column": "Customer name", "required": true, "unique": false, "role": null, "links_to": "Customers"},
+        {"label": "Items", "kind": "text", "source_column": "Items", "required": false, "unique": false, "role": "title"},
+        {"label": "Amount", "kind": "money", "source_column": "Amount", "required": true, "unique": false, "role": "money"},
+        {"label": "Status", "kind": "enum", "source_column": "Status", "required": false, "unique": false, "role": "status", "options": ["Delivered", "Pending", "Cancelled"]}
+      ]}
+    ]
+  }
+}

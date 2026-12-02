@@ -23,6 +23,8 @@ import { SyncPill } from '@/features/sync/SyncPill'
 import { useWorkspace } from '@/features/workspace/context'
 import { cn } from '@/lib/utils'
 
+import { Notifications } from './Notifications'
+
 type NavItem = { to: string; label: string; icon: LucideIcon }
 
 // ADR-16: Home, Tables, Forms, Ask, Reports, Suggestions, Imports, Activity, Settings.
@@ -130,6 +132,7 @@ export function AppShell() {
           <p className="truncate font-medium text-ink md:hidden">{workspace.name}</p>
           <div className="ml-auto flex items-center gap-2">
             <SyncPill workspaceId={workspace.id} slug={workspace.slug} />
+            <Notifications />
             {firstTable && (
               <Button size="sm" className="hidden sm:inline-flex" onClick={() => navigate(`${base}/forms`)}>
                 <Plus /> New
