@@ -1,0 +1,73 @@
+{
+  "title": "Header off row 1, spacer rows and a totals row",
+  "tests": "A title above the header, blank spacer rows, a TOTAL row inside the data that doesn't match the rows (a common hand-typed mistake), a serial-number column and a notes sheet. Dates are real Excel dates.",
+  "business": {
+    "name": "Ade's Phone Accessories",
+    "business_type": "retail shop",
+    "description": "I sell phone accessories in Computer Village: chargers, cables, earpieces, screen guards. This is my sales record for March.",
+    "quick_facts": [],
+    "currency": "NGN"
+  },
+  "workbook": {
+    "name": "march_sales.xlsx",
+    "sheets": {
+      "Sales": [
+        ["ADE'S PHONE ACCESSORIES - SALES FOR MARCH 2024"],
+        [],
+        ["S/N", "Date", "Item", "Qty", "Price", "Total"],
+        [1, {"date": "2024-03-02"}, "Oraimo charger", 2, 4500, 9000],
+        [2, {"date": "2024-03-02"}, "Type-C cable", 3, 1500, 4500],
+        [3, {"date": "2024-03-05"}, "Earpiece (wired)", 1, 2500, 2500],
+        [],
+        [4, {"date": "2024-03-09"}, "Screen guard", 4, 1000, 4000],
+        [5, {"date": "2024-03-14"}, "Oraimo charger", 1, 4500, 4500],
+        [6, {"date": "2024-03-21"}, "Type-C cable", 2, 1500, 3000],
+        [],
+        ["TOTAL", null, null, 13, null, 28500]
+      ],
+      "Notes": [
+        ["Things to remember"],
+        ["Restock Oraimo chargers before Easter"],
+        ["Mr Tayo still owes for last month"]
+      ]
+    }
+  },
+  "files": ["march_sales.xlsx"],
+  "expected": {
+    "tables": [
+      {"label": "Products", "aliases": ["Items", "Accessories", "Stock"], "fields": [
+        {"label": "Name", "aliases": ["Item", "Item name", "Product name", "Product"], "type": "text"}
+      ]},
+      {"label": "Sales", "aliases": ["Sales records", "Transactions"], "fields": [
+        {"label": "Date", "aliases": ["Sale date"], "type": "date"},
+        {"label": "Item", "aliases": ["Product"], "type": "reference"},
+        {"label": "Quantity", "aliases": ["Qty"], "type": "integer"},
+        {"label": "Price", "aliases": ["Unit price"], "type": "decimal"},
+        {"label": "Total", "aliases": ["Amount", "Total amount"], "type": "decimal"}
+      ]}
+    ],
+    "relationships": [{"from": "Sales", "to": "Products"}],
+    "counts": {"Sales": 6, "Products": 4},
+    "totals": [{"table": "Sales", "field": "Total", "value": "27500.00"}],
+    "review_items": {"reconciliation_mismatch": 1}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A phone accessories shop recording each sale.",
+    "confidence": 0.9,
+    "assumptions": ["The S/N column is just a row number, so it isn't kept.", "The Notes sheet isn't records."],
+    "tables": [
+      {"label": "Products", "icon": "smartphone", "source_file": "march_sales.xlsx", "source_sheet": "Sales", "one_record_per": "distinct_title", "fields": [
+        {"label": "Name", "kind": "text", "source_column": "Item", "required": true, "unique": false, "role": "title"},
+        {"label": "Price", "kind": "money", "source_column": "Price", "required": false, "unique": false, "role": "money"}
+      ]},
+      {"label": "Sales", "icon": "receipt", "source_file": "march_sales.xlsx", "source_sheet": "Sales", "one_record_per": "row", "fields": [
+        {"label": "Date", "kind": "date", "source_column": "Date", "required": true, "unique": false, "role": "date"},
+        {"label": "Item", "kind": "link", "source_column": "Item", "required": true, "unique": false, "role": null, "links_to": "Products"},
+        {"label": "Quantity", "kind": "integer", "source_column": "Qty", "required": true, "unique": false, "role": "quantity"},
+        {"label": "Price", "kind": "money", "source_column": "Price", "required": false, "unique": false, "role": "money"},
+        {"label": "Total", "kind": "money", "source_column": "Total", "required": true, "unique": false, "role": "money"}
+      ]}
+    ]
+  }
+}

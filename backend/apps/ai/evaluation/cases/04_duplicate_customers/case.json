@@ -1,0 +1,57 @@
+{
+  "title": "Duplicate customer names",
+  "tests": "'Mr Ade', 'Ade O.' and 'Adebayo' (and 'Mrs Bisi' / 'Bisi') may be one person each: propose merges, never merge silently. 'Chioma' and 'chioma ' are the same name.",
+  "business": {
+    "name": "Bisola Fabrics",
+    "business_type": "fashion",
+    "description": "I sell fabrics: ankara, lace and aso-oke. Many customers buy on credit and I keep a credit book of who owes me.",
+    "quick_facts": ["I sell on credit"],
+    "currency": "NGN"
+  },
+  "files": ["credit_book.csv"],
+  "expected": {
+    "tables": [
+      {"label": "Customers", "aliases": ["Clients", "Debtors"], "fields": [
+        {"label": "Name", "aliases": ["Customer name", "Customer"], "type": "text"}
+      ]},
+      {"label": "Products", "aliases": ["Items", "Fabrics", "Goods"], "fields": [
+        {"label": "Name", "aliases": ["Item", "Fabric", "Item name", "Product name"], "type": "text"}
+      ]},
+      {"label": "Credit sales", "aliases": ["Sales", "Debts", "Credit entries", "Credit records", "Credits"], "fields": [
+        {"label": "Date", "aliases": ["Sale date"], "type": "date"},
+        {"label": "Customer", "aliases": [], "type": "reference"},
+        {"label": "Item", "aliases": ["Product", "Fabric"], "type": "reference"},
+        {"label": "Amount owed", "aliases": ["Amount", "Owed"], "type": "decimal"},
+        {"label": "Paid", "aliases": ["Is paid", "Paid?"], "type": "boolean"}
+      ]}
+    ],
+    "relationships": [
+      {"from": "Credit sales", "to": "Customers"},
+      {"from": "Credit sales", "to": "Products"}
+    ],
+    "counts": {"Credit sales": 8, "Customers": 7, "Products": 3},
+    "totals": [{"table": "Credit sales", "field": "Amount owed", "value": "193000.00"}],
+    "review_items": {"possible_duplicate": 2}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A fabric seller that sells to customers on credit.",
+    "confidence": 0.88,
+    "assumptions": [],
+    "tables": [
+      {"label": "Customers", "icon": "users", "source_file": "credit_book.csv", "source_sheet": "credit_book", "one_record_per": "distinct_title", "fields": [
+        {"label": "Name", "kind": "text", "source_column": "Customer", "required": true, "unique": false, "role": "title"}
+      ]},
+      {"label": "Products", "icon": "shirt", "source_file": "credit_book.csv", "source_sheet": "credit_book", "one_record_per": "distinct_title", "fields": [
+        {"label": "Name", "kind": "text", "source_column": "Item", "required": true, "unique": false, "role": "title"}
+      ]},
+      {"label": "Credit sales", "icon": "receipt", "source_file": "credit_book.csv", "source_sheet": "credit_book", "one_record_per": "row", "fields": [
+        {"label": "Date", "kind": "date", "source_column": "Date", "required": true, "unique": false, "role": "date"},
+        {"label": "Customer", "kind": "link", "source_column": "Customer", "required": true, "unique": false, "role": null, "links_to": "Customers"},
+        {"label": "Item", "kind": "link", "source_column": "Item", "required": true, "unique": false, "role": null, "links_to": "Products"},
+        {"label": "Amount owed", "kind": "money", "source_column": "Amount Owed", "required": true, "unique": false, "role": "money"},
+        {"label": "Paid", "kind": "boolean", "source_column": "Paid", "required": false, "unique": false, "role": null}
+      ]}
+    ]
+  }
+}

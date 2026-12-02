@@ -106,6 +106,28 @@ def create_draft(
         )
 
 
+def update_draft(version: SchemaVersion, document: dict[str, Any] | str | bytes) -> SchemaVersion:
+    """Replace a draft's content after validating it (review-screen edits, spec section 17).
+
+    Published and superseded versions can't change (the database trigger refuses too).
+    """
+    ssd = validate_document(document)
+    if ssd.workspace_id is not None and ssd.workspace_id != version.workspace_id:
+        raise WrongWorkspace("The document belongs to another workspace.")
+    content = _content_of(ssd)
+    with transaction.atomic():
+        locked = SchemaVersion.objects.select_for_update().get(pk=version.pk)
+        if locked.status != SchemaVersion.Status.DRAFT:
+            raise NotADraft(f"Version {locked.number} is {locked.status}, not a draft.")
+        if locked.content != content:
+            _check_machine_keys_stable(to_ssd(locked), ssd)
+        locked.content = content
+        locked.checksum = checksum(content)
+        locked.spec_version = ssd.spec_version
+        locked.save(update_fields=["content", "checksum", "spec_version"])
+        return locked
+
+
 def publish(version: SchemaVersion, *, published_by=None) -> SchemaVersion:
     """Publish a draft atomically and supersede the previously published version."""
     with transaction.atomic():
@@ -198,5 +220,6 @@ __all__ = [
     "publish",
     "to_document",
     "to_ssd",
+    "update_draft",
     "validate_document",
 ]

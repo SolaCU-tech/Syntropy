@@ -44,6 +44,8 @@ INSTALLED_APPS = [
     "apps.sync",
     "apps.ops",
     "apps.notifications",
+    "apps.ingestion",
+    "apps.ai",
 ]
 
 MIDDLEWARE = [
@@ -159,11 +161,57 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 CELERY_TASK_SEND_SENT_EVENT = True
 
-# Object storage (MinIO locally). Wired up for uploads in Phase 4.
+# Object storage (MinIO locally, any S3-compatible service in production) for uploads. The
+# bucket is private: files are only read back by the backend, never served by URL.
 S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://localhost:9000")
 S3_ACCESS_KEY = env("S3_ACCESS_KEY", default="")
 S3_SECRET_KEY = env("S3_SECRET_KEY", default="")
 S3_BUCKET = env("S3_BUCKET", default="syntropy-uploads")
+# "s3" (MinIO or S3) or "local" (files under backend/uploads/, for running without Docker).
+UPLOAD_STORAGE = env("UPLOAD_STORAGE", default="s3")
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "uploads": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "endpoint_url": S3_ENDPOINT_URL,
+            "access_key": S3_ACCESS_KEY,
+            "secret_key": S3_SECRET_KEY,
+            "bucket_name": S3_BUCKET,
+            "default_acl": "private",
+            "querystring_auth": True,
+            "file_overwrite": False,
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+        },
+    }
+    if UPLOAD_STORAGE == "s3"
+    else {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": BASE_DIR / "uploads"},
+    },
+}
+UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)  # 10 MB per file
+UPLOAD_MAX_FILES = env.int("UPLOAD_MAX_FILES", default=10)  # per workspace
+
+# AI generation (Phase 4). The provider sits behind one interface (apps.ai.providers), so
+# swapping Gemini for another model is a setting. GEMINI_API_KEY lives only in backend/.env.
+# Use a paid (billing-linked) Gemini key for real customer data: free-tier prompts are used
+# to improve Google's products.
+AI_PROVIDER = env("AI_PROVIDER", default="gemini")  # "gemini" | "fake"
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
+AI_PROPOSAL_MODEL = env("AI_PROPOSAL_MODEL", default="gemini-3.5-flash")
+# The independent QA pass uses a different model by default (ADR-05).
+AI_QA_MODEL = env("AI_QA_MODEL", default="gemini-3.1-flash-lite")
+AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=16384)
+# Total AI spend allowed per workspace, in US dollars, before generation stops.
+AI_WORKSPACE_BUDGET_USD = env.float("AI_WORKSPACE_BUDGET_USD", default=2.0)
+# Below this confidence (proposal or QA), the design itself becomes a "must decide" item.
+# Open decision (section 23): start strict, loosen with evidence from the evaluation set.
+AI_REVIEW_CONFIDENCE_THRESHOLD = env.float("AI_REVIEW_CONFIDENCE_THRESHOLD", default=0.8)
+AI_RETRY_DELAY_FACTOR = env.float("AI_RETRY_DELAY_FACTOR", default=1.0)
+GENERATION_JOBS_PER_DAY = env.int("GENERATION_JOBS_PER_DAY", default=10)  # per workspace
 
 # Cache: Redis when available (shared by web and workers, used for job-failure counts and
 # heartbeats), local memory otherwise.

@@ -1,0 +1,79 @@
+{
+  "title": "Workbook with stock and expenses sheets",
+  "tests": "Two unrelated sheets in one Excel file become two tables; a yes/no column, cost and selling prices, a reorder level, and an empty sheet that is left out.",
+  "business": {
+    "name": "HealthPlus Chemist Ojota",
+    "business_type": "pharmacy",
+    "description": "Community pharmacy. One sheet is my stock list with cost and selling prices and when to reorder; the other is what I spend on running the shop.",
+    "quick_facts": ["I track stock", "I track expenses", "I pay suppliers"],
+    "currency": "NGN"
+  },
+  "workbook": {
+    "name": "pharmacy.xlsx",
+    "sheets": {
+      "Stock": [
+        ["Product", "Category", "Qty in stock", "Reorder level", "Cost price", "Selling price", "Prescription only"],
+        ["Paracetamol 500mg (pack)", "Pain relief", 120, 30, 350, 500, "No"],
+        ["Amoxicillin 500mg (pack)", "Antibiotics", 40, 15, 1800, 2500, "Yes"],
+        ["Vitamin C 1000mg", "Supplements", 60, 20, 1200, 1800, "No"],
+        ["Artemether/Lumefantrine", "Antimalarials", 25, 10, 2200, 3200, "Yes"],
+        ["ORS sachet", "Rehydration", 200, 50, 80, 150, "No"]
+      ],
+      "Expenses": [
+        ["Date", "Expense", "Amount", "Paid to"],
+        [{"date": "2024-08-01"}, "Shop rent", 200000, "Landlord"],
+        [{"date": "2024-08-03"}, "PHCN bill", 18500, "IKEDC"],
+        [{"date": "2024-08-07"}, "Diesel", 25000, "Mobil Ojota"],
+        [{"date": "2024-08-15"}, "Pharmacist salary", 150000, "Dr Ifeoma"]
+      ],
+      "Sheet3": []
+    }
+  },
+  "files": ["pharmacy.xlsx"],
+  "expected": {
+    "tables": [
+      {"label": "Products", "aliases": ["Stock", "Stock items", "Drugs", "Medicines", "Inventory"], "fields": [
+        {"label": "Name", "aliases": ["Product", "Product name", "Item"], "type": "text"},
+        {"label": "Category", "aliases": [], "type": "enum"},
+        {"label": "Quantity in stock", "aliases": ["Qty in stock", "Stock", "Quantity"], "type": "integer"},
+        {"label": "Reorder level", "aliases": [], "type": "integer"},
+        {"label": "Cost price", "aliases": [], "type": "decimal"},
+        {"label": "Selling price", "aliases": ["Price"], "type": "decimal"},
+        {"label": "Prescription only", "aliases": ["Needs prescription", "Prescription"], "type": "boolean"}
+      ]},
+      {"label": "Expenses", "aliases": ["Running costs", "Spending"], "fields": [
+        {"label": "Date", "aliases": [], "type": "date"},
+        {"label": "Expense", "aliases": ["Description", "Item"], "type": "text"},
+        {"label": "Amount", "aliases": [], "type": "decimal"},
+        {"label": "Paid to", "aliases": ["Payee", "Supplier"], "type": "text"}
+      ]}
+    ],
+    "relationships": [],
+    "counts": {"Products": 5, "Expenses": 4},
+    "totals": [{"table": "Expenses", "field": "Amount", "value": "393500.00"}],
+    "review_items": {}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A community pharmacy tracking its stock and running costs.",
+    "confidence": 0.9,
+    "assumptions": [],
+    "tables": [
+      {"label": "Products", "icon": "pill", "source_file": "pharmacy.xlsx", "source_sheet": "Stock", "one_record_per": "row", "fields": [
+        {"label": "Name", "kind": "text", "source_column": "Product", "required": true, "unique": true, "role": "title"},
+        {"label": "Category", "kind": "enum", "source_column": "Category", "required": false, "unique": false, "role": "status", "options": ["Pain relief", "Antibiotics", "Supplements", "Antimalarials", "Rehydration"]},
+        {"label": "Quantity in stock", "kind": "integer", "source_column": "Qty in stock", "required": false, "unique": false, "role": "quantity"},
+        {"label": "Reorder level", "kind": "integer", "source_column": "Reorder level", "required": false, "unique": false, "role": "quantity"},
+        {"label": "Cost price", "kind": "money", "source_column": "Cost price", "required": false, "unique": false, "role": "money"},
+        {"label": "Selling price", "kind": "money", "source_column": "Selling price", "required": false, "unique": false, "role": "money"},
+        {"label": "Prescription only", "kind": "boolean", "source_column": "Prescription only", "required": false, "unique": false, "role": null}
+      ]},
+      {"label": "Expenses", "icon": "wallet", "source_file": "pharmacy.xlsx", "source_sheet": "Expenses", "one_record_per": "row", "fields": [
+        {"label": "Date", "kind": "date", "source_column": "Date", "required": true, "unique": false, "role": "date"},
+        {"label": "Expense", "kind": "text", "source_column": "Expense", "required": true, "unique": false, "role": "title"},
+        {"label": "Amount", "kind": "money", "source_column": "Amount", "required": true, "unique": false, "role": "money"},
+        {"label": "Paid to", "kind": "text", "source_column": "Paid to", "required": false, "unique": false, "role": null}
+      ]}
+    ]
+  }
+}

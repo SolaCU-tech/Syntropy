@@ -1,0 +1,127 @@
+"""Google Gemini through its REST ``generateContent`` endpoint (ADR-11).
+
+Plain HTTPS with httpx rather than an SDK, so the request is easy to read and to mock. The
+API key comes only from the environment (``GEMINI_API_KEY`` in backend/.env) and is sent in
+the ``x-goog-api-key`` header, never in a URL where it could end up in logs.
+
+Data handling: on Gemini's free tier, prompts are used to improve Google's products; on the
+paid tier they are not. Real customer data must only go through a paid (billing-linked) key.
+"""
+
+import json
+import time
+from typing import Any
+
+import httpx
+
+from .base import BadOutput, JsonRequest, JsonResponse, ProviderError, ProviderRefused
+
+API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
+RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
+_BLOCKED_FINISH = {
+    "SAFETY",
+    "RECITATION",
+    "BLOCKLIST",
+    "PROHIBITED_CONTENT",
+    "SPII",
+    "LANGUAGE",
+}
+
+
+class GeminiProvider:
+    name = "gemini"
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        model: str,
+        timeout: float = 120.0,
+        transport: httpx.BaseTransport | None = None,
+    ):
+        if not api_key:
+            raise ProviderError("GEMINI_API_KEY is not set. Add it to backend/.env to use Gemini.")
+        self.model = model
+        self._api_key = api_key
+        self._client = httpx.Client(timeout=timeout, transport=transport)
+
+    def build_body(self, request: JsonRequest) -> dict[str, Any]:
+        return {
+            "systemInstruction": {"parts": [{"text": request.system}]},
+            "contents": [{"role": "user", "parts": [{"text": request.prompt}]}],
+            "generationConfig": {
+                "temperature": request.temperature,
+                "maxOutputTokens": request.max_output_tokens,
+                "responseMimeType": "application/json",
+                "responseJsonSchema": request.schema,
+            },
+        }
+
+    def generate_json(self, request: JsonRequest) -> JsonResponse:
+        url = f"{API_ROOT}/models/{self.model}:generateContent"
+        started = time.monotonic()
+        try:
+            response = self._client.post(
+                url,
+                json=self.build_body(request),
+                headers={"x-goog-api-key": self._api_key, "Content-Type": "application/json"},
+            )
+        except httpx.TimeoutException as exc:
+            raise ProviderError("Gemini took too long to answer.", retryable=True) from exc
+        except httpx.HTTPError as exc:
+            raise ProviderError(
+                f"Couldn't reach Gemini: {type(exc).__name__}", retryable=True
+            ) from exc
+        latency = int((time.monotonic() - started) * 1000)
+
+        if response.status_code != 200:
+            raise ProviderError(
+                f"Gemini answered HTTP {response.status_code}: {_error_message(response)}",
+                retryable=response.status_code in RETRYABLE_STATUS,
+            )
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise BadOutput("Gemini's reply wasn't JSON.", retryable=True) from exc
+
+        feedback = body.get("promptFeedback") or {}
+        if feedback.get("blockReason"):
+            raise ProviderRefused(f"Gemini blocked the request ({feedback['blockReason']}).")
+        candidates = body.get("candidates") or []
+        if not candidates:
+            raise BadOutput("Gemini returned no answer.", retryable=True)
+        candidate = candidates[0]
+        finish = candidate.get("finishReason", "")
+        if finish in _BLOCKED_FINISH:
+            raise ProviderRefused(f"Gemini stopped the answer ({finish}).")
+        if finish == "MAX_TOKENS":
+            raise BadOutput("Gemini's answer was cut off (too long).", retryable=False)
+
+        parts = (candidate.get("content") or {}).get("parts") or []
+        # Thought summaries (if any) are flagged with "thought": true; skip them.
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+        try:
+            data = json.loads(text)
+        except ValueError as exc:
+            raise BadOutput("Gemini's answer wasn't valid JSON.", retryable=True) from exc
+
+        usage = body.get("usageMetadata") or {}
+        output_tokens = int(usage.get("candidatesTokenCount", 0)) + int(
+            usage.get("thoughtsTokenCount", 0)
+        )
+        return JsonResponse(
+            data=data,
+            provider=self.name,
+            model=body.get("modelVersion") or self.model,
+            input_tokens=int(usage.get("promptTokenCount", 0)),
+            output_tokens=output_tokens,
+            latency_ms=latency,
+        )
+
+
+def _error_message(response: httpx.Response) -> str:
+    try:
+        message = response.json().get("error", {}).get("message", "")
+    except ValueError:
+        message = ""
+    return (message or response.reason_phrase or "error")[:300]

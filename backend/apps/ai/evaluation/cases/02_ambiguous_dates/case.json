@@ -1,0 +1,40 @@
+{
+  "title": "Ambiguous dates",
+  "tests": "Every date reads validly day-first and month-first, so the column's convention must be asked once, not guessed.",
+  "business": {
+    "name": "Ade's Provisions",
+    "business_type": "retail shop",
+    "description": "This is my shop's expenses book. I want to see what I spend on transport, rent, supplies and salaries each month.",
+    "quick_facts": ["I track expenses"],
+    "currency": "NGN"
+  },
+  "files": ["expenses.csv"],
+  "expected": {
+    "tables": [
+      {"label": "Expenses", "aliases": ["Expense records", "Spending", "Costs"], "fields": [
+        {"label": "Date", "aliases": ["Expense date"], "type": "date"},
+        {"label": "Description", "aliases": ["Details", "Item", "Note"], "type": "text"},
+        {"label": "Category", "aliases": ["Type", "Expense type"], "type": "enum"},
+        {"label": "Amount", "aliases": ["Cost", "Amount spent"], "type": "decimal"}
+      ]}
+    ],
+    "relationships": [],
+    "counts": {"Expenses": 8},
+    "totals": [{"table": "Expenses", "field": "Amount", "value": "223500.00"}],
+    "review_items": {"ambiguous_date": 1}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A shop recording its running expenses by category.",
+    "confidence": 0.9,
+    "assumptions": [],
+    "tables": [
+      {"label": "Expenses", "icon": "wallet", "source_file": "expenses.csv", "source_sheet": "expenses", "one_record_per": "row", "fields": [
+        {"label": "Date", "kind": "date", "source_column": "Date", "required": true, "unique": false, "role": "date"},
+        {"label": "Description", "kind": "text", "source_column": "Description", "required": true, "unique": false, "role": "title"},
+        {"label": "Category", "kind": "enum", "source_column": "Category", "required": false, "unique": false, "role": "status", "options": ["Transport", "Rent", "Supplies", "Salary"]},
+        {"label": "Amount", "kind": "money", "source_column": "Amount", "required": true, "unique": false, "role": "money"}
+      ]}
+    ]
+  }
+}

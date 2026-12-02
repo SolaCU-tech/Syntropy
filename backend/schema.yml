@@ -100,6 +100,72 @@ paths:
               schema:
                 $ref: '#/components/schemas/Readiness'
           description: ''
+  /api/notifications/:
+    get:
+      operationId: notifications_list
+      description: The signed-in user's latest in-app notifications.
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/notifications/read/:
+    post:
+      operationId: notifications_mark_read
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkReadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MarkReadRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MarkReadRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/onboarding/:
+    post:
+      operationId: onboarding_start
+      description: 'Onboarding step 2: name the business. Creates the organization
+        and workspace.'
+      tags:
+      - onboarding
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingStartRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OnboardingStartRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OnboardingStartRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingStartResponse'
+          description: ''
   /api/workspaces/:
     get:
       operationId: workspaces_list
@@ -168,6 +234,281 @@ paths:
               schema:
                 $ref: '#/components/schemas/Workspace'
           description: ''
+  /api/workspaces/{workspace_id}/generation-jobs/:
+    get:
+      operationId: generation_jobs_latest
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationJob'
+          description: ''
+    post:
+      operationId: generation_jobs_start
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationJob'
+          description: ''
+  /api/workspaces/{workspace_id}/generation-jobs/{job_id}/:
+    get:
+      operationId: generation_jobs_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationJob'
+          description: ''
+  /api/workspaces/{workspace_id}/generation-jobs/{job_id}/retry/:
+    post:
+      operationId: generation_jobs_retry
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationJob'
+          description: ''
+  /api/workspaces/{workspace_id}/onboarding/:
+    get:
+      operationId: onboarding_retrieve
+      description: 'Onboarding steps 3 to 5: the description, the no-files choice
+        and AI consent.'
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessProfile'
+          description: ''
+    patch:
+      operationId: onboarding_update
+      description: 'Onboarding steps 3 to 5: the description, the no-files choice
+        and AI consent.'
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBusinessProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBusinessProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBusinessProfileRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessProfile'
+          description: ''
+  /api/workspaces/{workspace_id}/review/:
+    get:
+      operationId: review_retrieve
+      description: Everything the review screen shows (spec section 17).
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+  /api/workspaces/{workspace_id}/review-items/resolve/:
+    post:
+      operationId: review_items_resolve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+  /api/workspaces/{workspace_id}/review/structure/:
+    post:
+      operationId: review_structure_edit
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StructureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StructureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StructureRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
   /api/workspaces/{workspace_id}/schema/:
     get:
       operationId: workspace_schema_retrieve
@@ -196,6 +537,139 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/workspaces/{workspace_id}/source-files/:
+    get:
+      operationId: source_files_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SourceFile'
+          description: ''
+    post:
+      operationId: source_files_upload
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceFile'
+          description: ''
+  /api/workspaces/{workspace_id}/source-files/{file_id}/:
+    patch:
+      operationId: source_files_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSourceFileUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSourceFileUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSourceFileUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceFile'
+          description: ''
+    delete:
+      operationId: source_files_delete
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/workspaces/{workspace_id}/sync/:
     post:
       operationId: sync_upload
@@ -600,12 +1074,91 @@ paths:
           description: ''
 components:
   schemas:
+    BlankEnum:
+      enum:
+      - ''
+    BusinessProfile:
+      type: object
+      properties:
+        business_name:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        business_type:
+          $ref: '#/components/schemas/BusinessTypeEnum'
+        size:
+          oneOf:
+          - $ref: '#/components/schemas/SizeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        description:
+          type: string
+          maxLength: 4000
+        quick_facts:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+          maxItems: 12
+        no_files:
+          type: boolean
+        step:
+          $ref: '#/components/schemas/StepEnum'
+        consent_given:
+          type: boolean
+          readOnly: true
+      required:
+      - business_name
+      - consent_given
+      - currency
+    BusinessTypeEnum:
+      enum:
+      - retail_shop
+      - restaurant
+      - pharmacy
+      - fashion
+      - wholesale
+      - services
+      - other
+      type: string
+      description: |-
+        * `retail_shop` - retail_shop
+        * `restaurant` - restaurant
+        * `pharmacy` - pharmacy
+        * `fashion` - fashion
+        * `wholesale` - wholesale
+        * `services` - services
+        * `other` - other
     Cardinality:
       enum:
       - many_to_one
       - one_to_one
       title: Cardinality
       type: string
+    DecisionRequest:
+      type: object
+      properties:
+        item:
+          type: string
+          format: uuid
+        group:
+          type: object
+          additionalProperties:
+            type: string
+        choice:
+          type: string
+          minLength: 1
+          maxLength: 32
+        value:
+          type: string
+          maxLength: 500
+        option:
+          type: string
+          minLength: 1
+          maxLength: 63
+      required:
+      - choice
     DeletePolicy:
       enum:
       - restrict
@@ -767,6 +1320,75 @@ components:
       - type
       title: FieldDef
       type: object
+    GenerationJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/GenerationJobStatusEnum'
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        stages:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: string
+          readOnly: true
+        error_stage:
+          type: string
+          maxLength: 16
+        error_code:
+          type: string
+          maxLength: 64
+        error_message:
+          type: string
+          maxLength: 500
+        summary:
+          type: string
+          maxLength: 500
+        rows_read:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        rows_matched:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        must_decide:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - created_at
+      - id
+      - must_decide
+      - stages
+    GenerationJobStatusEnum:
+      enum:
+      - queued
+      - running
+      - ready
+      - needs_info
+      - failed
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `running` - Running
+        * `ready` - Ready for review
+        * `needs_info` - Needs more information
+        * `failed` - Failed
     Health:
       type: object
       properties:
@@ -828,20 +1450,108 @@ components:
       - id
       - title
       - version
-    OpEnum:
-      enum:
-      - create
-      - update
-      type: string
-      description: |-
-        * `create` - create
-        * `update` - update
+    MarkReadRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          type: string
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 500
+        link:
+          type: string
+          maxLength: 300
+        read_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - kind
+      - title
+    OnboardingStartRequest:
+      type: object
+      properties:
+        business_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        business_type:
+          $ref: '#/components/schemas/BusinessTypeEnum'
+        size:
+          oneOf:
+          - $ref: '#/components/schemas/SizeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        currency:
+          type: string
+          minLength: 1
+          default: NGN
+          pattern: ^[A-Z]{3}$
+      required:
+      - business_name
+      - business_type
+    OnboardingStartResponse:
+      type: object
+      properties:
+        workspace:
+          $ref: '#/components/schemas/Workspace'
+        profile:
+          $ref: '#/components/schemas/BusinessProfile'
+      required:
+      - profile
+      - workspace
     OriginEnum:
       enum:
       - manual
       - ai
       - import
       type: string
+    PatchedBusinessProfileRequest:
+      type: object
+      properties:
+        business_type:
+          $ref: '#/components/schemas/BusinessTypeEnum'
+        size:
+          oneOf:
+          - $ref: '#/components/schemas/SizeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        description:
+          type: string
+          maxLength: 4000
+        quick_facts:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          maxItems: 12
+        no_files:
+          type: boolean
+        step:
+          $ref: '#/components/schemas/StepEnum'
+        consent:
+          type: boolean
+          writeOnly: true
     PatchedRecordUpdateRequest:
       type: object
       properties:
@@ -859,6 +1569,15 @@ components:
             dates are "YYYY-MM-DD", datetimes are ISO 8601 in UTC, and a reference
             field holds the linked record's ID. Only the fields sent change; null
             clears a field.
+    PatchedSourceFileUpdateRequest:
+      type: object
+      properties:
+        excluded_sheets:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          maxItems: 100
     Provenance:
       additionalProperties: false
       description: 'Where a field came from: who proposed it and from which source
@@ -1083,6 +1802,189 @@ components:
       - description
       title: Relationship
       type: object
+    ResolveRequest:
+      type: object
+      properties:
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DecisionRequest'
+      required:
+      - decisions
+    Review:
+      type: object
+      properties:
+        job:
+          $ref: '#/components/schemas/GenerationJob'
+        summary:
+          type: string
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewTable'
+        relationships:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        reconciliation:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewGroup'
+        assumptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewItem'
+        must_decide:
+          type: integer
+        can_activate:
+          type: boolean
+        cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+      required:
+      - assumptions
+      - can_activate
+      - cost_usd
+      - groups
+      - job
+      - must_decide
+      - reconciliation
+      - relationships
+      - summary
+      - tables
+    ReviewGroup:
+      type: object
+      properties:
+        kind:
+          type: string
+        group_key:
+          type: string
+        title:
+          type: string
+        severity:
+          type: string
+        open:
+          type: integer
+        total:
+          type: integer
+        choices:
+          type: array
+          items:
+            type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewItem'
+      required:
+      - choices
+      - group_key
+      - items
+      - kind
+      - open
+      - severity
+      - title
+      - total
+    ReviewItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          type: string
+          maxLength: 40
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        group_key:
+          type: string
+          maxLength: 120
+        message:
+          type: string
+          maxLength: 500
+        table_id:
+          type: string
+          maxLength: 60
+        field_id:
+          type: string
+          maxLength: 60
+        source_file:
+          type: string
+          maxLength: 255
+        source_sheet:
+          type: string
+          maxLength: 255
+        source_row:
+          type:
+          - integer
+          - 'null'
+          maximum: 2147483647
+          minimum: 0
+        choices: {}
+        payload: {}
+        undoable:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/ReviewItemStatusEnum'
+        resolution:
+          oneOf:
+          - {}
+          - type: 'null'
+      required:
+      - id
+      - kind
+      - message
+      - severity
+    ReviewItemStatusEnum:
+      enum:
+      - open
+      - resolved
+      type: string
+      description: |-
+        * `open` - Open
+        * `resolved` - Resolved
+    ReviewTable:
+      type: object
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        icon:
+          type:
+          - string
+          - 'null'
+        records:
+          type: integer
+        sentence:
+          type: string
+        fields:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - description
+      - fields
+      - icon
+      - id
+      - key
+      - label
+      - records
+      - sentence
     RoleEnum:
       enum:
       - owner
@@ -1174,6 +2076,73 @@ components:
       required:
       - authenticated
       - user
+    SeverityEnum:
+      enum:
+      - must_decide
+      - assumed
+      type: string
+      description: |-
+        * `must_decide` - Must decide
+        * `assumed` - Assumed
+    SizeEnum:
+      enum:
+      - just_me
+      - '2_5'
+      - '6_20'
+      - 20_plus
+      type: string
+      description: |-
+        * `just_me` - just_me
+        * `2_5` - 2_5
+        * `6_20` - 6_20
+        * `20_plus` - 20_plus
+    SourceFile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        kind:
+          type: string
+          maxLength: 8
+        size:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        status:
+          $ref: '#/components/schemas/SourceFileStatusEnum'
+        error:
+          type: string
+          maxLength: 300
+        sheets:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - kind
+      - name
+      - sheets
+      - size
+    SourceFileStatusEnum:
+      enum:
+      - ready
+      - unreadable
+      type: string
+      description: |-
+        * `ready` - Ready
+        * `unreadable` - Unreadable
     SourceMapping:
       additionalProperties: false
       description: Links one column of an uploaded file to a field (spec section 8).
@@ -1219,6 +2188,93 @@ components:
       - field
       title: SourceMapping
       type: object
+    StageEnum:
+      enum:
+      - reading
+      - understanding
+      - checking
+      - matching
+      - ready
+      type: string
+      description: |-
+        * `reading` - Reading your files
+        * `understanding` - Understanding your business
+        * `checking` - Checking the design
+        * `matching` - Matching your records
+        * `ready` - Ready for your review
+    StepEnum:
+      enum:
+      - business
+      - describe
+      - records
+      - review
+      - generating
+      - done
+      type: string
+      description: |-
+        * `business` - Your business
+        * `describe` - Describe it
+        * `records` - Add your records
+        * `review` - Review and start
+        * `generating` - Building
+        * `done` - Done
+    StructureOperationOpEnum:
+      enum:
+      - rename_table
+      - rename_field
+      - change_type
+      - set_required
+      - set_options
+      - reject_link
+      type: string
+      description: |-
+        * `rename_table` - rename_table
+        * `rename_field` - rename_field
+        * `change_type` - change_type
+        * `set_required` - set_required
+        * `set_options` - set_options
+        * `reject_link` - reject_link
+    StructureOperationRequest:
+      type: object
+      properties:
+        op:
+          $ref: '#/components/schemas/StructureOperationOpEnum'
+        table_id:
+          type: string
+          minLength: 1
+        field_id:
+          type: string
+          minLength: 1
+        relationship_id:
+          type: string
+          minLength: 1
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        type:
+          type: string
+          minLength: 1
+          maxLength: 16
+        required:
+          type: boolean
+        options:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+      required:
+      - op
+    StructureRequest:
+      type: object
+      properties:
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/StructureOperationRequest'
+      required:
+      - operations
     SyncBatchRequest:
       type: object
       properties:
@@ -1244,6 +2300,14 @@ components:
       required:
       - code
       - message
+    SyncOperationOpEnum:
+      enum:
+      - create
+      - update
+      type: string
+      description: |-
+        * `create` - create
+        * `update` - update
     SyncOperationRequest:
       type: object
       properties:
@@ -1254,7 +2318,7 @@ components:
             on retries.
         op:
           allOf:
-          - $ref: '#/components/schemas/OpEnum'
+          - $ref: '#/components/schemas/SyncOperationOpEnum'
           description: |-
             Deletes always need a connection, so they are never queued.
 
@@ -1420,6 +2484,14 @@ components:
       - link_lookup
       title: Transform
       type: string
+    UploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
     User:
       type: object
       properties:

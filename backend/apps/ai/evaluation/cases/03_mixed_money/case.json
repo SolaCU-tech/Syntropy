@@ -1,0 +1,46 @@
+{
+  "title": "Mixed money formats",
+  "tests": "Amounts written as ₦1,200, N1200, NGN 800, 1.2k and 'paid half': parse what is certain, ask about '1.2k', flag 'paid half', and show that the totals don't reconcile until resolved.",
+  "business": {
+    "name": "Mama Funke Foods",
+    "business_type": "wholesale",
+    "description": "I sell foodstuff in bulk. Customers often pay in bits, so I write down every payment I receive.",
+    "quick_facts": ["I sell on credit"],
+    "currency": "NGN"
+  },
+  "files": ["payments.csv"],
+  "expected": {
+    "tables": [
+      {"label": "Customers", "aliases": ["Clients", "Buyers"], "fields": [
+        {"label": "Name", "aliases": ["Customer name", "Customer"], "type": "text"}
+      ]},
+      {"label": "Payments", "aliases": ["Payments received", "Receipts", "Collections"], "fields": [
+        {"label": "Date", "aliases": ["Payment date"], "type": "date"},
+        {"label": "Customer", "aliases": [], "type": "reference"},
+        {"label": "Amount", "aliases": ["Amount paid"], "type": "decimal"},
+        {"label": "Note", "aliases": ["Notes", "Comment"], "type": "text"}
+      ]}
+    ],
+    "relationships": [{"from": "Payments", "to": "Customers"}],
+    "counts": {"Payments": 7, "Customers": 3},
+    "totals": [{"table": "Payments", "field": "Amount", "value": "9200.00"}],
+    "review_items": {"unreadable_value": 2, "reconciliation_mismatch": 1}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A foodstuff wholesaler recording part-payments from customers.",
+    "confidence": 0.85,
+    "assumptions": [],
+    "tables": [
+      {"label": "Customers", "icon": "users", "source_file": "payments.csv", "source_sheet": "payments", "one_record_per": "distinct_title", "fields": [
+        {"label": "Name", "kind": "text", "source_column": "Customer", "required": true, "unique": false, "role": "title"}
+      ]},
+      {"label": "Payments", "icon": "banknote", "source_file": "payments.csv", "source_sheet": "payments", "one_record_per": "row", "fields": [
+        {"label": "Date", "kind": "date", "source_column": "Date", "required": true, "unique": false, "role": "date"},
+        {"label": "Customer", "kind": "link", "source_column": "Customer", "required": true, "unique": false, "role": null, "links_to": "Customers", "link_sentence": "Each payment comes from one customer"},
+        {"label": "Amount", "kind": "money", "source_column": "Amount", "required": false, "unique": false, "role": "money"},
+        {"label": "Note", "kind": "text", "source_column": "Note", "required": false, "unique": false, "role": null}
+      ]}
+    ]
+  }
+}
