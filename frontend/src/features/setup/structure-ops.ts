@@ -14,6 +14,7 @@ export const TYPE_WORDS: Record<string, string> = {
   ...Object.fromEntries(EDITABLE_TYPES.map((t) => [t.value, t.label])),
   datetime: 'Date and time',
   link: 'Link',
+  reference: 'Link to another table',
 }
 
 export type Draft = { label: string; fields: Record<string, { label: string; type: string; required: boolean; options: string }> }

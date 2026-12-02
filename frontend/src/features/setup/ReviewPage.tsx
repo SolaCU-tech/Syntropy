@@ -87,7 +87,7 @@ export function ReviewPage() {
         <Assumptions ws={workspace.id} items={data.assumptions} />
       </section>
 
-      <Card className="sticky bottom-20 flex flex-wrap items-center gap-3 p-4 md:bottom-4">
+      <Card className="flex flex-wrap items-center gap-3 p-4">
         <p className="flex-1">
           {data.must_decide > 0
             ? `${plural(data.must_decide, 'thing')} still need${data.must_decide === 1 ? 's' : ''} your decision before you can start.`
