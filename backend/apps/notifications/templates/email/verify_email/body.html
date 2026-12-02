@@ -1,0 +1,9 @@
+{% extends "email/base.html" %}
+{% block title %}Confirm your email{% endblock %}
+{% block content %}
+<h1 style="font-size:20px;margin:0 0 12px;color:#0B1A33;">Confirm your email</h1>
+<p style="margin:0 0 8px;">Hello{% if first_name %} {{ first_name }}{% endif %},</p>
+<p style="margin:0;">Please confirm this is your email address so you can start using Syntropy.</p>
+{% include "email/button.html" with url=verify_url label="Confirm my email" %}
+<p style="margin:16px 0 0;font-size:13px;color:#667186;">The link works for {{ expiry_days }} days. If you didn't sign up for Syntropy, you can ignore this email.</p>
+{% endblock %}

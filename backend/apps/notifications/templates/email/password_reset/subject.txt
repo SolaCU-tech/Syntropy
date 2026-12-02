@@ -1,0 +1,2 @@
+{% autoescape off %}Reset your Syntropy password
+{% endautoescape %}

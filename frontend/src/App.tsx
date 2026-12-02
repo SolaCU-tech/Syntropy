@@ -22,6 +22,10 @@ const RecordPage = lazy(() => import('@/features/records/RecordPage').then((m) =
 const FormsIndex = lazy(() => import('@/features/forms/pages').then((m) => ({ default: m.FormsIndex })))
 const NewRecordPage = lazy(() => import('@/features/forms/pages').then((m) => ({ default: m.NewRecordPage })))
 const EditRecordPage = lazy(() => import('@/features/forms/pages').then((m) => ({ default: m.EditRecordPage })))
+const SignupPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.SignupPage })))
+const VerifyEmailPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.VerifyEmailPage })))
+const ForgotPasswordPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.ForgotPasswordPage })))
+const ResetPasswordPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.ResetPasswordPage })))
 const WaitingToSync = lazy(() => import('@/features/sync/WaitingToSync').then((m) => ({ default: m.WaitingToSync })))
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -69,6 +73,19 @@ const later = (title: string, phase: number, what: string) => <ComingLater title
 
 const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  {
+    element: (
+      <Suspense fallback={<FullPageSpinner />}>
+        <Outlet />
+      </Suspense>
+    ),
+    children: [
+      { path: '/signup', element: <SignupPage /> },
+      { path: '/account/verify-email/:key', element: <VerifyEmailPage /> },
+      { path: '/account/reset-password', element: <ForgotPasswordPage /> },
+      { path: '/account/reset-password/:key', element: <ResetPasswordPage /> },
+    ],
+  },
   {
     path: '/',
     element: (

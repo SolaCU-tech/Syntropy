@@ -1,0 +1,8 @@
+{% autoescape off %}Hello{% if first_name %} {{ first_name }}{% endif %},
+
+Syntropy has finished organising your records into {{ workspace_name }}. Have a look, check anything we weren't sure about, and start using it:
+
+{{ workspace_url }}
+
+Syntropy
+{% endautoescape %}

@@ -1,0 +1,10 @@
+{% autoescape off %}Hello{% if first_name %} {{ first_name }}{% endif %},
+
+Please confirm this is your email address so you can start using Syntropy:
+
+{{ verify_url }}
+
+The link works for {{ expiry_days }} days. If you didn't sign up for Syntropy, you can ignore this email.
+
+Syntropy
+{% endautoescape %}

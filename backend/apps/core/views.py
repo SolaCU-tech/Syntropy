@@ -37,6 +37,37 @@ class HealthView(APIView):
         )
 
 
+class ReadinessView(APIView):
+    """Readiness: PostgreSQL, Redis and the background workers (via the heartbeat job).
+
+    Returns 503 only when the database is down, since the API can't serve anything then;
+    Redis or workers being down shows as "degraded" with a 200, so a load balancer keeps
+    sending traffic while the problem is visible to monitoring.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+
+    @extend_schema(
+        operation_id="health_ready",
+        responses=inline_serializer(
+            name="Readiness",
+            fields={
+                "status": serializers.ChoiceField(choices=["ok", "degraded"]),
+                "database": serializers.ChoiceField(choices=["ok", "unavailable"]),
+                "redis": serializers.ChoiceField(choices=["ok", "unavailable"]),
+                "workers": serializers.ChoiceField(choices=["ok", "stale", "unknown"]),
+                "last_heartbeat_seconds_ago": serializers.IntegerField(allow_null=True),
+            },
+        ),
+    )
+    def get(self, request: Request) -> Response:
+        from apps.ops.health import readiness
+
+        body = readiness()
+        return Response(body, status=503 if body["database"] != "ok" else 200)
+
+
 def csrf_failure(request, reason: str = "") -> JsonResponse:
     """Django's CSRF rejections in the API's error shape, so the app can show them plainly."""
     return JsonResponse(

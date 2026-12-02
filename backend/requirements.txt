@@ -7,3 +7,7 @@ celery==5.7.0
 redis==8.2.0
 django-environ==0.14.0
 pydantic==2.14.4
+django-celery-beat==2.9.0
+django-anymail[resend]==15.3
+django-allauth[headless]==65.23.0
+sentry-sdk==3.0.1

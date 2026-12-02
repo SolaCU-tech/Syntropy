@@ -13,3 +13,7 @@ SPECTACULAR_SETTINGS = {
 }
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+EMAIL_PROVIDER = "locmem"
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+SENTRY_DSN = ""
