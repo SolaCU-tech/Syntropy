@@ -19,7 +19,8 @@ record values), JSON logs with request, workspace and job IDs, a readiness check
 PostgreSQL, Redis and workers, and alerts when a job keeps failing. See
 [`docs/operations.md`](docs/operations.md). Exit gate: a scheduled job runs and logs; a
 verification email arrives in Mailpit and through Resend; a deliberate error appears in Sentry
-with its workspace tag.
+with its workspace tag. **Passed 2 December 2026** on Sola's PC (Resend took three tries
+because of dropped connections; the retries delivered it).
 
 Phase 3 — Workspace UI. The app shell with the nine-item navigation, sign-in, the tables
 index, an SSD-driven table view (search, filter chips, server-side sorting and pages), record
