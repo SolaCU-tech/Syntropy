@@ -1,12 +1,13 @@
 import { Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 
 import { ApiError, isNetworkError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/field'
 
 import { useAuth } from './auth-context'
+import { AuthCard } from './AuthCard'
 
 export function LoginPage() {
   const { user, login } = useAuth()
@@ -33,37 +34,43 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-brand px-4">
-      <div className="w-full max-w-sm rounded-xl bg-surface p-8 shadow-md">
-        <p className="text-2xl font-semibold text-ink">Syntropy</p>
-        <span className="mt-2 block h-0.5 w-10 rounded-full bg-gold" aria-hidden="true" />
-        <p className="mt-4 mb-6 text-text-secondary">Sign in to your business workspace.</p>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="username">Username</Label>
-            <Input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
-          </div>
-          <div className="flex flex-col gap-1.5">
+    <AuthCard title="Sign in to your business workspace.">
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="username">Email or username</Label>
+          <Input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between">
             <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <Link to="/account/reset-password" className="text-sm text-primary underline-offset-4 hover:underline">
+              Forgot password?
+            </Link>
           </div>
-          {error && (
-            <p role="alert" className="text-sm text-danger">
-              {error}
-            </p>
-          )}
-          <Button type="submit" size="lg" disabled={busy}>
-            {busy && <Loader2 className="animate-spin" />} Sign in
-          </Button>
-        </form>
-      </div>
-    </div>
+          <Input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" disabled={busy}>
+          {busy && <Loader2 className="animate-spin" />} Sign in
+        </Button>
+        <p className="text-center text-sm text-text-secondary">
+          New to Syntropy?{' '}
+          <Link to="/signup" className="font-medium text-primary underline-offset-4 hover:underline">
+            Create an account
+          </Link>
+        </p>
+      </form>
+    </AuthCard>
   )
 }

@@ -31,15 +31,24 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "drf_spectacular",
+    "django_celery_beat",
+    "anymail",
+    "allauth",
+    "allauth.account",
+    "allauth.headless",
     "apps.accounts",
     "apps.core",
     "apps.tenancy",
     "apps.schema_registry",
     "apps.storage",
     "apps.sync",
+    "apps.ops",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
+    # First, so every log line and error report for a request carries its request ID.
+    "apps.ops.middleware.RequestContextMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -47,6 +56,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -130,6 +140,10 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     # 3.1 so the SSD models (Pydantic, JSON Schema 2020-12) can be published as-is.
     "OAS_VERSION": "3.1.0",
+    "ENUM_NAME_OVERRIDES": {
+        "HealthStatusEnum": [("ok", "ok"), ("degraded", "degraded")],
+        "ServiceStatusEnum": [("ok", "ok"), ("unavailable", "unavailable")],
+    },
 }
 
 CELERY_BROKER_URL = env("REDIS_URL", default="redis://localhost:6379/0")
@@ -138,8 +152,121 @@ CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 CELERY_TASK_ACKS_LATE = True
 CELERY_TIMEZONE = TIME_ZONE
 
+# Scheduled jobs live in the database (django-celery-beat), so they can be listed, paused and
+# edited in /admin without a deploy. `python manage.py setup_schedules` (run by migrate)
+# creates the standard ones.
+CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
+CELERY_TASK_SEND_SENT_EVENT = True
+
 # Object storage (MinIO locally). Wired up for uploads in Phase 4.
 S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://localhost:9000")
 S3_ACCESS_KEY = env("S3_ACCESS_KEY", default="")
 S3_SECRET_KEY = env("S3_SECRET_KEY", default="")
 S3_BUCKET = env("S3_BUCKET", default="syntropy-uploads")
+
+# Cache: Redis when available (shared by web and workers, used for job-failure counts and
+# heartbeats), local memory otherwise.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("REDIS_URL"),
+    }
+    if env("REDIS_URL", default="")
+    else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+}
+
+# Accounts: django-allauth in headless mode for sign-up, email verification and password
+# reset (engineering conventions, section 24), on the same session cookie (ADR-24).
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+ACCOUNT_LOGIN_METHODS = {"email", "username"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*"]
+ACCOUNT_USER_MODEL_USERNAME_FIELD = "username"
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = False
+ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
+ACCOUNT_CONFIRM_EMAIL_ON_GET = False
+ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 3
+ACCOUNT_RATE_LIMITS = {"confirm_email": "1/m/key", "reset_password": "5/m/ip,3/m/key"}
+ACCOUNT_ADAPTER = "apps.accounts.adapter.AccountAdapter"
+ACCOUNT_SIGNUP_FORM_CLASS = "apps.accounts.forms.SignupForm"
+# Don't email addresses that have no account (a password-reset request for a stranger).
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
+ACCOUNT_EMAIL_SUBJECT_PREFIX = ""
+HEADLESS_ONLY = True
+HEADLESS_CLIENTS = ("browser",)
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173").rstrip("/")
+HEADLESS_FRONTEND_URLS = {
+    "account_confirm_email": f"{FRONTEND_URL}/account/verify-email/{{key}}",
+    "account_reset_password": f"{FRONTEND_URL}/account/reset-password",
+    "account_reset_password_from_key": f"{FRONTEND_URL}/account/reset-password/{{key}}",
+    "account_signup": f"{FRONTEND_URL}/signup",
+}
+
+# Email: one sending interface (apps.notifications), Celery jobs with retries. Locally the
+# SMTP backend points at Mailpit (http://localhost:8025); production uses Resend through
+# django-anymail (Operations providers, section 23).
+EMAIL_PROVIDER = env("EMAIL_PROVIDER", default="smtp")  # "smtp" (Mailpit) | "resend" | "console"
+EMAIL_BACKEND = {
+    "smtp": "django.core.mail.backends.smtp.EmailBackend",
+    "resend": "anymail.backends.resend.EmailBackend",
+    "console": "django.core.mail.backends.console.EmailBackend",
+    "locmem": "django.core.mail.backends.locmem.EmailBackend",
+}[EMAIL_PROVIDER]
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=1025)
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Syntropy <hello@syntropy.local>")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+ANYMAIL = {
+    "RESEND_API_KEY": env("RESEND_API_KEY", default=""),
+    # Signing secret of the Resend webhook that reports bounces and complaints.
+    "RESEND_SIGNING_SECRET": env("RESEND_SIGNING_SECRET", default=""),
+}
+# Who hears about jobs that keep failing (comma-separated). Sentry alerts as well, when on.
+OPS_ALERT_EMAILS = env.list("OPS_ALERT_EMAILS", default=[])
+OPS_ALERT_FAILURES = env.int("OPS_ALERT_FAILURES", default=3)  # failures of one job...
+OPS_ALERT_WINDOW_SECONDS = env.int("OPS_ALERT_WINDOW_SECONDS", default=900)  # ...within this
+
+# Error tracking (Sentry), off unless SENTRY_DSN is set. Reports carry workspace and job IDs
+# as tags and never record values: no request bodies, cookies, query strings, local
+# variables or task arguments (see apps.ops.monitoring).
+SENTRY_DSN = env("SENTRY_DSN", default="")
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT", default="development" if DEBUG else "production")
+SENTRY_TRACES_SAMPLE_RATE = env.float("SENTRY_TRACES_SAMPLE_RATE", default=1.0 if DEBUG else 0.1)
+
+# Structured JSON logs on stdout, one object per line, with request, workspace and job IDs.
+LOG_LEVEL = env("LOG_LEVEL", default="INFO")
+LOG_FORMAT = env("LOG_FORMAT", default="json")  # "json" | "text" (easier to read locally)
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"context": {"()": "apps.ops.logging.ContextFilter"}},
+    "formatters": {
+        "json": {"()": "apps.ops.logging.JsonFormatter"},
+        "text": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s "
+            "[request=%(request_id)s workspace=%(workspace_id)s job=%(job_id)s]"
+        },
+    },
+    "handlers": {
+        "stdout": {
+            "class": "logging.StreamHandler",
+            "filters": ["context"],
+            "formatter": LOG_FORMAT,
+        }
+    },
+    "root": {"handlers": ["stdout"], "level": LOG_LEVEL},
+    "loggers": {
+        "django.db.backends": {"level": "WARNING"},
+        "celery": {"level": "INFO"},
+    },
+}
+
+from apps.ops.monitoring import init_sentry  # noqa: E402
+
+init_sentry()

@@ -11,6 +11,8 @@ from uuid import UUID
 from django.contrib.auth.models import AbstractBaseUser, AnonymousUser
 from rest_framework.exceptions import NotFound, PermissionDenied
 
+from apps.ops.context import bind_workspace
+
 from .models import Membership, Workspace
 from .permissions import Action, role_allows
 
@@ -64,4 +66,5 @@ def resolve_workspace(
     )
     if membership is None:
         raise WorkspaceNotFound()
+    bind_workspace(membership.workspace_id)  # tags this request's logs and error reports
     return WorkspaceContext(workspace=membership.workspace, membership=membership)

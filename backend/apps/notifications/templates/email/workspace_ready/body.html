@@ -1,0 +1,8 @@
+{% extends "email/base.html" %}
+{% block title %}Your workspace is ready{% endblock %}
+{% block content %}
+<h1 style="font-size:20px;margin:0 0 12px;color:#0B1A33;">{{ workspace_name }} is ready</h1>
+<p style="margin:0 0 8px;">Hello{% if first_name %} {{ first_name }}{% endif %},</p>
+<p style="margin:0;">Syntropy has finished organising your records. Have a look, check anything we weren't sure about, and start using it.</p>
+{% include "email/button.html" with url=workspace_url label="Open my workspace" %}
+{% endblock %}

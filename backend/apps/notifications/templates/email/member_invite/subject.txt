@@ -1,0 +1,2 @@
+{% autoescape off %}{{ inviter_name }} invited you to {{ workspace_name }} on Syntropy
+{% endautoescape %}

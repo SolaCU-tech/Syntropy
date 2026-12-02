@@ -1,0 +1,8 @@
+{% extends "email/base.html" %}
+{% block title %}You're invited{% endblock %}
+{% block content %}
+<h1 style="font-size:20px;margin:0 0 12px;color:#0B1A33;">Join {{ workspace_name }}</h1>
+<p style="margin:0;">{{ inviter_name }} has invited you to join <strong>{{ workspace_name }}</strong> on Syntropy, where the team keeps its sales, customers and stock records.</p>
+{% include "email/button.html" with url=accept_url label="Accept the invitation" %}
+<p style="margin:16px 0 0;font-size:13px;color:#667186;">If you weren't expecting this, you can ignore this email.</p>
+{% endblock %}
