@@ -1,8 +1,9 @@
 """What each model costs, to track AI spend per job and per workspace (spec section 7, 20).
 
-Prices are US dollars per million tokens on Gemini's paid Standard tier, read from
-https://ai.google.dev/gemini-api/docs/pricing on 2 December 2026. Output prices include
-thinking tokens. Check that page again before relying on these numbers for billing.
+Prices are US dollars per million tokens: Gemini's paid Standard tier, read from
+https://ai.google.dev/gemini-api/docs/pricing on 2 December 2026, and Groq's on-demand prices.
+Output prices include thinking tokens. Check the pages again before relying on these
+numbers for billing.
 A model that isn't listed is charged at the most expensive listed rate, so an unknown
 model can only over-estimate spend, never hide it.
 """
@@ -17,6 +18,9 @@ PRICES_PER_MILLION: dict[str, tuple[Decimal, Decimal]] = {
     "gemini-2.5-flash": (Decimal("0.30"), Decimal("2.50")),
     "gemini-2.5-flash-lite": (Decimal("0.10"), Decimal("0.40")),
     "gemini-2.5-pro": (Decimal("1.25"), Decimal("10.00")),
+    # Groq (testing), read from https://console.groq.com/docs/models on 7 December 2026.
+    "openai/gpt-oss-120b": (Decimal("0.33"), Decimal("0.71")),
+    "openai/gpt-oss-20b": (Decimal("0.17"), Decimal("0.36")),
     "fake-model": (Decimal("0"), Decimal("0")),
 }
 
@@ -29,7 +33,10 @@ def is_priced(model: str) -> bool:
 
 
 def _base_model(model: str) -> str:
-    # "models/gemini-2.5-flash-001" or a dated version -> the listed family name.
+    # "models/gemini-2.5-flash-001" or a dated version -> the listed family name. Groq names
+    # keep their "openai/" prefix.
+    if model in PRICES_PER_MILLION:
+        return model
     name = model.rsplit("/", 1)[-1]
     if name in PRICES_PER_MILLION:
         return name

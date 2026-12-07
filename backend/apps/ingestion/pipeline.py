@@ -134,7 +134,7 @@ def propose_and_check(
             system=QA_SYSTEM,
             prompt=qa_prompt(payload, design_summary(built.document, built.plan)),
             schema=QA_JSON_SCHEMA,
-            max_output_tokens=4096,
+            max_output_tokens=8192,  # room for reasoning models
         ),
         QAReport,
         sink,
