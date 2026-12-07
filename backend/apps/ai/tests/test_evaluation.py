@@ -35,3 +35,13 @@ def test_a_wrong_answer_scores_lower():
 def test_command(capsys):
     call_command("run_eval", "--provider", "gold", "--case", "02", "--min-score", "1.0")
     assert "02_ambiguous_dates" in capsys.readouterr().out
+
+
+def test_a_clearly_related_table_name_still_counts():
+    from apps.ai.evaluation.runner import _close, _names
+
+    expected = {"label": "Credit sales", "aliases": ["Debts"]}
+    assert _close(_names(expected), "Credit Transactions")
+    assert not _close(_names(expected), "Customers")
+    # Generic words alone don't make a match.
+    assert not _close(_names({"label": "Sales records"}), "Expense records")

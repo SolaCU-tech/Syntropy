@@ -29,6 +29,14 @@ read from the column holding the name. The main table (e.g. Sales) has a "link" 
 source_column is that same name column and links_to is the split-out table's label.
 - Every field read from a file names its source_column exactly as the header is written. \
 Fields with no column (useful for future entry) have source_column null.
+- A value that can differ from row to row (the price charged, the quantity, the amount) \
+stays a field of the table those rows become, even when a split-out table exists (Sales \
+keeps its Price column; Products may also have a usual price).
+- A sheet of free-text notes, reminders or instructions (no consistent columns, no repeated \
+records) is not a table. Leave it out and mention it in assumptions.
+- Only add a table that the description or the files clearly call for. If one would \
+probably help but nothing asks for it (e.g. Suppliers when the owner only says they buy \
+from the market), leave it out and suggest it in assumptions.
 - Kinds: money for currency amounts (prices, totals, balances); integer for counts; decimal \
 for measured quantities; date for dates; enum only for a short fixed list of statuses or \
 categories (give the options); link for a value naming a record in another table; text for \
