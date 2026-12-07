@@ -1,6 +1,6 @@
 """Score the AI pipeline against the evaluation set (Phase 4 exit gate: "Eval set scored").
 
-    python manage.py run_eval                    # the real model (AI_PROVIDER, default Gemini)
+    python manage.py run_eval                    # the real model (AI_PROVIDER: gemini or groq)
     python manage.py run_eval --provider gold    # the gold answers: checks our own code
     python manage.py run_eval --case 03          # one case
     python manage.py run_eval --save             # also write docs/eval/<date>-<provider>.md
@@ -38,9 +38,10 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         provider = options["provider"] or settings.AI_PROVIDER
-        if provider == "gemini" and not settings.GEMINI_API_KEY:
+        key_setting = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY"}.get(provider)
+        if key_setting and not getattr(settings, key_setting):
             raise CommandError(
-                "GEMINI_API_KEY isn't set. Add it to backend/.env (GEMINI_API_KEY=your-key, "
+                f"{key_setting} isn't set. Add it to backend/.env ({key_setting}=your-key, "
                 "no spaces), or run with --provider gold."
             )
         if provider not in ("gold", settings.AI_PROVIDER):

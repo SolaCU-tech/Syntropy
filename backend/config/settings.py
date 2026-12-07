@@ -199,11 +199,20 @@ UPLOAD_MAX_FILES = env.int("UPLOAD_MAX_FILES", default=10)  # per workspace
 # swapping Gemini for another model is a setting. GEMINI_API_KEY lives only in backend/.env.
 # Use a paid (billing-linked) Gemini key for real customer data: free-tier prompts are used
 # to improve Google's products.
-AI_PROVIDER = env("AI_PROVIDER", default="gemini")  # "gemini" | "fake"
+# Groq is for testing only (docs/ai-generation.md); Gemini is the agreed provider (ADR-11).
+AI_PROVIDER = env("AI_PROVIDER", default="gemini")  # "gemini" | "groq" | "fake"
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
-AI_PROPOSAL_MODEL = env("AI_PROPOSAL_MODEL", default="gemini-3.5-flash")
-# The independent QA pass uses a different model by default (ADR-05).
-AI_QA_MODEL = env("AI_QA_MODEL", default="gemini-3.1-flash-lite")
+GROQ_API_KEY = env("GROQ_API_KEY", default="")
+GROQ_REASONING_EFFORT = env("GROQ_REASONING_EFFORT", default="medium")  # gpt-oss: low|medium|high
+# Default (proposal, QA) models per provider. The independent QA pass uses a different model
+# by default (ADR-05). AI_PROPOSAL_MODEL and AI_QA_MODEL override them.
+_DEFAULT_MODELS = {
+    "gemini": ("gemini-3.5-flash", "gemini-3.1-flash-lite"),
+    "groq": ("openai/gpt-oss-120b", "openai/gpt-oss-20b"),
+}
+_proposal_model, _qa_model = _DEFAULT_MODELS.get(AI_PROVIDER, ("fake-model", "fake-model"))
+AI_PROPOSAL_MODEL = env("AI_PROPOSAL_MODEL", default=_proposal_model) or _proposal_model
+AI_QA_MODEL = env("AI_QA_MODEL", default=_qa_model) or _qa_model
 AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=16384)
 # Total AI spend allowed per workspace, in US dollars, before generation stops.
 AI_WORKSPACE_BUDGET_USD = env.float("AI_WORKSPACE_BUDGET_USD", default=2.0)

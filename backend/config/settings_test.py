@@ -19,6 +19,7 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 SENTRY_DSN = ""
 AI_PROVIDER = "fake"
 GEMINI_API_KEY = ""
+GROQ_API_KEY = ""
 AI_RETRY_DELAY_FACTOR = 0.0
 STORAGES = {
     **STORAGES,  # noqa: F405

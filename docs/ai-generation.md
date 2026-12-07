@@ -34,12 +34,23 @@ Gemini is the provider for the early MVP (ADR-11), behind one interface
 
 | Setting (`backend/.env`) | Default | Notes |
 | --- | --- | --- |
-| `AI_PROVIDER` | `gemini` | `fake` runs without a network (tests use it) |
+| `AI_PROVIDER` | `gemini` | `groq` for testing (below); `fake` runs without a network (tests use it) |
 | `GEMINI_API_KEY` | empty | Only ever in `backend/.env`. Never in chat, code or screenshots |
 | `AI_PROPOSAL_MODEL` | `gemini-3.5-flash` | $1.50 in / $9.00 out per million tokens (paid tier, checked 29 Nov 2026) |
 | `AI_QA_MODEL` | `gemini-3.1-flash-lite` | $0.25 / $1.50. Google shuts this model down on 7 May 2027 |
 | `AI_REVIEW_CONFIDENCE_THRESHOLD` | `0.8` | Below this, the design becomes a "must decide" item. Strict on purpose; loosen with eval evidence |
 | `AI_WORKSPACE_BUDGET_USD` | `2.0` | Per workspace, all builds together |
+
+**Groq, for testing.** Groq is a second implementation of the same interface
+(`apps/ai/providers/groq.py`), added on 7 Dec 2026 so the evaluation can run without Gemini
+billing. It doesn't replace Gemini (ADR-11). With `AI_PROVIDER=groq` the defaults are
+`openai/gpt-oss-120b` for the proposal ($0.33 in / $0.71 out per million tokens) and
+`openai/gpt-oss-20b` for the independent check ($0.17 / $0.36), read from
+console.groq.com/docs/models on 7 Dec 2026. `GROQ_REASONING_EFFORT` (low, medium or high,
+default medium) sets how hard the gpt-oss models think. Groq keeps API requests for up to 30
+days for abuse monitoring unless Zero Data Retention is switched on (console.groq.com,
+Settings, Data Controls), and stores data in the United States. Use only the synthetic
+evaluation files with it unless ZDR is on and you've decided Groq is acceptable for real data.
 
 **Free or paid key:** on Gemini's free tier, Google uses prompts to improve its products. That
 is fine for the synthetic evaluation files, but **real customer data needs a paid
@@ -130,6 +141,32 @@ on your own PC. Don't paste the key anywhere else.
    git commit -m "Add Phase 4 evaluation report"
    git push
    ```
+
+### Running the evaluation with Groq instead
+
+If your Gemini key answers "free tier not available", Gemini needs billing switched on for
+that Google Cloud project. Until then you can score the evaluation with Groq:
+
+1. Get a key at https://console.groq.com/keys.
+2. Open `backend\.env` in Notepad (`notepad backend\.env`) and make the AI lines read like
+   this, with your key after the `=`, no spaces and no quotes:
+
+   ```
+   AI_PROVIDER=groq
+   GROQ_API_KEY=paste-your-groq-key-here
+   ```
+
+   If the file has `AI_PROPOSAL_MODEL=` or `AI_QA_MODEL=` lines with Gemini model names,
+   delete those two lines, or empty them, so the Groq defaults are used. Save and close.
+
+3. In PowerShell, from `backend` with the venv active:
+
+   ```powershell
+   python manage.py run_eval --provider groq --save
+   ```
+
+   The report is written to `docs\eval\<date>-groq.md`. Commit it as in step 6 above. To go
+   back to Gemini later, set `AI_PROVIDER=gemini` again.
 
 ## Trying it in the app
 

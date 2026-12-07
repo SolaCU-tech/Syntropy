@@ -230,3 +230,138 @@ def test_build_repairs_and_flags_instead_of_trusting_the_model():
     messages = " ".join(f["message"] for f in built.flags)
     assert "Nobody" in messages and "Not there" in messages
     assert {m.column for m in ssd.source_mappings} == {"Customer", "Amount", "Status"}
+
+
+# --- Groq (testing provider) ----------------------------------------------------------------
+
+from apps.ai.providers.groq import GroqProvider  # noqa: E402
+
+
+def groq_with(handler, model="openai/gpt-oss-120b") -> tuple[GroqProvider, list[httpx.Request]]:
+    seen: list[httpx.Request] = []
+
+    def record(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return handler(request)
+
+    provider = GroqProvider(
+        api_key="test-key",
+        model=model,
+        reasoning_effort="medium",
+        transport=httpx.MockTransport(record),
+    )
+    return provider, seen
+
+
+def groq_body(data, finish="stop") -> dict:
+    return {
+        "model": "openai/gpt-oss-120b",
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": json.dumps(data)},
+                "finish_reason": finish,
+            }
+        ],
+        "usage": {"prompt_tokens": 100, "completion_tokens": 30, "total_tokens": 130},
+    }
+
+
+def test_groq_request_shape_and_key_in_header_only():
+    provider, seen = groq_with(lambda r: httpx.Response(200, json=groq_body({"a": 1})))
+    result = provider.generate_json(REQUEST)
+    assert result.data == {"a": 1}
+    assert (result.provider, result.input_tokens, result.output_tokens) == ("groq", 100, 30)
+    request = seen[0]
+    assert str(request.url) == "https://api.groq.com/openai/v1/chat/completions"
+    assert request.headers["authorization"] == "Bearer test-key"
+    assert "test-key" not in str(request.url)
+    body = json.loads(request.content)
+    assert body["model"] == "openai/gpt-oss-120b"
+    assert body["messages"] == [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "hello"},
+    ]
+    assert body["max_completion_tokens"] == REQUEST.max_output_tokens
+    assert body["reasoning_effort"] == "medium"
+    assert body["response_format"] == {
+        "type": "json_schema",
+        "json_schema": {"name": "proposal", "strict": False, "schema": {"type": "object"}},
+    }
+
+
+def test_groq_only_sends_reasoning_effort_to_reasoning_models():
+    provider, seen = groq_with(
+        lambda r: httpx.Response(200, json=groq_body({})), model="qwen/qwen3.8-27b"
+    )
+    provider.generate_json(REQUEST)
+    assert "reasoning_effort" not in json.loads(seen[0].content)
+
+
+@pytest.mark.parametrize(
+    ("response", "error", "retryable"),
+    [
+        (httpx.Response(429, json={"error": {"message": "rate limit"}}), ProviderError, True),
+        (httpx.Response(503, text="down"), ProviderError, True),
+        (httpx.Response(401, json={"error": {"message": "Invalid API Key"}}), ProviderError, False),
+        (
+            httpx.Response(
+                400,
+                json={
+                    "error": {
+                        "message": "Generated JSON does not match",
+                        "code": "json_validate_failed",
+                    }
+                },
+            ),
+            BadOutput,
+            True,
+        ),
+        (httpx.Response(200, json=groq_body({}, finish="length")), BadOutput, False),
+        (httpx.Response(200, json=groq_body({}, finish="content_filter")), ProviderRefused, False),
+        (
+            httpx.Response(
+                200,
+                json={"choices": [{"message": {"content": "not json"}, "finish_reason": "stop"}]},
+            ),
+            BadOutput,
+            True,
+        ),
+    ],
+)
+def test_groq_failures(response, error, retryable):
+    provider, _ = groq_with(lambda r: response)
+    with pytest.raises(error) as caught:
+        provider.generate_json(REQUEST)
+    assert caught.value.retryable is retryable
+
+
+def test_groq_needs_a_key():
+    with pytest.raises(ProviderError, match="GROQ_API_KEY"):
+        GroqProvider(api_key="", model="openai/gpt-oss-120b")
+
+
+def test_groq_models_are_priced():
+    assert cost_usd("openai/gpt-oss-120b", 1_000_000, 1_000_000) == Decimal("1.04")
+    assert cost_usd("openai/gpt-oss-20b", 1_000_000, 0) == Decimal("0.17")
+
+
+def test_groq_is_chosen_by_setting_with_its_own_models(settings):
+    from apps.ai.providers import get_provider
+
+    settings.AI_PROVIDER = "groq"
+    settings.GROQ_API_KEY = "test-key"
+    settings.AI_PROPOSAL_MODEL = "openai/gpt-oss-120b"
+    settings.AI_QA_MODEL = "openai/gpt-oss-20b"
+    assert isinstance(get_provider("proposal"), GroqProvider)
+    assert get_provider("proposal").model == "openai/gpt-oss-120b"
+    assert get_provider("qa").model == "openai/gpt-oss-20b"
+
+
+def test_run_eval_asks_for_the_groq_key(settings):
+    from django.core.management import CommandError, call_command
+
+    settings.AI_PROVIDER = "groq"
+    settings.GROQ_API_KEY = ""
+    with pytest.raises(CommandError, match="GROQ_API_KEY"):
+        call_command("run_eval", "--provider", "groq")

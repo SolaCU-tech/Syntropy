@@ -40,6 +40,15 @@ def get_provider(purpose: str) -> LLMProvider:
 
         model = settings.AI_QA_MODEL if purpose == "qa" else settings.AI_PROPOSAL_MODEL
         return GeminiProvider(api_key=settings.GEMINI_API_KEY, model=model)
+    if name == "groq":
+        from .groq import GroqProvider
+
+        model = settings.AI_QA_MODEL if purpose == "qa" else settings.AI_PROPOSAL_MODEL
+        return GroqProvider(
+            api_key=settings.GROQ_API_KEY,
+            model=model,
+            reasoning_effort=settings.GROQ_REASONING_EFFORT,
+        )
     if name == "fake":
         return FakeProvider()
     raise ProviderError(f"Unknown AI_PROVIDER '{name}'")
