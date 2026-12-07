@@ -6,6 +6,7 @@ changes the pipeline. Model output is untrusted: callers always validate it with
 and never execute it.
 """
 
+import re
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -15,9 +16,36 @@ class ProviderError(Exception):
 
     code = "provider_error"
 
-    def __init__(self, message: str, *, retryable: bool = False):
+    def __init__(self, message: str, *, retryable: bool = False, retry_after: float | None = None):
         super().__init__(message)
         self.retryable = retryable
+        # Seconds the provider asked us to wait before trying again (rate limits).
+        self.retry_after = retry_after
+
+
+class RateLimited(ProviderError):
+    """Too many requests or tokens for now (HTTP 429). Always worth waiting and retrying."""
+
+    code = "rate_limited"
+
+    def __init__(self, message: str, *, retry_after: float | None = None):
+        super().__init__(message, retryable=True, retry_after=retry_after)
+
+
+def retry_after_seconds(headers, message: str = "") -> float | None:
+    """How long a 429 asks us to wait: the Retry-After header, else "try again in 7.5s"."""
+    value = headers.get("retry-after") if headers is not None else None
+    if value:
+        try:
+            return max(0.0, float(value))
+        except ValueError:
+            pass
+    match = re.search(r"(?:try again in|retry in)\s+(?:(\d+)m)?(\d+(?:\.\d+)?)(ms|s)", message)
+    if match:
+        minutes, amount, unit = match.groups()
+        seconds = float(amount) / (1000 if unit == "ms" else 1)
+        return seconds + 60 * int(minutes or 0)
+    return None
 
 
 class ProviderRefused(ProviderError):

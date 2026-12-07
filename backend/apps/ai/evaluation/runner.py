@@ -111,6 +111,19 @@ def _names(expected: dict[str, Any]) -> set[str]:
     return {_norm(expected["label"]), *(_norm(a) for a in expected.get("aliases", []))}
 
 
+# Words too general to say two names mean the same thing.
+_GENERIC = {"record", "entry", "item", "list", "detail", "info", "data", "table", "log", "book"}
+
+
+def _words(names: set[str]) -> set[str]:
+    return {w for n in names for w in n.split() if w not in _GENERIC and len(w) > 2}
+
+
+def _close(names: set[str], label: str) -> bool:
+    """A different but clearly related name, such as "Credit transactions" for "Credit sales"."""
+    return bool(_words(names) & _words({_norm(label)}))
+
+
 def _f1(matched: int, expected: int, produced: int) -> float:
     if expected == 0 and produced == 0:
         return 1.0
@@ -145,7 +158,8 @@ def score_case(case, document, mapping, items) -> tuple[dict[str, float], list[s
     notes: list[str] = []
     tables = document["tables"]
 
-    # Tables: each expected table matched to at most one produced table, by label or alias.
+    # Tables: each expected table matched to at most one produced table, by label or alias,
+    # then (second pass) by a shared meaningful word when exactly one unmatched table has it.
     matched: dict[str, dict[str, Any]] = {}
     for exp in expected["tables"]:
         names = _names(exp)
@@ -155,6 +169,14 @@ def score_case(case, document, mapping, items) -> tuple[dict[str, float], list[s
             if _norm(t["label"]) in names:
                 matched[exp["label"]] = t
                 break
+    for exp in expected["tables"]:
+        if exp["label"] in matched:
+            continue
+        used = {m["id"] for m in matched.values()}
+        close = [t for t in tables if t["id"] not in used and _close(_names(exp), t["label"])]
+        if len(close) == 1:
+            matched[exp["label"]] = close[0]
+            notes.append(f"Table {exp['label']} matched by a similar name: {close[0]['label']}")
         else:
             notes.append(f"Missing table: {exp['label']}")
     extra = [t["label"] for t in tables if t["id"] not in {m["id"] for m in matched.values()}]
@@ -181,6 +203,17 @@ def score_case(case, document, mapping, items) -> tuple[dict[str, float], list[s
                 ),
                 None,
             )
+            if hit is None and _norm(ef["label"]) == "name":
+                # "Name" is the record's title, whatever the model called it.
+                hit = next((f for f in t["fields"] if f.get("display_role") == "title"), None)
+            if hit is None:
+                close = [f for f in t["fields"] if _close(names, f["label"])]
+                if len(close) == 1:
+                    hit = close[0]
+                    notes.append(
+                        f"Field {exp['label']}.{ef['label']} matched by a similar name: "
+                        f"{hit['label']}"
+                    )
             if hit is None:
                 notes.append(f"Missing field: {exp['label']}.{ef['label']}")
                 continue

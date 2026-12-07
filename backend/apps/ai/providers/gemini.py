@@ -14,7 +14,15 @@ from typing import Any
 
 import httpx
 
-from .base import BadOutput, JsonRequest, JsonResponse, ProviderError, ProviderRefused
+from .base import (
+    BadOutput,
+    JsonRequest,
+    JsonResponse,
+    ProviderError,
+    ProviderRefused,
+    RateLimited,
+    retry_after_seconds,
+)
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
@@ -74,6 +82,12 @@ class GeminiProvider:
             ) from exc
         latency = int((time.monotonic() - started) * 1000)
 
+        if response.status_code == 429:
+            message = _error_message(response)
+            raise RateLimited(
+                f"Gemini rate limit: {message}",
+                retry_after=retry_after_seconds(response.headers, _retry_delay(response) or ""),
+            )
         if response.status_code != 200:
             raise ProviderError(
                 f"Gemini answered HTTP {response.status_code}: {_error_message(response)}",
@@ -125,3 +139,16 @@ def _error_message(response: httpx.Response) -> str:
     except ValueError:
         message = ""
     return (message or response.reason_phrase or "error")[:300]
+
+
+def _retry_delay(response: httpx.Response) -> str:
+    """Gemini puts the wait in error.details[].retryDelay, such as "7s"."""
+    try:
+        details = response.json().get("error", {}).get("details", []) or []
+    except ValueError:
+        return ""
+    for detail in details:
+        delay = detail.get("retryDelay") if isinstance(detail, dict) else None
+        if delay:
+            return f"retry in {delay}"
+    return ""

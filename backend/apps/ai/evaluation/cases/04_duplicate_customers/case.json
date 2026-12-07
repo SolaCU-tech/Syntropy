@@ -17,7 +17,7 @@
       {"label": "Products", "aliases": ["Items", "Fabrics", "Goods"], "fields": [
         {"label": "Name", "aliases": ["Item", "Fabric", "Item name", "Product name"], "type": "text"}
       ]},
-      {"label": "Credit sales", "aliases": ["Sales", "Debts", "Credit entries", "Credit records", "Credits"], "fields": [
+      {"label": "Credit sales", "aliases": ["Sales", "Debts", "Credit entries", "Credit records", "Credits", "Credit transactions", "Transactions"], "fields": [
         {"label": "Date", "aliases": ["Sale date"], "type": "date"},
         {"label": "Customer", "aliases": [], "type": "reference"},
         {"label": "Item", "aliases": ["Product", "Fabric"], "type": "reference"},

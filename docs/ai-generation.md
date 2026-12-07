@@ -77,7 +77,10 @@ code end to end and runs in CI (every case scores 1.00). `--provider gemini` ask
 model and scores what it proposes.
 
 Scores per case: tables (F1), fields (found and right type), links (F1), reconciliation
-(counts and totals match) and review items (the expected kinds were raised).
+(counts and totals match) and review items (the expected kinds were raised). A table or field
+counts when its name matches the expected label or one of its listed aliases, or, failing
+that, when it is the only one sharing a meaningful word with them ("Credit transactions" for
+"Credit sales"); the report notes every such close match so you can judge it.
 
 ## Running the exit gate on Windows
 
@@ -164,6 +167,10 @@ that Google Cloud project. Until then you can score the evaluation with Groq:
    ```powershell
    python manage.py run_eval --provider groq --save
    ```
+
+   On Groq's free plan each model allows only a few thousand tokens a minute, so you'll see
+   some `429 Too Many Requests` lines. That's expected: Syntropy now waits as long as Groq asks
+   (usually 5 to 20 seconds) and tries again, so the whole run takes a few minutes.
 
    The report is written to `docs\eval\<date>-groq.md`. Commit it as in step 6 above. To go
    back to Gemini later, set `AI_PROVIDER=gemini` again.

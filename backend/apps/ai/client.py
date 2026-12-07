@@ -16,11 +16,14 @@ from django.db.models import Sum
 from pydantic import BaseModel, ValidationError
 
 from .pricing import cost_usd
-from .providers import BadOutput, JsonRequest, ProviderError, get_provider
+from .providers import BadOutput, JsonRequest, ProviderError, RateLimited, get_provider
 
 logger = logging.getLogger("syntropy.ai")
 
 MAX_ATTEMPTS = 3
+# Rate limits (HTTP 429) get extra attempts on top, each waiting as long as the provider asks.
+RATE_LIMIT_RETRIES = 4
+MAX_WAIT_SECONDS = 65
 
 
 class BudgetExceeded(ProviderError):
@@ -93,7 +96,9 @@ def ask_json[T: BaseModel](request: JsonRequest, contract: type[T], sink: UsageS
     """Ask for JSON matching ``contract``; return the validated object."""
     provider = get_provider(request.purpose)
     last_error: ProviderError | None = None
-    for attempt in range(1, MAX_ATTEMPTS + 1):
+    attempt = rate_limited = 0
+    while attempt < MAX_ATTEMPTS:
+        attempt += 1
         check_budget(sink.workspace)
         try:
             response = provider.generate_json(request)
@@ -112,9 +117,17 @@ def ask_json[T: BaseModel](request: JsonRequest, contract: type[T], sink: UsageS
                 "AI call failed",
                 extra={"purpose": request.purpose, "attempt": attempt, "error_code": exc.code},
             )
+            if isinstance(exc, RateLimited) and rate_limited < RATE_LIMIT_RETRIES:
+                # A rate limit isn't a failed answer: wait as asked and don't use up an attempt.
+                rate_limited += 1
+                attempt -= 1
+                wait = exc.retry_after if exc.retry_after is not None else 2**rate_limited * 5
+                time.sleep(min(wait + 1, MAX_WAIT_SECONDS) * settings.AI_RETRY_DELAY_FACTOR)
+                continue
             if not exc.retryable or attempt == MAX_ATTEMPTS:
                 raise
-            time.sleep(min(2**attempt, 10) * settings.AI_RETRY_DELAY_FACTOR)
+            wait = max(min(2**attempt, 10), exc.retry_after or 0)
+            time.sleep(min(wait, MAX_WAIT_SECONDS) * settings.AI_RETRY_DELAY_FACTOR)
             continue
 
         try:

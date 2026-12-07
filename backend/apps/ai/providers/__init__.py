@@ -12,6 +12,7 @@ from .base import (
     LLMProvider,
     ProviderError,
     ProviderRefused,
+    RateLimited,
 )
 from .fake import FakeProvider
 
@@ -25,6 +26,7 @@ __all__ = [
     "LLMProvider",
     "ProviderError",
     "ProviderRefused",
+    "RateLimited",
     "get_provider",
     "override_provider",
 ]

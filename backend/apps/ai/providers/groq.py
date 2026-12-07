@@ -21,7 +21,15 @@ from typing import Any
 
 import httpx
 
-from .base import BadOutput, JsonRequest, JsonResponse, ProviderError, ProviderRefused
+from .base import (
+    BadOutput,
+    JsonRequest,
+    JsonResponse,
+    ProviderError,
+    ProviderRefused,
+    RateLimited,
+    retry_after_seconds,
+)
 
 API_URL = "https://api.groq.com/openai/v1/chat/completions"
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
@@ -86,6 +94,11 @@ class GroqProvider:
 
         if response.status_code != 200:
             code, message = _error(response)
+            if response.status_code == 429:
+                raise RateLimited(
+                    f"Groq rate limit: {message}",
+                    retry_after=retry_after_seconds(response.headers, message),
+                )
             if response.status_code == 400 and (
                 code == "json_validate_failed" or "schema" in message.lower()
             ):

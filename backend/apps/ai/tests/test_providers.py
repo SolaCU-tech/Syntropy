@@ -365,3 +365,90 @@ def test_run_eval_asks_for_the_groq_key(settings):
     settings.GROQ_API_KEY = ""
     with pytest.raises(CommandError, match="GROQ_API_KEY"):
         call_command("run_eval", "--provider", "groq")
+
+
+# --- Rate limits ----------------------------------------------------------------------------
+
+from apps.ai.providers import RateLimited  # noqa: E402
+from apps.ai.providers.base import retry_after_seconds  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    ("headers", "message", "seconds"),
+    [
+        ({"retry-after": "12"}, "", 12.0),
+        ({}, "Rate limit reached ... Please try again in 7.515s. Need more tokens?", 7.515),
+        ({}, "Please try again in 1m2.5s.", 62.5),
+        ({}, "Please try again in 450ms.", 0.45),
+        ({}, "retry in 7s", 7.0),
+        ({}, "no hint here", None),
+    ],
+)
+def test_retry_after_is_read_from_the_header_or_the_message(headers, message, seconds):
+    assert retry_after_seconds(headers, message) == seconds
+
+
+def test_groq_429_says_how_long_to_wait():
+    message = "Rate limit reached for model `openai/gpt-oss-20b`. Please try again in 7.515s."
+    provider, _ = groq_with(lambda r: httpx.Response(429, json={"error": {"message": message}}))
+    with pytest.raises(RateLimited) as caught:
+        provider.generate_json(REQUEST)
+    assert caught.value.retry_after == 7.515
+
+
+def test_gemini_429_reads_the_retry_delay():
+    body = {
+        "error": {
+            "message": "quota",
+            "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "9s"}],
+        }
+    }
+    provider, _ = gemini_with(lambda r: httpx.Response(429, json=body))
+    with pytest.raises(RateLimited) as caught:
+        provider.generate_json(REQUEST)
+    assert caught.value.retry_after == 9.0
+
+
+def test_rate_limits_wait_as_asked_and_dont_use_up_attempts(monkeypatch, settings):
+    import apps.ai.client as client
+
+    settings.AI_RETRY_DELAY_FACTOR = 1.0
+    waits: list[float] = []
+    monkeypatch.setattr(client.time, "sleep", waits.append)
+    answers = [RateLimited("slow down", retry_after=7.5)] * 4 + [{"ok": True}]
+
+    def respond(request):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    from pydantic import BaseModel
+
+    class Ok(BaseModel):
+        ok: bool
+
+    with override_provider(FakeProvider(respond)):
+        result = ask_json(REQUEST, Ok, UsageSink())
+    assert result.ok is True
+    assert waits == [8.5, 8.5, 8.5, 8.5]
+
+
+def test_rate_limits_give_up_after_the_extra_retries(monkeypatch, settings):
+    import apps.ai.client as client
+
+    monkeypatch.setattr(client.time, "sleep", lambda s: None)
+    calls = []
+
+    def respond(request):
+        calls.append(1)
+        raise RateLimited("slow down", retry_after=1)
+
+    from pydantic import BaseModel
+
+    class Ok(BaseModel):
+        ok: bool
+
+    with override_provider(FakeProvider(respond)), pytest.raises(RateLimited):
+        ask_json(REQUEST, Ok, UsageSink())
+    assert len(calls) == client.MAX_ATTEMPTS + client.RATE_LIMIT_RETRIES
