@@ -216,6 +216,8 @@ _DEFAULT_MODELS = {
 _proposal_model, _qa_model = _DEFAULT_MODELS.get(AI_PROVIDER, ("fake-model", "fake-model"))
 AI_PROPOSAL_MODEL = env("AI_PROPOSAL_MODEL", default=_proposal_model) or _proposal_model
 AI_QA_MODEL = env("AI_QA_MODEL", default=_qa_model) or _qa_model
+# Ask (questions -> query AST) and insight phrasing. Scored by the Ask evaluation set.
+AI_ASK_MODEL = env("AI_ASK_MODEL", default=AI_PROPOSAL_MODEL) or AI_PROPOSAL_MODEL
 AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=16384)
 # Total AI spend allowed per workspace, in US dollars, before generation stops.
 AI_WORKSPACE_BUDGET_USD = env.float("AI_WORKSPACE_BUDGET_USD", default=2.0)

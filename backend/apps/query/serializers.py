@@ -32,3 +32,24 @@ class QueryResultSerializer(serializers.Serializer):
     )
     truncated = serializers.BooleanField(help_text="True when more rows matched than limit.")
     query = serializers.JSONField(help_text="The query as understood, with defaults removed.")
+
+
+class AskRequestSerializer(serializers.Serializer):
+    question = serializers.CharField(max_length=300, trim_whitespace=True)
+
+
+class AskResponseSerializer(serializers.Serializer):
+    outcome = serializers.ChoiceField(choices=["answer", "clarify", "cannot_answer"])
+    question = serializers.CharField()
+    interpretation = serializers.CharField(allow_blank=True)
+    title = serializers.CharField(allow_blank=True)
+    chart = serializers.CharField()
+    query = serializers.JSONField(allow_null=True, help_text="The query AST that was run.")
+    result = QueryResultSerializer(allow_null=True)
+    clarify_question = serializers.CharField(allow_null=True)
+    options = serializers.ListField(child=serializers.CharField())
+    message = serializers.CharField(allow_null=True)
+
+
+class AskExamplesSerializer(serializers.Serializer):
+    examples = serializers.ListField(child=serializers.CharField())

@@ -130,6 +130,26 @@ export function AppShell() {
             <Menu />
           </Button>
           <p className="truncate font-medium text-ink md:hidden">{workspace.name}</p>
+          {firstTable && (
+            <form
+              role="search"
+              className="ml-2 hidden max-w-sm flex-1 md:block"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const q = new FormData(e.currentTarget).get('q')?.toString().trim()
+                if (q) navigate(`${base}/ask?q=${encodeURIComponent(q)}&go=1`)
+                e.currentTarget.reset()
+              }}
+            >
+              <input
+                name="q"
+                aria-label="Ask a question"
+                placeholder="Ask a question…"
+                maxLength={300}
+                className="h-9 w-full rounded-md border bg-canvas px-3 text-sm outline-none focus:border-ai"
+              />
+            </form>
+          )}
           <div className="ml-auto flex items-center gap-2">
             <SyncPill workspaceId={workspace.id} slug={workspace.slug} />
             <Notifications />

@@ -200,6 +200,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/ask/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description A plain-English question in, the query and its answer out (spec section 19).
+         *
+         *     Only the structure goes to the AI model. Its query is validated and run like any other;
+         *     the answer comes back with the query so the owner can see and edit what was computed.
+         */
+        post: operations["ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/ask/examples/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["ask_examples"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/generation-jobs/": {
         parameters: {
             query?: never;
@@ -775,6 +820,25 @@ export interface components {
          * @enum {string}
          */
         ActivationStatusEnum: "queued" | "running" | "done" | "failed";
+        AskExamples: {
+            examples: string[];
+        };
+        AskRequestRequest: {
+            question: string;
+        };
+        AskResponse: {
+            outcome: components["schemas"]["OutcomeEnum"];
+            question: string;
+            interpretation: string;
+            title: string;
+            chart: string;
+            /** @description The query AST that was run. */
+            query: unknown | null;
+            result: components["schemas"]["QueryResult"] | null;
+            clarify_question: string | null;
+            options: string[];
+            message: string | null;
+        };
         /** @enum {unknown} */
         BlankEnum: "";
         BusinessProfile: {
@@ -1103,6 +1167,13 @@ export interface components {
         };
         /** @enum {string} */
         OriginEnum: "manual" | "ai" | "import";
+        /**
+         * @description * `answer` - answer
+         *     * `clarify` - clarify
+         *     * `cannot_answer` - cannot_answer
+         * @enum {string}
+         */
+        OutcomeEnum: "answer" | "clarify" | "cannot_answer";
         PatchedBusinessProfileRequest: {
             business_type?: components["schemas"]["BusinessTypeEnum"];
             size?: components["schemas"]["SizeEnum"] | components["schemas"]["BlankEnum"];
@@ -2133,6 +2204,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GenerationJob"];
+                };
+            };
+        };
+    };
+    ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AskRequestRequest"];
+                "multipart/form-data": components["schemas"]["AskRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ask_examples: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskExamples"];
                 };
             };
         };
