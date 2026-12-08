@@ -79,6 +79,13 @@ class SourceFile(models.Model):
         return [s["name"] for s in self.profile if s["name"] not in self.excluded_sheets]
 
 
+class ActivationStatus(models.TextChoices):
+    QUEUED = "queued", "Queued"
+    RUNNING = "running", "Importing"
+    DONE = "done", "Done"
+    FAILED = "failed", "Failed"
+
+
 class GenerationJob(models.Model):
     """One run of the generation pipeline for a workspace (spec section 7, 17)."""
 
@@ -131,6 +138,18 @@ class GenerationJob(models.Model):
         blank=True,
         related_name="+",
     )
+
+    # Activation: importing the reviewed records and publishing the design (Phase 5).
+    activation_status = models.CharField(
+        max_length=16, choices=ActivationStatus.choices, blank=True, default=""
+    )
+    activation_error = models.CharField(max_length=500, blank=True)
+    # {"tables": {table_id: count}, "flagged": n, "totals": [...]} after a successful import.
+    activation_report = models.JSONField(default=dict, blank=True)
+    activated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    activated_at = models.DateTimeField(null=True, blank=True)
 
     input_tokens = models.PositiveIntegerField(default=0)
     output_tokens = models.PositiveIntegerField(default=0)

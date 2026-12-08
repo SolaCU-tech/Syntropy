@@ -16,7 +16,7 @@ from apps.tenancy.api import WorkspaceScopedAPIView
 from apps.tenancy.permissions import Action
 from apps.tenancy.resolver import WorkspacePermissionDenied
 
-from . import errors
+from . import errors, flags
 from .filters import (
     FilterError,
     apply_filters,
@@ -31,6 +31,9 @@ from .serializers import (
     RecordCreateSerializer,
     RecordDeletedSerializer,
     RecordDeleteQuerySerializer,
+    RecordDetailSerializer,
+    RecordFlagSerializer,
+    RecordOriginSerializer,
     RecordPageSerializer,
     RecordSerializer,
     RecordUpdateSerializer,
@@ -119,6 +122,9 @@ class RecordListView(_RecordView):
                 str,
                 description="A field ID, created_at or updated_at; prefix - for descending.",
             ),
+            OpenApiParameter(
+                "needs_check", bool, description="true: only records flagged Needs check."
+            ),
         ],
         responses={200: RecordPageSerializer, 400: _ERROR, 404: _ERROR},
     )
@@ -131,10 +137,15 @@ class RecordListView(_RecordView):
         )
         qs = apply_search(table, qs, request.query_params.get("search"))
         qs = apply_ordering(table, qs, request.query_params.get("ordering"))
+        if request.query_params.get("needs_check") in ("true", "1"):
+            qs = flags.only_flagged(store.workspace, qs)
         paginator = RecordPagination()
         page = paginator.paginate_queryset(qs, request, view=self)
         records = store.hydrate(table_id, page)
-        return paginator.get_paginated_response(RecordSerializer(records, many=True).data)
+        context = {"flagged": flags.flagged_ids(store.workspace, [r.id for r in records])}
+        return paginator.get_paginated_response(
+            RecordSerializer(records, many=True, context=context).data
+        )
 
     @extend_schema(
         operation_id="records_create",
@@ -156,9 +167,11 @@ class RecordListView(_RecordView):
 class RecordDetailView(_RecordView):
     """Read, edit or delete one record."""
 
-    @extend_schema(operation_id="records_retrieve", responses={200: RecordSerializer, 404: _ERROR})
+    @extend_schema(
+        operation_id="records_retrieve", responses={200: RecordDetailSerializer, 404: _ERROR}
+    )
     def get(self, request: Request, workspace_id: str, table_id: str, record_id) -> Response:
-        return Response(RecordSerializer(self.store.get(table_id, record_id)).data)
+        return Response(detail_body(self.store, table_id, record_id))
 
     @extend_schema(
         operation_id="records_partial_update",
@@ -209,6 +222,35 @@ class RecordDetailView(_RecordView):
         return Response({"deleted": [str(d) for d in deleted]})
 
 
+def detail_body(store: JsonbRecordStore, table_id: str, record_id) -> dict:
+    """A record with its open flags and origin (RecordDetailSerializer's shape)."""
+    record = store.get(table_id, record_id)
+    open_flags = flags.record_flags(store.workspace, record.id)
+    origin = flags.record_origin(store.workspace, record.id)
+    context = {"flagged": {record.id} if open_flags else set()}
+    body = dict(RecordSerializer(record, context=context).data)
+    body["flags"] = RecordFlagSerializer(open_flags, many=True).data
+    body["origin"] = RecordOriginSerializer(origin).data if origin else None
+    return body
+
+
+class RecordCheckView(_RecordView):
+    """ "Mark as checked": close the record's Needs check flag."""
+
+    _actions = {"POST": Action.EDIT_RECORDS}
+
+    @extend_schema(
+        operation_id="records_mark_checked",
+        request=None,
+        responses={200: RecordDetailSerializer, 404: _ERROR},
+    )
+    def post(self, request: Request, workspace_id: str, table_id: str, record_id) -> Response:
+        store = self.store
+        record = store.get(table_id, record_id)
+        flags.resolve_flags(store.workspace, record.id, request.user)
+        return Response(detail_body(store, table_id, record_id))
+
+
 class TableSummaryView(StorageErrorMixin, WorkspaceScopedAPIView):
     """Record count and last change for every table in the active schema (Tables index)."""
 
@@ -221,10 +263,12 @@ class TableSummaryView(StorageErrorMixin, WorkspaceScopedAPIView):
             .values("table_id")
             .annotate(record_count=Count("id"), last_updated=Max("updated_at"))
         }
+        flagged = flags.flag_counts(store.workspace)
         body = [
             {
                 "table_id": t.id,
                 "record_count": stats.get(t.id, {}).get("record_count", 0),
+                "needs_check_count": flagged.get(t.id, 0),
                 "last_updated": stats.get(t.id, {}).get("last_updated"),
             }
             for t in store.schema.ssd.tables

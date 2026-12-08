@@ -178,6 +178,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/activate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Activate workspace: publish the design and import the records (spec section 17).
+         *
+         *     Owner or admin only. Returns at once; poll the latest generation job's
+         *     ``activation_status`` until it is ``done`` or ``failed``.
+         */
+        post: operations["workspace_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/generation-jobs/": {
         parameters: {
             query?: never;
@@ -500,10 +522,43 @@ export interface paths {
         patch: operations["records_partial_update"];
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/records/{record_id}/check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "Mark as checked": close the record's Needs check flag. */
+        post: operations["records_mark_checked"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActivationReport: {
+            /** @description Records imported per table ID. */
+            tables: {
+                [key: string]: number;
+            };
+            /** @description Records imported with a Needs check flag. */
+            flagged: number;
+        };
+        /**
+         * @description * `queued` - Queued
+         *     * `running` - Importing
+         *     * `done` - Done
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        ActivationStatusEnum: "queued" | "running" | "done" | "failed";
         /** @enum {unknown} */
         BlankEnum: "";
         BusinessProfile: {
@@ -656,6 +711,11 @@ export interface components {
             rows_read?: number;
             rows_matched?: number;
             readonly must_decide: number;
+            activation_status?: components["schemas"]["ActivationStatusEnum"] | components["schemas"]["BlankEnum"];
+            activation_error?: string;
+            readonly activation_report: components["schemas"]["ActivationReport"] | null;
+            /** Format: date-time */
+            activated_at?: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -825,6 +885,8 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            /** @description True while the record has an open Needs check flag (from activation). */
+            readonly needs_check: boolean;
         };
         RecordConflict: {
             code: string;
@@ -849,6 +911,41 @@ export interface components {
         RecordDeleted: {
             /** @description Every record removed, including any removed by a cascade. */
             deleted: string[];
+        };
+        RecordDetail: {
+            /** Format: uuid */
+            id: string;
+            table_id: string;
+            /** @description Send this back when editing the record. */
+            version: number;
+            /** @description The schema version the record was last written against. */
+            schema_version: number;
+            /** @description Values keyed by SSD field ID. Decimals are strings ("1500.00"), dates are "YYYY-MM-DD", datetimes are ISO 8601 in UTC, and a reference field holds the linked record's ID. */
+            values: {
+                [key: string]: unknown | null;
+            };
+            created_by: number | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description True while the record has an open Needs check flag (from activation). */
+            readonly needs_check: boolean;
+            /** @description Open flags, such as Needs check. */
+            flags: components["schemas"]["RecordFlag"][];
+            /** @description The file and rows an imported record came from. */
+            origin: components["schemas"]["RecordOrigin"] | null;
+        };
+        RecordFlag: {
+            kind: string;
+            reasons: string[];
+            /** Format: date-time */
+            created_at: string;
+        };
+        RecordOrigin: {
+            source_file: string;
+            source_sheet: string;
+            source_rows: number[];
         };
         RecordPage: {
             /** @description Records matching the filters, on all pages. */
@@ -1256,6 +1353,8 @@ export interface components {
         TableSummary: {
             table_id: string;
             record_count: number;
+            /** @description Records with an open Needs check. */
+            needs_check_count: number;
             /** Format: date-time */
             last_updated: string | null;
         };
@@ -1552,6 +1651,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Workspace"];
+                };
+            };
+        };
+    };
+    workspace_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationJob"];
                 };
             };
         };
@@ -2001,6 +2121,8 @@ export interface operations {
             query?: {
                 /** @description JSON filter tree: {"all": [{"field": "fld_x", "op": "gte", "value": "1000"}]}. Operators depend on the field type. */
                 filter?: string;
+                /** @description true: only records flagged Needs check. */
+                needs_check?: boolean;
                 /** @description A field ID, created_at or updated_at; prefix - for descending. */
                 ordering?: string;
                 /** @description Page number, from 1. */
@@ -2115,7 +2237,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Record"];
+                    "application/json": components["schemas"]["RecordDetail"];
                 };
             };
             404: {
@@ -2228,6 +2350,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordConflict"];
+                };
+            };
+        };
+    };
+    records_mark_checked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

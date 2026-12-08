@@ -5,15 +5,16 @@ import {
   type ColumnDef,
   type SortingState,
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, CloudOff, Plus, Search } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, CircleAlert, CloudOff, Plus, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import type { ApiRecord } from '@/api/client'
-import { useQueue, useRecords } from '@/api/hooks'
+import { useQueue, useRecords, useTables } from '@/api/hooks'
 import { TableIcon } from '@/components/table-icon'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, EmptyState, Input, PageHeader } from '@/components/ui/field'
+import { NeedsCheckBadge } from '@/features/records/NeedsCheck'
 import { FieldValue } from '@/features/records/values'
 import { NotCachedError } from '@/features/sync/cache'
 import { overlay } from '@/features/sync/local'
@@ -28,7 +29,7 @@ import { useRouteTable } from './useTable'
 
 const PAGE_SIZE = 50
 
-type Row = { id: string; values: Values; unsynced: boolean; attention: boolean }
+type Row = { id: string; values: Values; unsynced: boolean; attention: boolean; needsCheck: boolean }
 
 export function TableView() {
   const table = useRouteTable()
@@ -45,6 +46,10 @@ function TableViewInner() {
   const filters = parseFilters(params.get('filter'))
   const ordering = params.get('ordering') ?? ''
   const page = Number(params.get('page') ?? '1')
+  // "Needs check": records imported with something we couldn't read (spec section 17).
+  const needsCheck = params.get('needs_check') === 'true'
+  const tables = useTables(workspace.id)
+  const flaggedCount = tables.data?.find((t) => t.table_id === table.id)?.needs_check_count ?? 0
   const [search, setSearch] = useState(params.get('search') ?? '')
 
   // Debounce typing into the URL.
@@ -71,7 +76,7 @@ function TableViewInner() {
   const apiParams = new URLSearchParams()
   apiParams.set('page_size', String(PAGE_SIZE))
   if (page > 1) apiParams.set('page', String(page))
-  for (const key of ['filter', 'ordering', 'search']) {
+  for (const key of ['filter', 'ordering', 'search', 'needs_check']) {
     const v = params.get(key)
     if (v) apiParams.set(key, v)
   }
@@ -87,21 +92,27 @@ function TableViewInner() {
     }
     const result: Row[] = []
     // Records created on this device show first, badged until synced (spec section 18).
-    const unfiltered = filters.length === 0 && !params.get('search') && page === 1
+    const unfiltered = filters.length === 0 && !params.get('search') && !needsCheck && page === 1
     if (unfiltered) {
       for (const [id, ops] of opsByRecord) {
         if (serverRows.some((r) => r.id === id) || !ops.some((op) => op.op === 'create')) continue
         const local = overlay(undefined, ops)!
-        result.push({ id, values: local.values, unsynced: true, attention: local.needsAttention })
+        result.push({ id, values: local.values, unsynced: true, attention: local.needsAttention, needsCheck: false })
       }
     }
     for (const record of serverRows as ApiRecord[]) {
       const ops = opsByRecord.get(record.id) ?? []
       const local = overlay(record, ops)!
-      result.push({ id: record.id, values: local.values, unsynced: ops.length > 0, attention: local.needsAttention })
+      result.push({
+        id: record.id,
+        values: local.values,
+        unsynced: ops.length > 0,
+        attention: local.needsAttention,
+        needsCheck: record.needs_check,
+      })
     }
     return result
-  }, [records.data, queue, table.id, filters.length, params, page])
+  }, [records.data, queue, table.id, filters.length, params, page, needsCheck])
 
   const sorting: SortingState = ordering
     ? [{ id: ordering.replace(/^-/, ''), desc: ordering.startsWith('-') }]
@@ -133,6 +144,7 @@ function TableViewInner() {
                 <CloudOff /> {row.original.attention ? 'Needs attention' : 'Not synced yet'}
               </Badge>
             )}
+            {field.id === (title?.id ?? visible[0].id) && row.original.needsCheck && <NeedsCheckBadge />}
           </span>
         ),
       })),
@@ -199,6 +211,20 @@ function TableViewInner() {
           filters={filters}
           onChange={(next: Filter[]) => update({ filter: serializeFilters(next), page: null })}
         />
+        {(flaggedCount > 0 || needsCheck) && (
+          <div>
+            <Button
+              variant={needsCheck ? 'default' : 'outline'}
+              size="sm"
+              aria-pressed={needsCheck}
+              onClick={() => update({ needs_check: needsCheck ? null : 'true', page: null })}
+            >
+              <CircleAlert /> Needs check
+              {flaggedCount > 0 && <span className="tabular">({flaggedCount.toLocaleString('en-NG')})</span>}
+              {needsCheck && <X aria-label="Remove filter" />}
+            </Button>
+          </div>
+        )}
       </div>
 
       {records.data?.fromCache && (
@@ -214,8 +240,12 @@ function TableViewInner() {
             : (records.error as Error).message}
         </EmptyState>
       ) : rows.length === 0 && !records.isPending ? (
-        <EmptyState icon={<TableIcon name={table.icon} />} title={filters.length || params.get('search') ? 'No matching records' : `No ${table.label.toLowerCase()} yet`}>
-          {filters.length || params.get('search') ? 'Try removing a filter.' : `Add the first ${singularLabel(table).toLowerCase()}.`}
+        <EmptyState icon={<TableIcon name={table.icon} />} title={filters.length || params.get('search') || needsCheck ? 'No matching records' : `No ${table.label.toLowerCase()} yet`}>
+          {needsCheck && !filters.length && !params.get('search')
+            ? 'Nothing here needs a check.'
+            : filters.length || params.get('search')
+              ? 'Try removing a filter.'
+              : `Add the first ${singularLabel(table).toLowerCase()}.`}
         </EmptyState>
       ) : (
         <>
@@ -293,6 +323,7 @@ function TableViewInner() {
                   <Card className="flex flex-col gap-1 p-4">
                     <span className="flex items-center justify-between gap-2 font-medium text-ink">
                       {recordTitle(table, row.values, row.id)}
+                      {row.needsCheck && <NeedsCheckBadge />}
                       {row.unsynced && (
                         <Badge tone={row.attention ? 'warning' : 'neutral'}>
                           <CloudOff /> {row.attention ? 'Needs attention' : 'Not synced yet'}
@@ -332,3 +363,4 @@ function TableViewInner() {
     </>
   )
 }
+

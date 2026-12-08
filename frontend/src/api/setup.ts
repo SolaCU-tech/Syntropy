@@ -33,6 +33,7 @@ export const setupPaths = {
   review: (ws: string) => `/api/workspaces/${ws}/review/`,
   resolve: (ws: string) => `/api/workspaces/${ws}/review-items/resolve/`,
   structure: (ws: string) => `/api/workspaces/${ws}/review/structure/`,
+  activate: (ws: string) => `/api/workspaces/${ws}/activate/`,
   notifications: '/api/notifications/',
   notificationsRead: '/api/notifications/read/',
 }
@@ -50,6 +51,11 @@ export const POLL_MS = 2000
 
 export function isActive(job: GenerationJob | null | undefined): boolean {
   return !!job && (job.status === 'queued' || job.status === 'running')
+}
+
+/** Activation (publishing the design and importing the records) is under way. */
+export function isActivating(job: GenerationJob | null | undefined): boolean {
+  return !!job && (job.activation_status === 'queued' || job.activation_status === 'running')
 }
 
 export function useOnboarding(ws: string) {
@@ -131,7 +137,7 @@ export function useLatestJob(ws: string, { poll = true }: { poll?: boolean } = {
         throw error
       }
     },
-    refetchInterval: (query) => (poll && isActive(query.state.data) ? POLL_MS : false),
+    refetchInterval: (query) => (poll && (isActive(query.state.data) || isActivating(query.state.data)) ? POLL_MS : false),
   })
 }
 
@@ -172,6 +178,15 @@ export function useEditStructure(ws: string) {
     mutationFn: (operations: StructureOperation[]) =>
       api<Review>(setupPaths.structure(ws), { method: 'POST', body: { operations } }),
     onSuccess: (review) => client.setQueryData(setupKeys.review(ws), review),
+  })
+}
+
+/** Activate workspace: the server imports in the background; poll the job until it's done. */
+export function useActivate(ws: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<GenerationJob>(setupPaths.activate(ws), { method: 'POST' }),
+    onSuccess: (job) => client.setQueryData(setupKeys.job(ws), job),
   })
 }
 

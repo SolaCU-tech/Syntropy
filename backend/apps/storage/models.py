@@ -174,3 +174,74 @@ class FieldRules(models.Model):
 
     def __str__(self) -> str:
         return f"rules for {self.table_id} in {self.schema_version_id}"
+
+
+class RecordFlag(models.Model):
+    """Something about a record a person should look at: "Needs check" (spec section 17).
+
+    Activation flags records imported with an unresolved uncertainty; every table can filter
+    on open flags and Home counts them. Resolving keeps the row for history.
+    """
+
+    class Kind(models.TextChoices):
+        NEEDS_CHECK = "needs_check", "Needs check"
+
+    workspace = models.ForeignKey(
+        Workspace, on_delete=models.PROTECT, related_name="+", db_index=False
+    )
+    table_id = models.CharField(max_length=ID_LENGTH)
+    record_id = models.UUIDField()
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.NEEDS_CHECK)
+    # Plain-language reasons, e.g. "We couldn't read 'paid half' in 'Amount' (row 12) ...".
+    reasons = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        db_table = "record_flags"
+        constraints = [
+            # At most one open flag of a kind per record.
+            models.UniqueConstraint(
+                fields=["workspace", "record_id", "kind"],
+                condition=models.Q(resolved_at__isnull=True),
+                name="record_flag_one_open",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["workspace", "table_id", "record_id"],
+                condition=models.Q(resolved_at__isnull=True),
+                name="record_flag_open",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.kind} on {self.table_id}/{self.record_id}"
+
+
+class RecordOrigin(models.Model):
+    """Where an imported record came from: "Imported from sales.xlsx, row 214"."""
+
+    workspace = models.ForeignKey(
+        Workspace, on_delete=models.PROTECT, related_name="+", db_index=False
+    )
+    table_id = models.CharField(max_length=ID_LENGTH)
+    record_id = models.UUIDField()
+    source_file = models.CharField(max_length=255)
+    source_sheet = models.CharField(max_length=255, blank=True)
+    # Spreadsheet row numbers (1-based, as the owner sees them). A customer built from the
+    # names in a sales sheet has every row their name appears on.
+    source_rows = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "record_origins"
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "record_id"], name="record_origin_one")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.table_id}/{self.record_id} from {self.source_file}"

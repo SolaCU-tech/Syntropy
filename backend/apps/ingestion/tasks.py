@@ -15,3 +15,15 @@ def run_generation(workspace, job_id: str) -> str:
         return "missing"
     with bound(job_id=str(job.id)):
         return run_job(job).status
+
+
+@workspace_job("syntropy.activation.run", acks_late=True)
+def run_activation(workspace, job_id: str) -> str:
+    """Publish the reviewed design and import the records (Phase 5 activation)."""
+    from .activation import run_activation as run
+
+    job = GenerationJob.objects.filter(pk=job_id, workspace=workspace).first()
+    if job is None:
+        return "missing"
+    with bound(job_id=str(job.id)):
+        return run(job).activation_status

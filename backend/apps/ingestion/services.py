@@ -22,7 +22,7 @@ from apps.schema_registry.ssd import SSDValidationError, make_machine_key
 from apps.schema_registry.ssd.models import LogicalType
 from apps.tenancy.models import Workspace
 
-from .mapping import MUST, Item
+from .mapping import MUST, Item, MappingResult
 from .models import BusinessProfile, GenerationJob, ReviewItem, SourceFile
 from .parsing import UnreadableFile
 from .pipeline import BusinessInput, SourceInput, map_and_collect, propose_and_check
@@ -303,6 +303,19 @@ def _notify_ready(job: GenerationJob) -> None:
 # --- Mapping and review ---------------------------------------------------------------------
 
 
+def require_reviewable(job: GenerationJob) -> None:
+    """Decisions and structure edits stop once activation starts: what was imported must
+    be exactly what the owner saw."""
+    if job.workspace.status != Workspace.Status.SETUP or job.activation_status in (
+        "queued",
+        "running",
+        "done",
+    ):
+        raise ValidationError(
+            {"non_field": ["This workspace is being activated, so the review can't change."]}
+        )
+
+
 def decisions_for(job: GenerationJob) -> dict[str, dict[str, Any]]:
     return {
         fp: resolution
@@ -314,10 +327,14 @@ def decisions_for(job: GenerationJob) -> dict[str, dict[str, Any]]:
 
 
 @transaction.atomic
-def refresh_mapping(job: GenerationJob, *, sources: list[SourceInput] | None = None) -> None:
-    """Re-run mapping with the owner's decisions and bring the review items up to date."""
+def refresh_mapping(
+    job: GenerationJob, *, sources: list[SourceInput] | None = None
+) -> MappingResult | None:
+    """Re-run mapping with the owner's decisions and bring the review items up to date.
+
+    Returns the mapping result, which activation imports."""
     if job.draft_id is None:
-        return
+        return None
     if sources is None:
         sources = load_sources(job)
     decisions = decisions_for(job)
@@ -330,6 +347,7 @@ def refresh_mapping(job: GenerationJob, *, sources: list[SourceInput] | None = N
     job.rows_read = result.rows_read
     job.rows_matched = result.rows_matched
     job.save(update_fields=["reconciliation", "table_counts", "rows_read", "rows_matched"])
+    return result
 
 
 def _sync_items(job: GenerationJob, items: list[Item]) -> None:
@@ -379,6 +397,7 @@ def resolve_items(job: GenerationJob, user, decisions: list[dict[str, Any]]) -> 
     """
     if job.status != GenerationJob.Status.READY:
         raise ValidationError({"non_field": ["This build isn't ready for review."]})
+    require_reviewable(job)
     ordered = sorted(decisions, key=lambda d: 0 if "group" in d else 1)
     now = timezone.now()
     changed = 0
@@ -438,6 +457,7 @@ def edit_structure(job: GenerationJob, user, operations: list[dict[str, Any]]) -
     """Owner edits on the review screen; every one is re-validated by the backend."""
     if job.status != GenerationJob.Status.READY or job.draft_id is None:
         raise ValidationError({"non_field": ["This build isn't ready for review."]})
+    require_reviewable(job)
     with transaction.atomic():
         _apply_structure(job, operations)
         refresh_mapping(job)

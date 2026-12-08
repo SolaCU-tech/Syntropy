@@ -5,6 +5,7 @@ export type Health = Schemas['Health']
 export type Session = Schemas['Session']
 export type Workspace = Schemas['Workspace']
 export type ApiRecord = Schemas['Record']
+export type RecordDetail = Schemas['RecordDetail']
 export type RecordPage = Schemas['RecordPage']
 export type TableSummary = Schemas['TableSummary']
 export type LookupItem = Schemas['LookupItem']
@@ -104,6 +105,7 @@ export const paths = {
   tables: (ws: string) => `/api/workspaces/${ws}/tables/`,
   records: (ws: string, table: string) => `/api/workspaces/${ws}/tables/${table}/records/`,
   record: (ws: string, table: string, id: string) => `/api/workspaces/${ws}/tables/${table}/records/${id}/`,
+  recordCheck: (ws: string, table: string, id: string) => `/api/workspaces/${ws}/tables/${table}/records/${id}/check/`,
   lookup: (ws: string, table: string) => `/api/workspaces/${ws}/tables/${table}/lookup/`,
   sync: (ws: string) => `/api/workspaces/${ws}/sync/`,
 }

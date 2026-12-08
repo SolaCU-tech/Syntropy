@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
-import { useState } from 'react'
-import { Navigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router'
 
-import { errorMessage, isActive, useLatestJob, useReview, type Reconciliation } from '@/api/setup'
+import { keys } from '@/api/hooks'
+import { errorMessage, isActivating, isActive, useActivate, useLatestJob, useReview, type GenerationJob, type Review, type Reconciliation } from '@/api/setup'
 import { Button } from '@/components/ui/button'
 import { Card, EmptyState, PageHeader } from '@/components/ui/field'
 import { useWorkspace } from '@/features/workspace/context'
@@ -15,7 +17,7 @@ import { Structure } from './Structure'
 /** "Here's your workspace": summary, structure, things to check, what we assumed (spec section 17). */
 export function ReviewPage() {
   const { workspace } = useWorkspace()
-  const job = useLatestJob(workspace.id, { poll: false })
+  const job = useLatestJob(workspace.id)
   const ready = job.data?.status === 'ready'
   const review = useReview(workspace.id, ready && canSetUp(workspace.role))
   const [technical, setTechnical] = useState(false)
@@ -87,17 +89,7 @@ export function ReviewPage() {
         <Assumptions ws={workspace.id} items={data.assumptions} />
       </section>
 
-      <Card className="flex flex-wrap items-center gap-3 p-4">
-        <p className="flex-1">
-          {data.must_decide > 0
-            ? `${plural(data.must_decide, 'thing')} still need${data.must_decide === 1 ? 's' : ''} your decision before you can start.`
-            : 'Everything is checked. Activating your workspace and bringing in your records arrives in the next update.'}
-        </p>
-        <Button size="lg" disabled title="Activation arrives in the next update">
-          Activate workspace
-        </Button>
-        {technical && <p className="w-full text-xs text-text-muted">AI cost for this build: ${Number(data.cost_usd).toFixed(4)}</p>}
-      </Card>
+      <ActivateCard job={job.data} review={data} technical={technical} />
     </div>
   )
 }
@@ -125,5 +117,53 @@ function ReconciliationRow({ entry, currency }: { entry: Reconciliation; currenc
       )}
       <span>{text}</span>
     </li>
+  )
+}
+
+/** Activate workspace (spec section 17): owner or admin only, once nothing needs a decision. */
+function ActivateCard({ job, review, technical }: { job: GenerationJob; review: Review; technical: boolean }) {
+  const { workspace } = useWorkspace()
+  const activate = useActivate(workspace.id)
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const busy = activate.isPending || isActivating(job)
+  const done = job.activation_status === 'done'
+
+  // Once the records are in, reload the workspace (it now has a published structure) and go Home.
+  useEffect(() => {
+    if (!done) return
+    void (async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.workspaces }),
+        queryClient.invalidateQueries({ queryKey: keys.schema(workspace.id) }),
+        queryClient.invalidateQueries({ queryKey: keys.tables(workspace.id) }),
+      ])
+      navigate(`/w/${workspace.slug}/home`, { replace: true })
+    })()
+  }, [done, queryClient, navigate, workspace.id, workspace.slug])
+
+  let message: string
+  if (busy || done) message = 'Bringing in your records… This usually takes a few seconds.'
+  else if (review.must_decide > 0)
+    message = `${plural(review.must_decide, 'thing')} still need${review.must_decide === 1 ? 's' : ''} your decision before you can start.`
+  else message = 'Everything is checked. Activating saves your records into your tables and opens your workspace.'
+
+  return (
+    <Card className="flex flex-wrap items-center gap-3 p-4">
+      <p className="flex-1" aria-live="polite">
+        {message}
+      </p>
+      <Button size="lg" disabled={!review.can_activate || busy || done} onClick={() => activate.mutate()}>
+        {(busy || done) && <Loader2 className="animate-spin" aria-hidden="true" />}
+        Activate workspace
+      </Button>
+      {(job.activation_status === 'failed' || activate.error) && !busy && (
+        <p role="alert" className="flex w-full items-start gap-2 text-warning-text">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {activate.error ? errorMessage(activate.error) : job.activation_error}
+        </p>
+      )}
+      {technical && <p className="w-full text-xs text-text-muted">AI cost for this build: ${Number(review.cost_usd).toFixed(4)}</p>}
+    </Card>
   )
 }

@@ -32,7 +32,8 @@ def test_create_read_edit_delete_round_trip(store, client_for, owner, workspace)
     assert record["created_by"] == owner.pk
 
     url = detail_url(workspace, record["id"])
-    assert client.get(url).json() == record
+    # The detail adds the record's open flags and where it came from.
+    assert client.get(url).json() == {**record, "flags": [], "origin": None}
 
     edited = client.patch(
         url, {"version": 1, "values": {"fld_customer_credit_limit": "2500"}}, format="json"

@@ -15,6 +15,7 @@ import { formatDateTime } from '@/lib/format'
 import { recordTitle, singularLabel, tableById, titleField, type Relationship, type SSD, type Table } from '@/lib/ssd'
 import { useQueryClient } from '@tanstack/react-query'
 
+import { NeedsCheckBadge, NeedsCheckCard, Origin } from './NeedsCheck'
 import { FieldValue } from './values'
 
 export function RecordPage() {
@@ -38,6 +39,9 @@ export function RecordPage() {
 
   const title = titleField(table)
   const canEdit = workspace.role !== 'viewer'
+  // Older offline copies may predate flags and origins, so both are optional here.
+  const detail = server.data?.data
+  const flagged = !!detail?.flags?.length
   const fields = table.fields.filter((f) => f.id !== title?.id)
 
   return (
@@ -59,6 +63,7 @@ export function RecordPage() {
                   <CloudOff /> Not synced yet
                 </Badge>
               ) : null}
+              {flagged && <NeedsCheckBadge />}
               {server.data?.fromCache && (
                 <Badge>
                   <CloudOff /> Offline copy
@@ -88,6 +93,8 @@ export function RecordPage() {
         </Card>
       )}
 
+      {flagged && detail && <NeedsCheckCard workspaceId={workspace.id} tableId={table.id} record={detail} canEdit={canEdit} />}
+
       <Card>
         <dl className="divide-y">
           {fields.map((field) => (
@@ -100,9 +107,12 @@ export function RecordPage() {
           ))}
         </dl>
         {record.server && (
-          <p className="border-t px-5 py-3 text-xs text-text-muted">
-            Added {formatDateTime(record.server.created_at)} · Last changed {formatDateTime(record.server.updated_at)}
-          </p>
+          <div className="flex flex-col gap-1 border-t px-5 py-3">
+            <p className="text-xs text-text-muted">
+              Added {formatDateTime(record.server.created_at)} · Last changed {formatDateTime(record.server.updated_at)}
+            </p>
+            {detail?.origin && <Origin origin={detail.origin} />}
+          </div>
         )}
       </Card>
 

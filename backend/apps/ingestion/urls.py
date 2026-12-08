@@ -26,5 +26,6 @@ urlpatterns = [
     ),
     path(f"{ws}review/", views.ReviewView.as_view(), name="review"),
     path(f"{ws}review-items/resolve/", views.ReviewResolveView.as_view(), name="review-resolve"),
+    path(f"{ws}activate/", views.ActivateView.as_view(), name="activate"),
     path(f"{ws}review/structure/", views.ReviewStructureView.as_view(), name="review-structure"),
 ]

@@ -56,6 +56,8 @@ class StagedRecord:
     links: dict[str, str] = field(default_factory=dict)  # field ID -> target record key
     source_rows: list[int] = field(default_factory=list)
     needs_check: bool = False
+    # Why it needs a check, in the owner's words: the messages of the unsettled items.
+    check_reasons: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -371,6 +373,7 @@ class _Mapper:
         )
         if not settled:
             record.needs_check = True
+            record.check_reasons.append(message)
         return value, skip
 
     # --- tables ---------------------------------------------------------------------------
@@ -544,6 +547,10 @@ class _Mapper:
             return True
         if not settled:
             record.needs_check = True
+            record.check_reasons.append(
+                f"'{name}' in '{column}' doesn't match any of your "
+                f"{target.label.lower() if target else 'records'}."
+            )
         return False
 
     def _title_values(self, table: Table | None, name: str) -> dict[str, Any]:

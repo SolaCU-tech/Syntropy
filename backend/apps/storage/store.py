@@ -16,7 +16,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, connection, transaction
@@ -319,6 +319,100 @@ class JsonbRecordStore:
         actor=None,
     ) -> list[UUID]:
         """Validate every row, then insert them all in one transaction or none at all."""
+        return self.import_tables([(table_id, rows, record_ids)], actor=actor)[0]
+
+    def import_tables(
+        self,
+        batches: Sequence[tuple[str, Sequence[dict[str, Any]], Sequence[UUID] | None]],
+        *,
+        actor=None,
+    ) -> list[list[UUID]]:
+        """Import several tables at once: all of them in one transaction, or nothing.
+
+        Each batch is ``(table_id, rows, record_ids)``. A link may point at a record in this
+        import (any batch, including its own table) or one that already exists, so the
+        order of the batches doesn't matter and self-links work. Activation uses this.
+        Raises ImportValidationError, naming the table, for the first batch with bad rows.
+        """
+        planned_ids: list[list[UUID]] = []
+        incoming: dict[str, set[UUID]] = defaultdict(set)
+        for table_id, rows, record_ids in batches:
+            if record_ids is not None and len(record_ids) != len(rows):
+                raise ValueError("record_ids must match rows one to one")
+            ids = list(record_ids) if record_ids is not None else [uuid4() for _ in rows]
+            planned_ids.append(ids)
+            incoming[table_id].update(ids)
+
+        validated = [
+            (self.schema.table(table_id), self._validate_import(table_id, rows, incoming))
+            for table_id, rows, _ids in batches
+        ]
+
+        try:
+            with transaction.atomic():
+                all_records: list[list[BusinessRecord]] = []
+                for (table, cleaned_rows), ids in zip(validated, planned_ids, strict=True):
+                    records = [
+                        BusinessRecord(
+                            id=ids[i],
+                            workspace=self.workspace,
+                            table_id=table.id,
+                            schema_version=self.schema.version,
+                            data={k: v for k, v in cleaned.scalars.items() if v is not None},
+                            created_by=actor,
+                            updated_by=actor,
+                        )
+                        for i, cleaned in enumerate(cleaned_rows)
+                    ]
+                    BusinessRecord.objects.bulk_create(records, batch_size=IMPORT_BATCH_SIZE)
+                    all_records.append(records)
+                for (table, _cleaned), records in zip(validated, all_records, strict=True):
+                    index_of = {r.id: i for i, r in enumerate(records)}
+                    try:
+                        self._claim_unique_values(
+                            table.id, unique_fields(table), [(r.id, r.data) for r in records]
+                        )
+                    except DuplicateValue as exc:
+                        raise ImportValidationError(
+                            {
+                                index_of[rid]: {fid: [DuplicateValue.message]}
+                                for rid, fid in exc.conflicts
+                            },
+                            table_id=table.id,
+                        ) from None
+                links = [
+                    self._link(table.id, records[i].id, self.schema.relationship_by_field[fid], t)
+                    for (table, cleaned_rows), records in zip(validated, all_records, strict=True)
+                    for i, cleaned in enumerate(cleaned_rows)
+                    for fid, t in cleaned.links.items()
+                    if t is not None
+                ]
+                RecordRelationship.objects.bulk_create(links, batch_size=IMPORT_BATCH_SIZE)
+        except IntegrityError as exc:
+            name = _constraint_name(exc)
+            if name == "business_records_pkey":
+                raise RecordExists() from None
+            if name == "record_link_to_record":
+                raise InvalidReference(
+                    "A linked record was deleted during the import. Nothing was imported."
+                ) from None
+            if name == "record_link_one_to_one":
+                raise DuplicateValue(
+                    "Two records link to the same record where only one may."
+                ) from None
+            raise
+        return planned_ids
+
+    def _validate_import(
+        self,
+        table_id: str,
+        rows: Sequence[dict[str, Any]],
+        incoming: dict[str, set[UUID]],
+    ) -> list[CleanedValues]:
+        """Clean every row; raise ImportValidationError listing each bad row's problems.
+
+        ``incoming`` holds, per table, the IDs of records arriving in the same import.
+        """
         table = self.schema.table(table_id)
         row_errors: dict[int, dict[str, list[str]]] = {}
         cleaned_rows: list[CleanedValues] = []
@@ -343,11 +437,15 @@ class JsonbRecordStore:
                 else:
                     first_seen[key] = i
 
-        # Links to records that don't exist (in this workspace and the right table).
+        # Links to records that don't exist (in this workspace and the right table) and
+        # aren't part of this import.
         for f in reference_fields(table):
             rel = self.schema.relationship_by_field[f.id]
-            targets = {c.links[f.id] for c in cleaned_rows if c.links.get(f.id)}
-            existing = self._existing_ids(rel.to_table, targets)
+            arriving = incoming.get(rel.to_table, set())
+            targets = {
+                c.links[f.id] for c in cleaned_rows if c.links.get(f.id) and c.links[f.id]
+            } - arriving
+            existing = self._existing_ids(rel.to_table, targets) | arriving
             for i, cleaned in enumerate(cleaned_rows):
                 target = cleaned.links.get(f.id)
                 if target is not None and target not in existing:
@@ -355,58 +453,8 @@ class JsonbRecordStore:
                         InvalidReference.message
                     )
         if row_errors:
-            raise ImportValidationError(row_errors)
-
-        records = []
-        for i, cleaned in enumerate(cleaned_rows):
-            record = BusinessRecord(
-                workspace=self.workspace,
-                table_id=table_id,
-                schema_version=self.schema.version,
-                data={k: v for k, v in cleaned.scalars.items() if v is not None},
-                created_by=actor,
-                updated_by=actor,
-            )
-            if record_ids is not None:
-                record.id = record_ids[i]
-            records.append(record)
-
-        try:
-            with transaction.atomic():
-                BusinessRecord.objects.bulk_create(records, batch_size=IMPORT_BATCH_SIZE)
-                index_of = {r.id: i for i, r in enumerate(records)}
-                try:
-                    self._claim_unique_values(
-                        table_id, unique_fields(table), [(r.id, r.data) for r in records]
-                    )
-                except DuplicateValue as exc:
-                    raise ImportValidationError(
-                        {
-                            index_of[rid]: {fid: [DuplicateValue.message]}
-                            for rid, fid in exc.conflicts
-                        }
-                    ) from None
-                links = [
-                    self._link(table_id, records[i].id, self.schema.relationship_by_field[fid], t)
-                    for i, cleaned in enumerate(cleaned_rows)
-                    for fid, t in cleaned.links.items()
-                    if t is not None
-                ]
-                RecordRelationship.objects.bulk_create(links, batch_size=IMPORT_BATCH_SIZE)
-        except IntegrityError as exc:
-            name = _constraint_name(exc)
-            if name == "business_records_pkey":
-                raise RecordExists() from None
-            if name == "record_link_to_record":
-                raise InvalidReference(
-                    "A linked record was deleted during the import. Nothing was imported."
-                ) from None
-            if name == "record_link_one_to_one":
-                raise DuplicateValue(
-                    "Two records link to the same record where only one may."
-                ) from None
-            raise
-        return [r.id for r in records]
+            raise ImportValidationError(row_errors, table_id=table_id)
+        return cleaned_rows
 
     # Internals
 
