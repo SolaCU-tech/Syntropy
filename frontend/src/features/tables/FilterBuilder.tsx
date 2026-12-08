@@ -70,7 +70,7 @@ function FilterChip({ ssd, table, filter, onRemove }: { ssd: SSD; table: Table; 
   )
 }
 
-function FilterEditor({
+export function FilterEditor({
   ssd,
   table,
   onAdd,

@@ -32,6 +32,14 @@ __all__ = [
 ]
 
 
+def _model(purpose: str) -> str:
+    if purpose == "qa":
+        return settings.AI_QA_MODEL
+    if purpose in ("ask", "insight_phrasing"):
+        return settings.AI_ASK_MODEL
+    return settings.AI_PROPOSAL_MODEL
+
+
 def get_provider(purpose: str) -> LLMProvider:
     """The provider for one purpose: the proposal and QA can use different models (ADR-05)."""
     if _override is not None:
@@ -40,15 +48,13 @@ def get_provider(purpose: str) -> LLMProvider:
     if name == "gemini":
         from .gemini import GeminiProvider
 
-        model = settings.AI_QA_MODEL if purpose == "qa" else settings.AI_PROPOSAL_MODEL
-        return GeminiProvider(api_key=settings.GEMINI_API_KEY, model=model)
+        return GeminiProvider(api_key=settings.GEMINI_API_KEY, model=_model(purpose))
     if name == "groq":
         from .groq import GroqProvider
 
-        model = settings.AI_QA_MODEL if purpose == "qa" else settings.AI_PROPOSAL_MODEL
         return GroqProvider(
             api_key=settings.GROQ_API_KEY,
-            model=model,
+            model=_model(purpose),
             reasoning_effort=settings.GROQ_REASONING_EFFORT,
         )
     if name == "fake":

@@ -260,6 +260,83 @@ paths:
               schema:
                 $ref: '#/components/schemas/GenerationJob'
           description: ''
+  /api/workspaces/{workspace_id}/ask/:
+    post:
+      operationId: ask
+      description: |-
+        A plain-English question in, the query and its answer out (spec section 19).
+
+        Only the structure goes to the AI model. Its query is validated and run like any other;
+        the answer comes back with the query so the owner can see and edit what was computed.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AskRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AskRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/ask/examples/:
+    get:
+      operationId: ask_examples
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskExamples'
+          description: ''
   /api/workspaces/{workspace_id}/generation-jobs/:
     get:
       operationId: generation_jobs_latest
@@ -1603,6 +1680,69 @@ components:
         * `running` - Importing
         * `done` - Done
         * `failed` - Failed
+    AskExamples:
+      type: object
+      properties:
+        examples:
+          type: array
+          items:
+            type: string
+      required:
+      - examples
+    AskRequestRequest:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - question
+    AskResponse:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+        question:
+          type: string
+        interpretation:
+          type: string
+        title:
+          type: string
+        chart:
+          type: string
+        query:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: The query AST that was run.
+        result:
+          oneOf:
+          - $ref: '#/components/schemas/QueryResult'
+          - type: 'null'
+        clarify_question:
+          type:
+          - string
+          - 'null'
+        options:
+          type: array
+          items:
+            type: string
+        message:
+          type:
+          - string
+          - 'null'
+      required:
+      - chart
+      - clarify_question
+      - interpretation
+      - message
+      - options
+      - outcome
+      - query
+      - question
+      - result
+      - title
     BlankEnum:
       enum:
       - ''
@@ -2322,6 +2462,16 @@ components:
       - ai
       - import
       type: string
+    OutcomeEnum:
+      enum:
+      - answer
+      - clarify
+      - cannot_answer
+      type: string
+      description: |-
+        * `answer` - answer
+        * `clarify` - clarify
+        * `cannot_answer` - cannot_answer
     PatchedBusinessProfileRequest:
       type: object
       properties:

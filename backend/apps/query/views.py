@@ -12,7 +12,13 @@ from apps.tenancy.permissions import Action
 
 from .compiler import QueryError
 from .engine import run_query
-from .serializers import QueryRequestSerializer, QueryResultSerializer
+from .serializers import (
+    AskExamplesSerializer,
+    AskRequestSerializer,
+    AskResponseSerializer,
+    QueryRequestSerializer,
+    QueryResultSerializer,
+)
 
 
 class QueryView(WorkspaceScopedAPIView):
@@ -43,3 +49,109 @@ class QueryView(WorkspaceScopedAPIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         return Response(QueryResultSerializer(result.as_dict()).data)
+
+
+class AskView(WorkspaceScopedAPIView):
+    """A plain-English question in, the query and its answer out (spec section 19).
+
+    Only the structure goes to the AI model. Its query is validated and run like any other;
+    the answer comes back with the query so the owner can see and edit what was computed.
+    """
+
+    required_action = Action.ASK_AND_RUN_REPORTS
+
+    @extend_schema(
+        operation_id="ask",
+        request=AskRequestSerializer,
+        responses={
+            200: AskResponseSerializer,
+            400: OpenApiResponse(ErrorSerializer),
+            503: OpenApiResponse(ErrorSerializer),
+        },
+    )
+    def post(self, request: Request, workspace_id: str) -> Response:
+        from apps.ai.ask import translate
+        from apps.ai.client import BudgetExceeded
+        from apps.ai.providers import ProviderError
+        from apps.storage.schema import active_schema
+
+        from .engine import workspace_today
+
+        body = AskRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        question = body.validated_data["question"]
+        workspace = self.workspace_context.workspace
+        try:
+            schema = active_schema(workspace)
+        except StorageError as exc:
+            return Response(
+                {"code": exc.code, "message": exc.message, "details": exc.details or {}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        today = workspace_today(workspace)
+        try:
+            outcome = translate(
+                workspace, schema, question, today=today, timezone=workspace.timezone
+            )
+        except BudgetExceeded:
+            return Response(
+                {
+                    "code": "ai_budget_exceeded",
+                    "message": "This workspace has used its AI allowance. You can still build "
+                    "the question with the query builder.",
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        except ProviderError:
+            return Response(
+                {
+                    "code": "ai_unavailable",
+                    "message": "Ask isn't available right now. Try again in a minute, or build "
+                    "the question with the query builder.",
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        result = None
+        if outcome.query is not None:
+            try:
+                result = run_query(workspace, outcome.query, today=today).as_dict()
+            except QueryError as exc:
+                return Response(
+                    {
+                        "code": "invalid_query",
+                        "message": "That question can't be answered as asked.",
+                        "details": exc.details,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        return Response(
+            AskResponseSerializer(
+                {
+                    "outcome": outcome.outcome,
+                    "question": question,
+                    "interpretation": outcome.interpretation,
+                    "title": outcome.title,
+                    "chart": outcome.chart,
+                    "query": outcome.query,
+                    "result": result,
+                    "clarify_question": outcome.clarify_question,
+                    "options": outcome.options,
+                    "message": outcome.message,
+                }
+            ).data
+        )
+
+
+class AskExamplesView(WorkspaceScopedAPIView):
+    required_action = Action.ASK_AND_RUN_REPORTS
+
+    @extend_schema(operation_id="ask_examples", responses=AskExamplesSerializer)
+    def get(self, request: Request, workspace_id: str) -> Response:
+        from apps.ai.ask import examples
+        from apps.storage.schema import active_schema
+
+        try:
+            ssd = active_schema(self.workspace_context.workspace).ssd
+        except StorageError:
+            return Response({"examples": []})
+        return Response({"examples": examples(ssd)})

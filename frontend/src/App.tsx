@@ -31,6 +31,7 @@ const StartPage = lazy(() => import('@/features/setup/StartPage').then((m) => ({
 const SetupWizard = lazy(() => import('@/features/setup/SetupWizard').then((m) => ({ default: m.SetupWizard })))
 const Building = lazy(() => import('@/features/setup/Building').then((m) => ({ default: m.Building })))
 const ReviewPage = lazy(() => import('@/features/setup/ReviewPage').then((m) => ({ default: m.ReviewPage })))
+const AskPage = lazy(() => import('@/features/ask/AskPage').then((m) => ({ default: m.AskPage })))
 const ReportsIndex = lazy(() => import('@/features/reports/ReportsIndex').then((m) => ({ default: m.ReportsIndex })))
 const ReportPage = lazy(() => import('@/features/reports/ReportPage').then((m) => ({ default: m.ReportPage })))
 const WaitingToSync = lazy(() => import('@/features/sync/WaitingToSync').then((m) => ({ default: m.WaitingToSync })))
@@ -147,11 +148,11 @@ const routes: RouteObject[] = [
               { path: 'forms', element: <FormsIndex /> },
               { path: 'forms/:tableKey', element: <NewRecordPage /> },
               { path: 'sync', element: <WaitingToSync /> },
+              { path: 'ask', element: <AskPage /> },
               { path: 'reports', element: <ReportsIndex /> },
               { path: 'reports/:reportId', element: <ReportPage /> },
             ],
           },
-          { path: 'ask', element: later('Ask', 5, 'Ask questions about your business in plain words, such as "who owes me the most?".') },
           { path: 'suggestions', element: later('Suggestions', 6, 'Improvements to your structure suggested by Syntropy, for you to approve.') },
           { path: 'imports', element: <Imports /> },
           { path: 'activity', element: later('Activity', 5, 'A timeline of imports, edits, approvals and sync conflicts.') },
