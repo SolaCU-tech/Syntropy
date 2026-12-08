@@ -431,7 +431,39 @@ def test_rate_limits_wait_as_asked_and_dont_use_up_attempts(monkeypatch, setting
     with override_provider(FakeProvider(respond)):
         result = ask_json(REQUEST, Ok, UsageSink())
     assert result.ok is True
-    assert waits == [8.5, 8.5, 8.5, 8.5]
+    assert waits == [8.0, 8.0, 8.0, 8.0]
+
+
+def test_waits_are_capped_and_counted(monkeypatch, settings):
+    import apps.ai.client as client
+
+    settings.AI_RETRY_DELAY_FACTOR = 1.0
+    settings.AI_MAX_RETRY_WAIT_SECONDS = 20.0
+    waits: list[float] = []
+    monkeypatch.setattr(client.time, "sleep", waits.append)
+    answers = [
+        RateLimited("slow down", retry_after=90),  # asks for too long: capped
+        RateLimited("slow down"),  # no hint: short backoff
+        ProviderError("server hiccup", retryable=True),
+        {"ok": True},
+    ]
+
+    def respond(request):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    from pydantic import BaseModel
+
+    class Ok(BaseModel):
+        ok: bool
+
+    sink = UsageSink()
+    with override_provider(FakeProvider(respond)):
+        ask_json(REQUEST, Ok, sink)
+    assert waits == [20.0, 4.0, 1.0]
+    assert (sink.retries, sink.waited_seconds) == (3, 25.0)
 
 
 def test_rate_limits_give_up_after_the_extra_retries(monkeypatch, settings):

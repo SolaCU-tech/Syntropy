@@ -76,6 +76,9 @@ tables, fields, links, record counts, money totals and review items, and a *gold
 code end to end and runs in CI (every case scores 1.00). `--provider gemini` asks the real
 model and scores what it proposes.
 
+Each case prints a line as it finishes, and the report shows the time per case and in total,
+split into waiting for the AI's answers, pausing before retries, and Syntropy's own work.
+
 Scores per case: tables (F1), fields (found and right type), links (F1), reconciliation
 (counts and totals match) and review items (the expected kinds were raised). A table or field
 counts when its name matches the expected label or one of its listed aliases, or, failing
@@ -169,8 +172,8 @@ that Google Cloud project. Until then you can score the evaluation with Groq:
    ```
 
    On Groq's free plan each model allows only a few thousand tokens a minute, so you'll see
-   some `429 Too Many Requests` lines. That's expected: Syntropy now waits as long as Groq asks
-   (usually 5 to 20 seconds) and tries again, so the whole run takes a few minutes.
+   some `429 Too Many Requests` lines. Syntropy waits as long as Groq asks, up to
+   `AI_MAX_RETRY_WAIT_SECONDS` (default 20), and tries again.
 
    The report is written to `docs\eval\<date>-groq.md`. Commit it as in step 6 above. To go
    back to Gemini later, set `AI_PROVIDER=gemini` again.
