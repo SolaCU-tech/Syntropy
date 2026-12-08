@@ -294,6 +294,29 @@ export interface paths {
         patch: operations["onboarding_update"];
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/query/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["query_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/review/": {
         parameters: {
             query?: never;
@@ -839,6 +862,42 @@ export interface components {
              */
             note: string | null;
         };
+        QueryColumn: {
+            /** @description g0.. for groups, m0.. for measures, s0.. fields. */
+            key: string;
+            label: string;
+            role: components["schemas"]["QueryColumnRoleEnum"];
+            /** @description A logical type, or money, count, period (a date bucket) or reference. */
+            type: string;
+            field_id: string | null;
+            table_id: string | null;
+            currency: string | null;
+            scale: number | null;
+            bucket: string | null;
+            agg: string | null;
+        };
+        /**
+         * @description * `dimension` - dimension
+         *     * `measure` - measure
+         *     * `field` - field
+         * @enum {string}
+         */
+        QueryColumnRoleEnum: "dimension" | "measure" | "field";
+        QueryRequestRequest: {
+            /** @description A query AST (spec section 10): table, where, select or group_by and measures, order_by, limit. Fields are SSD field IDs; via follows links. */
+            query: unknown;
+        };
+        QueryResult: {
+            columns: components["schemas"]["QueryColumn"][];
+            /** @description One object per row keyed by column key (plus id for record lists). Money and decimals are strings; references are {id, title}. */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** @description True when more rows matched than limit. */
+            truncated: boolean;
+            /** @description The query as understood, with defaults removed. */
+            query: unknown;
+        };
         Readiness: {
             status: components["schemas"]["HealthStatusEnum"];
             database: components["schemas"]["ServiceStatusEnum"];
@@ -1082,14 +1141,6 @@ export interface components {
             sentence: string;
             fields: components["schemas"]["ReviewField"][];
         };
-        /**
-         * @description * `owner` - Owner
-         *     * `admin` - Admin
-         *     * `editor` - Editor
-         *     * `viewer` - Viewer
-         * @enum {string}
-         */
-        RoleEnum: "owner" | "admin" | "editor" | "viewer";
         /**
          * SSD
          * @description A complete Syntropy Schema Definition document.
@@ -1390,7 +1441,7 @@ export interface components {
             readonly timezone: string;
             readonly currency: string;
             readonly organization_name: string;
-            readonly role: components["schemas"]["RoleEnum"];
+            readonly role: components["schemas"]["WorkspaceRoleEnum"];
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -1398,6 +1449,14 @@ export interface components {
             name: string;
             organization_name?: string;
         };
+        /**
+         * @description * `owner` - Owner
+         *     * `admin` - Admin
+         *     * `editor` - Editor
+         *     * `viewer` - Viewer
+         * @enum {string}
+         */
+        WorkspaceRoleEnum: "owner" | "admin" | "editor" | "viewer";
         /**
          * @description * `setup` - Being set up
          *     * `active` - Active
@@ -1806,6 +1865,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BusinessProfile"];
+                };
+            };
+        };
+    };
+    query_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["QueryRequestRequest"];
+                "multipart/form-data": components["schemas"]["QueryRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
