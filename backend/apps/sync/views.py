@@ -30,5 +30,7 @@ class SyncView(StorageErrorMixin, WorkspaceScopedAPIView):
     def post(self, request: Request, workspace_id: str) -> Response:
         body = SyncBatchSerializer(data=request.data)
         body.is_valid(raise_exception=True)
+        for op in body.validated_data["operations"]:
+            self.workspace_context.require_table(op["table_id"])
         store = get_record_store(self.workspace_context.workspace)
         return Response(apply_batch(store, request.user, body.validated_data["operations"]))

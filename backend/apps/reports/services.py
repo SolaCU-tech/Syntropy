@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from functools import partial
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -75,7 +76,12 @@ def previous(w: Window) -> Window | None:
     return Window("previous", w.start - length, w.start)
 
 
-def check_definition(workspace: Workspace, query: Any, date_field: Any) -> tuple[QuerySpec, bool]:
+def check_definition(
+    workspace: Workspace,
+    query: Any,
+    date_field: Any,
+    allowed_tables: frozenset[str] | None = None,
+) -> tuple[QuerySpec, bool]:
     """Validate a report's query and date field against the published structure.
 
     Returns the parsed query and whether the date field holds date-times (not plain dates)."""
@@ -85,7 +91,12 @@ def check_definition(workspace: Workspace, query: Any, date_field: Any) -> tuple
     from apps.query.compiler import compile_query
 
     compile_query(
-        schema, spec, workspace_id=workspace.pk, timezone=workspace.timezone, today=date.today()
+        schema,
+        spec,
+        workspace_id=workspace.pk,
+        timezone=workspace.timezone,
+        today=date.today(),
+        allowed_tables=allowed_tables,
     )
     if date_field:
         ref = _date_ref(date_field)
@@ -158,25 +169,25 @@ def run_report(
     end: date | None = None,
     compare: bool = False,
     today: date | None = None,
+    allowed_tables: frozenset[str] | None = None,
 ) -> ReportRun:
     workspace = report.workspace
     today = today or workspace_today(workspace)
-    spec, is_dt = check_definition(workspace, report.query, report.date_field)
+    spec, is_dt = check_definition(workspace, report.query, report.date_field, allowed_tables)
+    run = partial(run_query, workspace, today=today, allowed_tables=allowed_tables)
     ref = _date_ref(report.date_field) if report.date_field else None
     tz = workspace.timezone
     w = window(period or report.default_period, today, start, end) if ref else window("all", today)
-    result = run_query(workspace, _in_window(spec, ref, w, tz, is_dt) if ref else spec, today=today)
+    result = run(_in_window(spec, ref, w, tz, is_dt) if ref else spec)
 
     totals = prev_totals = None
     prev = previous(w) if compare and ref else None
     if spec.measures and spec.group_by:
         # The KPI row: the same measures over the whole period, without grouping.
         flat = spec.model_copy(update={"group_by": [], "order_by": [], "limit": 1})
-        totals = run_query(
-            workspace, _in_window(flat, ref, w, tz, is_dt) if ref else flat, today=today
-        )
+        totals = run(_in_window(flat, ref, w, tz, is_dt) if ref else flat)
         if prev is not None:
-            prev_totals = run_query(workspace, _in_window(flat, ref, prev, tz, is_dt), today=today)
+            prev_totals = run(_in_window(flat, ref, prev, tz, is_dt))
     elif spec.measures and prev is not None:
-        prev_totals = run_query(workspace, _in_window(spec, ref, prev, tz, is_dt), today=today)
+        prev_totals = run(_in_window(spec, ref, prev, tz, is_dt))
     return ReportRun(w, prev, result, totals, prev_totals)

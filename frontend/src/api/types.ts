@@ -93,6 +93,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invitations/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What an invitation is for, so the accept page can say so before sign-in. */
+        get: operations["invitation_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitations/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invitation_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/": {
         parameters: {
             query?: never;
@@ -194,6 +227,52 @@ export interface paths {
          *     ``activation_status`` until it is ``done`` or ``failed``.
          */
         post: operations["workspace_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["activity_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/ai-usage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["ai_usage"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -407,6 +486,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/invitations/{invitation_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["members_invitation_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/kpis/": {
         parameters: {
             query?: never;
@@ -424,6 +526,82 @@ export interface paths {
         get: operations["kpis_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/members/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["members_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/members/{member_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["members_remove"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        patch: operations["members_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/members/invite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["members_invite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -804,6 +982,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AIUsage: {
+            /** @description YYYY-MM, in the workspace's time zone. */
+            month: string;
+            this_month: components["schemas"]["UsageLine"][];
+            /** Format: decimal */
+            month_cost_usd: string;
+            /** Format: decimal */
+            total_cost_usd: string;
+            /** Format: decimal */
+            budget_usd: string;
+            ask_today: number;
+            ask_per_day: number;
+            builds_today: number;
+            builds_per_day: number;
+        };
+        AcceptRequest: {
+            token: string;
+        };
         ActivationReport: {
             /** @description Records imported per table ID. */
             tables: {
@@ -820,6 +1016,10 @@ export interface components {
          * @enum {string}
          */
         ActivationStatusEnum: "queued" | "running" | "done" | "failed";
+        Actor: {
+            id: number;
+            name: string;
+        };
         AskExamples: {
             examples: string[];
         };
@@ -838,6 +1038,44 @@ export interface components {
             clarify_question: string | null;
             options: string[];
             message: string | null;
+        };
+        AuditEvent: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["AuditEventKindEnum"];
+            readonly summary: string;
+            readonly actor: components["schemas"]["Actor"] | null;
+            readonly table_id: string;
+            /** Format: uuid */
+            readonly record_id: string | null;
+            readonly data: unknown;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `record_created` - Record added
+         *     * `record_updated` - Record edited
+         *     * `record_deleted` - Record deleted
+         *     * `import` - Import
+         *     * `activated` - Workspace activated
+         *     * `schema_published` - Structure published
+         *     * `sync_conflict` - Sync conflict
+         *     * `member_invited` - Member invited
+         *     * `member_joined` - Member joined
+         *     * `member_changed` - Member's access changed
+         *     * `member_removed` - Member removed
+         *     * `invite_revoked` - Invitation cancelled
+         *     * `report_saved` - Report saved
+         *     * `report_deleted` - Report deleted
+         *     * `settings_changed` - Settings changed
+         * @enum {string}
+         */
+        AuditEventKindEnum: "record_created" | "record_updated" | "record_deleted" | "import" | "activated" | "schema_published" | "sync_conflict" | "member_invited" | "member_joined" | "member_changed" | "member_removed" | "invite_revoked" | "report_saved" | "report_deleted" | "settings_changed";
+        AuditPage: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["AuditEvent"][];
         };
         /** @enum {unknown} */
         BlankEnum: "";
@@ -900,25 +1138,6 @@ export interface components {
             value?: string;
             option?: string;
         };
-        /**
-         * @description * `all` - all
-         *     * `today` - today
-         *     * `this_week` - this_week
-         *     * `last_week` - last_week
-         *     * `this_month` - this_month
-         *     * `last_month` - last_month
-         *     * `this_quarter` - this_quarter
-         *     * `last_quarter` - last_quarter
-         *     * `this_year` - this_year
-         *     * `last_year` - last_year
-         *     * `last_7_days` - last_7_days
-         *     * `last_30_days` - last_30_days
-         *     * `last_90_days` - last_90_days
-         *     * `last_365_days` - last_365_days
-         *     * `custom` - custom
-         * @enum {string}
-         */
-        DefaultPeriodEnum: "all" | "today" | "this_week" | "last_week" | "this_month" | "last_month" | "this_quarter" | "last_quarter" | "this_year" | "last_year" | "last_7_days" | "last_30_days" | "last_90_days" | "last_365_days" | "custom";
         /**
          * DeletePolicy
          * @enum {string}
@@ -1114,6 +1333,42 @@ export interface components {
             label: string;
             value: string;
         };
+        Invitation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["RoleEnum"];
+            table_access: string[] | null;
+            invited_by: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            expired: boolean;
+        };
+        InvitationPreview: {
+            workspace_name: string;
+            invited_by: string | null;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["RoleEnum"];
+            expired: boolean;
+        };
+        InviteRequestRequest: {
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["InviteRoleEnum"];
+            /** @description Table IDs an editor or viewer may see; null for every table. */
+            table_access?: string[] | null;
+        };
+        /**
+         * @description * `admin` - admin
+         *     * `editor` - editor
+         *     * `viewer` - viewer
+         * @enum {string}
+         */
+        InviteRoleEnum: "admin" | "editor" | "viewer";
         Kpi: {
             key: string;
             label: string;
@@ -1142,6 +1397,22 @@ export interface components {
         };
         MarkReadRequest: {
             ids?: number[];
+        };
+        Member: {
+            /** @description The membership ID. */
+            id: number;
+            user_id: number;
+            name: string;
+            email: string;
+            role: components["schemas"]["RoleEnum"];
+            table_access: string[] | null;
+            /** Format: date-time */
+            joined_at: string;
+            is_you: boolean;
+        };
+        Members: {
+            members: components["schemas"]["Member"][];
+            invitations: components["schemas"]["Invitation"][];
         };
         Notification: {
             readonly id: number;
@@ -1183,6 +1454,10 @@ export interface components {
             step?: components["schemas"]["StepEnum"];
             consent?: boolean;
         };
+        PatchedMemberUpdateRequest: {
+            role?: components["schemas"]["InviteRoleEnum"];
+            table_access?: string[] | null;
+        };
         PatchedRecordUpdateRequest: {
             /** @description The version you last read. A stale version returns 409. */
             version?: number;
@@ -1198,7 +1473,7 @@ export interface components {
             query?: unknown;
             /** @description {"field": "fld_x", "via": [...]}: the date the date range applies to. */
             date_field?: unknown | null;
-            default_period?: components["schemas"]["DefaultPeriodEnum"];
+            default_period?: components["schemas"]["PeriodEnum"];
             chart?: components["schemas"]["ChartEnum"];
             /** @description Shown on Home. */
             pinned?: boolean;
@@ -1469,7 +1744,7 @@ export interface components {
             query: unknown;
             /** @description {"field": "fld_x", "via": [...]}: the date the date range applies to. */
             date_field?: unknown | null;
-            default_period?: components["schemas"]["DefaultPeriodEnum"];
+            default_period?: components["schemas"]["PeriodEnum"];
             chart?: components["schemas"]["ChartEnum"];
             readonly starter_key: string;
             /** @description Shown on Home. */
@@ -1488,7 +1763,7 @@ export interface components {
             query: unknown;
             /** @description {"field": "fld_x", "via": [...]}: the date the date range applies to. */
             date_field?: unknown | null;
-            default_period?: components["schemas"]["DefaultPeriodEnum"];
+            default_period?: components["schemas"]["PeriodEnum"];
             chart?: components["schemas"]["ChartEnum"];
             /** @description Shown on Home. */
             pinned?: boolean;
@@ -1592,6 +1867,14 @@ export interface components {
             sentence: string;
             fields: components["schemas"]["ReviewField"][];
         };
+        /**
+         * @description * `owner` - Owner
+         *     * `admin` - Admin
+         *     * `editor` - Editor
+         *     * `viewer` - Viewer
+         * @enum {string}
+         */
+        RoleEnum: "owner" | "admin" | "editor" | "viewer";
         RunRequestRequest: {
             period?: components["schemas"]["PeriodEnum"];
             /**
@@ -1892,6 +2175,13 @@ export interface components {
             /** Format: binary */
             file: string;
         };
+        UsageLine: {
+            purpose: string;
+            label: string;
+            calls: number;
+            /** Format: decimal */
+            cost_usd: string;
+        };
         User: {
             id: number;
             username: string;
@@ -1914,7 +2204,9 @@ export interface components {
             readonly timezone: string;
             readonly currency: string;
             readonly organization_name: string;
-            readonly role: components["schemas"]["WorkspaceRoleEnum"];
+            readonly role: components["schemas"]["RoleEnum"];
+            /** @description The tables you can see, or null for every table. */
+            readonly table_access: string[] | null;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -1922,14 +2214,6 @@ export interface components {
             name: string;
             organization_name?: string;
         };
-        /**
-         * @description * `owner` - Owner
-         *     * `admin` - Admin
-         *     * `editor` - Editor
-         *     * `viewer` - Viewer
-         * @enum {string}
-         */
-        WorkspaceRoleEnum: "owner" | "admin" | "editor" | "viewer";
         /**
          * @description * `setup` - Being set up
          *     * `active` - Active
@@ -2050,6 +2334,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Readiness"];
+                };
+            };
+        };
+    };
+    invitation_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPreview"];
+                };
+            };
+        };
+    };
+    invitation_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AcceptRequest"];
+                "multipart/form-data": components["schemas"]["AcceptRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"];
                 };
             };
         };
@@ -2204,6 +2534,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GenerationJob"];
+                };
+            };
+        };
+    };
+    activity_list: {
+        parameters: {
+            query?: {
+                /** @description Only this person's actions. */
+                actor?: number;
+                /** @description A kind of event. */
+                group?: "imports" | "members" | "records" | "reports" | "settings" | "structure" | "sync";
+                page?: number;
+                /** @description Only this record's history. */
+                record?: string;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+        };
+    };
+    ai_usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIUsage"];
                 };
             };
         };
@@ -2450,6 +2830,27 @@ export interface operations {
             };
         };
     };
+    members_invitation_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     kpis_list: {
         parameters: {
             query?: never;
@@ -2467,6 +2868,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Kpi"][];
+                };
+            };
+        };
+    };
+    members_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Members"];
+                };
+            };
+        };
+    };
+    members_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    members_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMemberUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMemberUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedMemberUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Members"];
+                };
+            };
+        };
+    };
+    members_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["InviteRequestRequest"];
+                "multipart/form-data": components["schemas"]["InviteRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Members"];
                 };
             };
         };

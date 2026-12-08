@@ -71,7 +71,14 @@ def workspace_today(workspace: Workspace) -> date:
     return timezone.now().astimezone(ZoneInfo(workspace.timezone)).date()
 
 
-def run_query(workspace: Workspace, raw: Any, *, today: date | None = None) -> QueryResult:
+def run_query(
+    workspace: Workspace,
+    raw: Any,
+    *,
+    today: date | None = None,
+    allowed_tables: frozenset[str] | None = None,
+) -> QueryResult:
+    """Run a query AST. ``allowed_tables`` limits it to a member's tables (None: all)."""
     spec = raw if isinstance(raw, QuerySpec) else parse_spec(raw)
     compiled = compile_query(
         active_schema(workspace),
@@ -79,6 +86,7 @@ def run_query(workspace: Workspace, raw: Any, *, today: date | None = None) -> Q
         workspace_id=workspace.pk,
         timezone=workspace.timezone,
         today=today or workspace_today(workspace),
+        allowed_tables=allowed_tables,
     )
     rows = execute(compiled)
     truncated = len(rows) > compiled.limit

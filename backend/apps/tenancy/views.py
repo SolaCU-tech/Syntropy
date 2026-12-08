@@ -20,8 +20,10 @@ class WorkspaceListView(APIView):
             Workspace.objects.filter(memberships__user=request.user)
             .exclude(status=Workspace.Status.ARCHIVED)
             .select_related("organization")
-            .annotate(role=F("memberships__role"))
+            .annotate(role=F("memberships__role"), access=F("memberships__table_access"))
         )
+        for w in workspaces:
+            w.table_access = None if w.role in ("owner", "admin") else w.access
         return Response(WorkspaceSerializer(workspaces, many=True).data)
 
     @extend_schema(
@@ -34,6 +36,7 @@ class WorkspaceListView(APIView):
         serializer.is_valid(raise_exception=True)
         workspace = create_workspace(request.user, **serializer.validated_data)
         workspace.role = "owner"
+        workspace.table_access = None
         return Response(WorkspaceSerializer(workspace).data, status=status.HTTP_201_CREATED)
 
 
@@ -44,4 +47,6 @@ class WorkspaceDetailView(WorkspaceScopedAPIView):
     def get(self, request: Request, workspace_id: str) -> Response:
         workspace = self.workspace_context.workspace
         workspace.role = self.workspace_context.role
+        allowed = self.workspace_context.allowed_tables
+        workspace.table_access = sorted(allowed) if allowed is not None else None
         return Response(WorkspaceSerializer(workspace).data)

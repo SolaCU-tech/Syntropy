@@ -1,10 +1,12 @@
 """Saved reports: list, create, edit, delete and run (spec sections 11 and 19)."""
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.core.exceptions import ErrorSerializer
 from apps.query.compiler import QueryError
@@ -50,11 +52,14 @@ class _Base(WorkspaceScopedAPIView):
         return self._actions.get(self.request.method, Action.ASK_AND_RUN_REPORTS)
 
     def report(self, report_id) -> Report:
-        return get_object_or_404(
+        report = get_object_or_404(
             Report.objects.select_related("workspace"),
             pk=report_id,
             workspace=self.workspace_context.workspace,
         )
+        if not self.workspace_context.can_see_table(str((report.query or {}).get("table"))):
+            raise Http404
+        return report
 
     def save(self, serializer: ReportSerializer, **extra) -> Response | None:
         workspace = self.workspace_context.workspace
@@ -63,17 +68,38 @@ class _Base(WorkspaceScopedAPIView):
             **serializer.validated_data,
         }
         try:
-            check_definition(workspace, data.get("query"), data.get("date_field"))
+            check_definition(
+                workspace,
+                data.get("query"),
+                data.get("date_field"),
+                self.workspace_context.allowed_tables,
+            )
         except QueryError as exc:
             return _invalid(exc)
         except StorageError as exc:
             return _no_schema(exc)
         from apps.storage.schema import active_schema
 
-        serializer.save(
+        # Pinning isn't worth a line in Activity; a new or changed question is.
+        worth_logging = serializer.instance is None or bool(
+            {"query", "title", "date_field"} & set(serializer.validated_data)
+        )
+        report = serializer.save(
             workspace=workspace,
             schema_version=active_schema(workspace).version.number,
             **extra,
+        )
+        from apps.audit.log import record
+
+        if not worth_logging:
+            return None
+        record(
+            workspace,
+            "report_saved",
+            f"Saved the report {report.title}",
+            actor=self.request.user,
+            table_id=str((report.query or {}).get("table") or ""),
+            data={"report_id": str(report.id)},
         )
         return None
 
@@ -85,7 +111,11 @@ def _current(report: Report) -> dict:
 class ReportListView(_Base):
     @extend_schema(operation_id="reports_list", responses=ReportSerializer(many=True))
     def get(self, request: Request, workspace_id: str) -> Response:
-        reports = Report.objects.filter(workspace=self.workspace_context.workspace)
+        reports = [
+            r
+            for r in Report.objects.filter(workspace=self.workspace_context.workspace)
+            if self.workspace_context.can_see_table(str((r.query or {}).get("table")))
+        ]
         return Response(ReportSerializer(reports, many=True).data)
 
     @extend_schema(
@@ -122,7 +152,17 @@ class ReportDetailView(_Base):
 
     @extend_schema(operation_id="reports_destroy", responses={204: None})
     def delete(self, request: Request, workspace_id: str, report_id) -> Response:
-        self.report(report_id).delete()
+        report = self.report(report_id)
+        from apps.audit.log import record
+
+        record(
+            report.workspace,
+            "report_deleted",
+            f"Deleted the report {report.title}",
+            actor=request.user,
+            table_id=str((report.query or {}).get("table") or ""),
+        )
+        report.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -130,6 +170,8 @@ class ReportRunView(_Base):
     """Run a report for a period: no AI call, just the saved query (spec section 19)."""
 
     _actions = {"POST": Action.ASK_AND_RUN_REPORTS}
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "query"
 
     @extend_schema(
         operation_id="reports_run",
@@ -148,6 +190,7 @@ class ReportRunView(_Base):
                 start=args.get("start"),
                 end=args.get("end"),
                 compare=args["compare"],
+                allowed_tables=self.workspace_context.allowed_tables,
             )
         except QueryError as exc:
             return _invalid(exc)

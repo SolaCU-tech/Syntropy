@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
-from apps.query.compiler import QueryError, compile_query
+from apps.query.compiler import QueryError, compile_query, visible_ssd
 from apps.query.spec import Aggregate, Bucket, Operator, QuerySpec
 from apps.schema_registry.ssd import SSD
 
@@ -340,11 +340,14 @@ def translate(
     today: date,
     timezone: str,
     sink: UsageSink | None = None,
+    allowed_tables: frozenset[str] | None = None,
 ) -> AskOutcome:
     """Ask the model for a query; check it compiles; one retry with the checker's message.
-    ``schema`` is the active schema (apps.storage.schema.ActiveSchema)."""
+    ``schema`` is the active schema (apps.storage.schema.ActiveSchema). A member limited to
+    some tables only has those described to the model, and the query is checked against
+    them."""
     sink = sink or UsageSink(workspace=workspace)
-    ssd = schema.ssd
+    ssd = visible_ssd(schema.ssd, allowed_tables)
     problem: str | None = None
     for _attempt in range(2):
         request = JsonRequest(
@@ -378,7 +381,14 @@ def translate(
         ast = to_ast(answer)
         try:
             spec = QuerySpec.model_validate(ast)
-            compile_query(schema, spec, workspace_id=workspace.pk, timezone=timezone, today=today)
+            compile_query(
+                schema,
+                spec,
+                workspace_id=workspace.pk,
+                timezone=timezone,
+                today=today,
+                allowed_tables=allowed_tables,
+            )
         except ValidationError as exc:
             problem = "; ".join(
                 f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()[:5]
