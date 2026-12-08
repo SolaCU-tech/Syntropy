@@ -1,0 +1,34 @@
+from rest_framework import serializers
+
+
+class QueryRequestSerializer(serializers.Serializer):
+    query = serializers.JSONField(
+        help_text="A query AST (spec section 10): table, where, select or group_by and "
+        "measures, order_by, limit. Fields are SSD field IDs; via follows links."
+    )
+
+
+class QueryColumnSerializer(serializers.Serializer):
+    key = serializers.CharField(help_text="g0.. for groups, m0.. for measures, s0.. fields.")
+    label = serializers.CharField()
+    role = serializers.ChoiceField(choices=["dimension", "measure", "field"])
+    type = serializers.CharField(
+        help_text="A logical type, or money, count, period (a date bucket) or reference."
+    )
+    field_id = serializers.CharField(allow_null=True)
+    table_id = serializers.CharField(allow_null=True)
+    currency = serializers.CharField(allow_null=True)
+    scale = serializers.IntegerField(allow_null=True)
+    bucket = serializers.CharField(allow_null=True)
+    agg = serializers.CharField(allow_null=True)
+
+
+class QueryResultSerializer(serializers.Serializer):
+    columns = QueryColumnSerializer(many=True)
+    rows = serializers.ListField(
+        child=serializers.DictField(),
+        help_text="One object per row keyed by column key (plus id for record lists). "
+        "Money and decimals are strings; references are {id, title}.",
+    )
+    truncated = serializers.BooleanField(help_text="True when more rows matched than limit.")
+    query = serializers.JSONField(help_text="The query as understood, with defaults removed.")

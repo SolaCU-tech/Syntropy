@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.ingestion",
     "apps.ai",
+    "apps.query",
 ]
 
 MIDDLEWARE = [
@@ -329,3 +330,9 @@ LOGGING = {
 from apps.ops.monitoring import init_sentry  # noqa: E402
 
 init_sentry()
+
+# Query engine (spec section 10): every read runs read-only with a timeout, under a role
+# that can only SELECT the record tables, and is refused if its estimated cost is too high.
+QUERY_TIMEOUT_MS = env.int("QUERY_TIMEOUT_MS", default=5000)
+QUERY_MAX_COST = env.float("QUERY_MAX_COST", default=2_000_000.0)
+QUERY_DB_ROLE = env("QUERY_DB_ROLE", default="syntropy_query")

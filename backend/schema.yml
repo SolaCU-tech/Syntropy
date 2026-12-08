@@ -435,6 +435,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/BusinessProfile'
           description: ''
+  /api/workspaces/{workspace_id}/query/:
+    post:
+      operationId: query_run
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QueryRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QueryRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/workspaces/{workspace_id}/review/:
     get:
       operationId: review_retrieve
@@ -1759,6 +1804,97 @@ components:
           title: Note
       title: Provenance
       type: object
+    QueryColumn:
+      type: object
+      properties:
+        key:
+          type: string
+          description: g0.. for groups, m0.. for measures, s0.. fields.
+        label:
+          type: string
+        role:
+          $ref: '#/components/schemas/QueryColumnRoleEnum'
+        type:
+          type: string
+          description: A logical type, or money, count, period (a date bucket) or
+            reference.
+        field_id:
+          type:
+          - string
+          - 'null'
+        table_id:
+          type:
+          - string
+          - 'null'
+        currency:
+          type:
+          - string
+          - 'null'
+        scale:
+          type:
+          - integer
+          - 'null'
+        bucket:
+          type:
+          - string
+          - 'null'
+        agg:
+          type:
+          - string
+          - 'null'
+      required:
+      - agg
+      - bucket
+      - currency
+      - field_id
+      - key
+      - label
+      - role
+      - scale
+      - table_id
+      - type
+    QueryColumnRoleEnum:
+      enum:
+      - dimension
+      - measure
+      - field
+      type: string
+      description: |-
+        * `dimension` - dimension
+        * `measure` - measure
+        * `field` - field
+    QueryRequestRequest:
+      type: object
+      properties:
+        query:
+          description: 'A query AST (spec section 10): table, where, select or group_by
+            and measures, order_by, limit. Fields are SSD field IDs; via follows links.'
+      required:
+      - query
+    QueryResult:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryColumn'
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: One object per row keyed by column key (plus id for record
+            lists). Money and decimals are strings; references are {id, title}.
+        truncated:
+          type: boolean
+          description: True when more rows matched than limit.
+        query:
+          description: The query as understood, with defaults removed.
+      required:
+      - columns
+      - query
+      - rows
+      - truncated
     Readiness:
       type: object
       properties:
@@ -2359,18 +2495,6 @@ components:
       - label
       - records
       - sentence
-    RoleEnum:
-      enum:
-      - owner
-      - admin
-      - editor
-      - viewer
-      type: string
-      description: |-
-        * `owner` - Owner
-        * `admin` - Admin
-        * `editor` - Editor
-        * `viewer` - Viewer
     SSD:
       additionalProperties: false
       description: A complete Syntropy Schema Definition document.
@@ -2988,7 +3112,7 @@ components:
           readOnly: true
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/WorkspaceRoleEnum'
           readOnly: true
         created_at:
           type: string
@@ -3017,6 +3141,18 @@ components:
           maxLength: 120
       required:
       - name
+    WorkspaceRoleEnum:
+      enum:
+      - owner
+      - admin
+      - editor
+      - viewer
+      type: string
+      description: |-
+        * `owner` - Owner
+        * `admin` - Admin
+        * `editor` - Editor
+        * `viewer` - Viewer
     WorkspaceStatusEnum:
       enum:
       - setup
