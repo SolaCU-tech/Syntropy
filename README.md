@@ -16,7 +16,8 @@ every row. The owner reviews a summary, the structure (rename, change types, mar
 edit choices, reject links), the things that need a decision (batch and per-row, each linked
 to its file and row) and what was assumed (with Undo). An evaluation set of eight synthetic
 businesses scores the AI's designs. See [`docs/ai-generation.md`](docs/ai-generation.md).
-Exit gate: eval set scored. Activation is Phase 5.
+Exit gate: eval set scored. **Passed 8 December 2026**: Gemini scored 0.98 overall with all eight cases
+ready, for $0.32 (`docs/eval/2026-12-08-gemini.md`). Activation is Phase 5.
 
 Phase 3.5 — Operations. Scheduled jobs (Celery Beat with schedules stored in the database:
 an every-minute heartbeat, a sync watch, the nightly insight-refresh slot and clean-up), each
