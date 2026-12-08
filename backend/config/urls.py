@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/", include("apps.ingestion.urls")),
     path("api/", include("apps.notifications.urls")),
     path("api/", include("apps.query.urls")),
+    path("api/", include("apps.reports.urls")),
     # django-allauth headless API: sign-up, email verification, password reset.
     path("api/allauth/", include("allauth.headless.urls")),
     # Delivery reports (bounces, complaints) from the email provider.

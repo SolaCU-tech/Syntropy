@@ -209,7 +209,15 @@ def _import(job: GenerationJob, workspace: Workspace, result: MappingResult) -> 
     RecordOrigin.objects.bulk_create(origins, batch_size=1000)
 
     counts = _check_import(workspace, result)
+
+    # Starter reports from the structure, so Home has something on day one (spec s.17).
+    from apps.reports.starters import create_starter_reports
+
+    reports = create_starter_reports(
+        workspace, ssd, version=store.schema.version.number, user=job.activated_by
+    )
     return {
+        "reports": reports,
         "tables": counts,
         "flagged": len(flags),
         "reconciliation": result.reconciliation,

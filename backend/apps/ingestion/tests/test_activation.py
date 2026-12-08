@@ -121,6 +121,15 @@ def test_activation_imports_everything_the_review_showed(owner_client):
     assert detail["origin"]["source_file"] == "sales_jan.csv"
     assert detail["needs_check"] is False and detail["flags"] == []
 
+    # Starter reports from the structure are ready on day one.
+    from apps.reports.models import Report
+
+    assert set(Report.objects.filter(workspace_id=ws).values_list("starter_key", flat=True)) == {
+        "sales_summary",
+        "top_products",
+        "who_owes_you",
+    }
+
     # The owner is told, and the review can no longer change.
     assert Notification.objects.filter(user=user, kind="workspace_active").exists()
     assert client.get(f"/api/workspaces/{ws}/review/").data["can_activate"] is False

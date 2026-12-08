@@ -480,6 +480,235 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/workspaces/{workspace_id}/reports/:
+    get:
+      operationId: reports_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Report'
+          description: ''
+    post:
+      operationId: reports_create
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/reports/{report_id}/:
+    get:
+      operationId: reports_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
+    patch:
+      operationId: reports_partial_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReportRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReportRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    delete:
+      operationId: reports_destroy
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/workspaces/{workspace_id}/reports/{report_id}/run/:
+    post:
+      operationId: reports_run
+      description: 'Run a report for a period: no AI call, just the saved query (spec
+        section 19).'
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RunRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RunRequestRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportRun'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/workspaces/{workspace_id}/review/:
     get:
       operationId: review_retrieve
@@ -1277,6 +1506,20 @@ components:
       - one_to_one
       title: Cardinality
       type: string
+    ChartEnum:
+      enum:
+      - auto
+      - line
+      - bar
+      - number
+      - table
+      type: string
+      description: |-
+        * `auto` - Chosen from the data
+        * `line` - Line
+        * `bar` - Bars
+        * `number` - Numbers
+        * `table` - Table
     ColumnProfile:
       type: object
       properties:
@@ -1318,6 +1561,40 @@ components:
           maxLength: 63
       required:
       - choice
+    DefaultPeriodEnum:
+      enum:
+      - all
+      - today
+      - this_week
+      - last_week
+      - this_month
+      - last_month
+      - this_quarter
+      - last_quarter
+      - this_year
+      - last_year
+      - last_7_days
+      - last_30_days
+      - last_90_days
+      - last_365_days
+      - custom
+      type: string
+      description: |-
+        * `all` - all
+        * `today` - today
+        * `this_week` - this_week
+        * `last_week` - last_week
+        * `this_month` - this_month
+        * `last_month` - last_month
+        * `this_quarter` - this_quarter
+        * `last_quarter` - last_quarter
+        * `this_year` - this_year
+        * `last_year` - last_year
+        * `last_7_days` - last_7_days
+        * `last_30_days` - last_30_days
+        * `last_90_days` - last_90_days
+        * `last_365_days` - last_365_days
+        * `custom` - custom
     DeletePolicy:
       enum:
       - restrict
@@ -1752,6 +2029,31 @@ components:
             dates are "YYYY-MM-DD", datetimes are ISO 8601 in UTC, and a reference
             field holds the linked record's ID. Only the fields sent change; null
             clears a field.
+    PatchedReportRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        query:
+          description: The query AST (see the query endpoint).
+        date_field:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: '{"field": "fld_x", "via": [...]}: the date the date range
+            applies to.'
+        default_period:
+          $ref: '#/components/schemas/DefaultPeriodEnum'
+        chart:
+          $ref: '#/components/schemas/ChartEnum'
+        pinned:
+          type: boolean
+          description: Shown on Home.
     PatchedSourceFileUpdateRequest:
       type: object
       properties:
@@ -1761,6 +2063,60 @@ components:
             type: string
             minLength: 1
           maxItems: 100
+    Period:
+      type: object
+      properties:
+        name:
+          type: string
+        start:
+          type:
+          - string
+          - 'null'
+          format: date
+        end:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Inclusive.
+      required:
+      - end
+      - name
+      - start
+    PeriodEnum:
+      enum:
+      - all
+      - today
+      - this_week
+      - last_week
+      - this_month
+      - last_month
+      - this_quarter
+      - last_quarter
+      - this_year
+      - last_year
+      - last_7_days
+      - last_30_days
+      - last_90_days
+      - last_365_days
+      - custom
+      type: string
+      description: |-
+        * `all` - all
+        * `today` - today
+        * `this_week` - this_week
+        * `last_week` - last_week
+        * `this_month` - this_month
+        * `last_month` - last_month
+        * `this_quarter` - this_quarter
+        * `last_quarter` - last_quarter
+        * `this_year` - this_year
+        * `last_year` - last_year
+        * `last_7_days` - last_7_days
+        * `last_30_days` - last_30_days
+        * `last_90_days` - last_90_days
+        * `last_365_days` - last_365_days
+        * `custom` - custom
     Problem:
       type: object
       properties:
@@ -2228,6 +2584,119 @@ components:
       - description
       title: Relationship
       type: object
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        query:
+          description: The query AST (see the query endpoint).
+        date_field:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: '{"field": "fld_x", "via": [...]}: the date the date range
+            applies to.'
+        default_period:
+          $ref: '#/components/schemas/DefaultPeriodEnum'
+        chart:
+          $ref: '#/components/schemas/ChartEnum'
+        starter_key:
+          type: string
+          readOnly: true
+        pinned:
+          type: boolean
+          description: Shown on Home.
+        schema_version:
+          type: integer
+          readOnly: true
+        created_by:
+          type:
+          - integer
+          - 'null'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - id
+      - query
+      - schema_version
+      - starter_key
+      - title
+      - updated_at
+    ReportRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        query:
+          description: The query AST (see the query endpoint).
+        date_field:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: '{"field": "fld_x", "via": [...]}: the date the date range
+            applies to.'
+        default_period:
+          $ref: '#/components/schemas/DefaultPeriodEnum'
+        chart:
+          $ref: '#/components/schemas/ChartEnum'
+        pinned:
+          type: boolean
+          description: Shown on Home.
+      required:
+      - query
+      - title
+    ReportRun:
+      type: object
+      properties:
+        report:
+          $ref: '#/components/schemas/Report'
+        period:
+          $ref: '#/components/schemas/Period'
+        previous_period:
+          oneOf:
+          - $ref: '#/components/schemas/Period'
+          - type: 'null'
+        result:
+          $ref: '#/components/schemas/QueryResult'
+        totals:
+          oneOf:
+          - $ref: '#/components/schemas/QueryResult'
+          - type: 'null'
+          description: The measures over the whole period (the KPI row).
+        previous_totals:
+          oneOf:
+          - $ref: '#/components/schemas/QueryResult'
+          - type: 'null'
+      required:
+      - period
+      - previous_period
+      - previous_totals
+      - report
+      - result
+      - totals
     ResolveRequest:
       type: object
       properties:
@@ -2495,6 +2964,23 @@ components:
       - label
       - records
       - sentence
+    RunRequestRequest:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/PeriodEnum'
+        start:
+          type: string
+          format: date
+          description: For period=custom.
+        end:
+          type: string
+          format: date
+          description: For period=custom, inclusive.
+        compare:
+          type: boolean
+          default: false
+          description: Also total the period before.
     SSD:
       additionalProperties: false
       description: A complete Syntropy Schema Definition document.
