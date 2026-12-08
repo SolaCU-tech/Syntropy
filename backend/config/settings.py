@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.ai",
     "apps.query",
     "apps.reports",
+    "apps.insights",
 ]
 
 MIDDLEWARE = [
@@ -337,3 +338,6 @@ init_sentry()
 QUERY_TIMEOUT_MS = env.int("QUERY_TIMEOUT_MS", default=5000)
 QUERY_MAX_COST = env.float("QUERY_MAX_COST", default=2_000_000.0)
 QUERY_DB_ROLE = env("QUERY_DB_ROLE", default="syntropy_query")
+# Insight cards (spec section 10): an AI model may rephrase a card's sentence, checked to keep
+# the computed numbers. Off by default: the template sentences read fine on their own.
+INSIGHT_PHRASING = env.bool("INSIGHT_PHRASING", default=False)

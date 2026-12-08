@@ -147,7 +147,20 @@ def run_activation(job: GenerationJob) -> GenerationJob:
             "Nothing was changed. Please try again.",
         )
         job.refresh_from_db()
+    if job.activation_status == ActivationStatus.DONE and job.activated_at:
+        _first_insights(job)
     return job
+
+
+def _first_insights(job: GenerationJob) -> None:
+    """The owner lands on Home with the first insight cards there (spec section 16). The
+    records are committed by now; a failure here only waits for the nightly refresh."""
+    from apps.insights.services import refresh
+
+    try:
+        refresh(Workspace.objects.get(pk=job.workspace_id))
+    except Exception:
+        logger.exception("First insight refresh failed; the nightly refresh will retry")
 
 
 def record_id(job: GenerationJob, table_id: str, key: str) -> uuid.UUID:

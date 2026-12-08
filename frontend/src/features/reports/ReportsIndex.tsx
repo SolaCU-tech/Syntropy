@@ -5,11 +5,13 @@ import { useReports, useUpdateReport, type Report } from '@/api/reports'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/field'
 import { useWorkspace } from '@/features/workspace/context'
+import { canSaveReports } from '@/lib/roles'
 
 export function PinButton({ report }: { report: Report }) {
   const { workspace } = useWorkspace()
   const update = useUpdateReport(workspace.id)
   const pinned = !!report.pinned
+  if (!canSaveReports(workspace.role)) return null
   return (
     <Button
       variant="ghost"

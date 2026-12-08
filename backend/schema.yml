@@ -379,6 +379,165 @@ paths:
               schema:
                 $ref: '#/components/schemas/GenerationJob'
           description: ''
+  /api/workspaces/{workspace_id}/insights/:
+    get:
+      operationId: insights_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Insight'
+          description: ''
+  /api/workspaces/{workspace_id}/insights/{insight_id}/dismiss/:
+    post:
+      operationId: insights_dismiss
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: insight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Insight'
+          description: ''
+  /api/workspaces/{workspace_id}/insights/{insight_id}/snooze/:
+    post:
+      operationId: insights_snooze
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: insight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnoozeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SnoozeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SnoozeRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Insight'
+          description: ''
+  /api/workspaces/{workspace_id}/insights/refresh/:
+    post:
+      operationId: insights_refresh
+      description: Run the detectors now, rather than waiting for the nightly refresh.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Insight'
+          description: ''
+  /api/workspaces/{workspace_id}/kpis/:
+    get:
+      operationId: kpis_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Kpi'
+          description: ''
   /api/workspaces/{workspace_id}/onboarding/:
     get:
       operationId: onboarding_retrieve
@@ -1538,6 +1697,16 @@ components:
       - filled
       - name
       - samples
+    DaysEnum:
+      enum:
+      - 1
+      - 7
+      - 30
+      type: integer
+      description: |-
+        * `1` - 1
+        * `7` - 7
+        * `30` - 30
     DecisionRequest:
       type: object
       properties:
@@ -1859,14 +2028,181 @@ components:
       description: |-
         * `ok` - ok
         * `degraded` - degraded
-    KindEnum:
+    Insight:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/InsightKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        sentence:
+          type: string
+          readOnly: true
+        phrased:
+          type: boolean
+          readOnly: true
+        numbers:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/InsightNumber'
+        headline:
+          type: string
+          readOnly: true
+        query:
+          readOnly: true
+        link:
+          oneOf:
+          - $ref: '#/components/schemas/InsightLink'
+          - type: 'null'
+        chart:
+          oneOf:
+          - $ref: '#/components/schemas/InsightChart'
+          - type: 'null'
+        why:
+          type: string
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - chart
+      - headline
+      - id
+      - kind
+      - link
+      - numbers
+      - phrased
+      - query
+      - sentence
+      - title
+      - updated_at
+      - why
+    InsightChart:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/InsightChartKindEnum'
+        type:
+          type: string
+        currency:
+          type:
+          - string
+          - 'null'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightPoint'
+      required:
+      - currency
+      - kind
+      - points
+      - type
+    InsightChartKindEnum:
       enum:
-      - count
-      - total
+      - line
+      - bar
       type: string
       description: |-
-        * `count` - count
-        * `total` - total
+        * `line` - line
+        * `bar` - bar
+    InsightKindEnum:
+      enum:
+      - period_change
+      - top_mover
+      - debtors
+      - low_stock
+      - concentration
+      type: string
+      description: |-
+        * `period_change` - Change on last period
+        * `top_mover` - Top mover
+        * `debtors` - Who owes you
+        * `low_stock` - Low stock
+        * `concentration` - Sales concentration
+    InsightLink:
+      type: object
+      properties:
+        table:
+          type: string
+          description: The table key to open.
+        filter:
+          description: '{"all": [...]} table filters.'
+        ordering:
+          type: string
+      required:
+      - table
+    InsightNumber:
+      type: object
+      properties:
+        value:
+          description: A decimal string for money, a whole number for counts.
+        type:
+          type: string
+          description: money, count, percent, days or quantity.
+        currency:
+          type:
+          - string
+          - 'null'
+        text:
+          type: string
+          description: How the number reads in the sentence.
+      required:
+      - currency
+      - text
+      - type
+      - value
+    InsightPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+      required:
+      - label
+      - value
+    Kpi:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        value:
+          $ref: '#/components/schemas/InsightNumber'
+        previous:
+          oneOf:
+          - $ref: '#/components/schemas/InsightNumber'
+          - type: 'null'
+        change:
+          type:
+          - string
+          - 'null'
+          description: Percent change, one decimal.
+        compared_with:
+          type:
+          - string
+          - 'null'
+        link:
+          oneOf:
+          - $ref: '#/components/schemas/InsightLink'
+          - type: 'null'
+      required:
+      - change
+      - compared_with
+      - key
+      - label
+      - link
+      - previous
+      - value
     LogicalType:
       enum:
       - text
@@ -2277,7 +2613,7 @@ components:
       description: A count check (rows in the file vs records) or a money total check.
       properties:
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/ReconciliationKindEnum'
         table_id:
           type: string
         label:
@@ -2319,6 +2655,14 @@ components:
       - sheet
       - source
       - table_id
+    ReconciliationKindEnum:
+      enum:
+      - count
+      - total
+      type: string
+      description: |-
+        * `count` - count
+        * `total` - total
     Record:
       type: object
       properties:
@@ -3116,6 +3460,13 @@ components:
         * `2_5` - 2_5
         * `6_20` - 6_20
         * `20_plus` - 20_plus
+    SnoozeRequest:
+      type: object
+      properties:
+        days:
+          allOf:
+          - $ref: '#/components/schemas/DaysEnum'
+          default: 7
     SourceFile:
       type: object
       properties:
