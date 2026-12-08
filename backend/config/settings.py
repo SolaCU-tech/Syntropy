@@ -220,6 +220,8 @@ AI_WORKSPACE_BUDGET_USD = env.float("AI_WORKSPACE_BUDGET_USD", default=2.0)
 # Open decision (section 23): start strict, loosen with evidence from the evaluation set.
 AI_REVIEW_CONFIDENCE_THRESHOLD = env.float("AI_REVIEW_CONFIDENCE_THRESHOLD", default=0.8)
 AI_RETRY_DELAY_FACTOR = env.float("AI_RETRY_DELAY_FACTOR", default=1.0)
+# The longest single wait before retrying an AI call, even if the provider asks for more.
+AI_MAX_RETRY_WAIT_SECONDS = env.float("AI_MAX_RETRY_WAIT_SECONDS", default=20.0)
 GENERATION_JOBS_PER_DAY = env.int("GENERATION_JOBS_PER_DAY", default=10)  # per workspace
 
 # Cache: Redis when available (shared by web and workers, used for job-failure counts and

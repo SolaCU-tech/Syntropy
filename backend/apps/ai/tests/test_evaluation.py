@@ -45,3 +45,14 @@ def test_a_clearly_related_table_name_still_counts():
     assert not _close(_names(expected), "Customers")
     # Generic words alone don't make a match.
     assert not _close(_names({"label": "Sales records"}), "Expense records")
+
+
+def test_the_report_shows_time_taken():
+    from apps.ai.evaluation.runner import _duration, markdown_report, run_eval
+
+    results = run_eval("gold", ["01"])
+    assert results[0].seconds >= 0 and results[0].calls == 2
+    report = markdown_report(results, provider="gold", models="gold answers")
+    assert "| Time | AI calls |" in report
+    assert "Time:" in report and "AI calls." in report
+    assert (_duration(12.3), _duration(135), _duration(60)) == ("12s", "2m 15s", "1m 00s")

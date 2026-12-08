@@ -16,6 +16,7 @@ touched.
 import io
 import json
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -147,6 +148,11 @@ class CaseResult:
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: Decimal = Decimal(0)
+    seconds: float = 0.0  # the whole case, start to finish
+    ai_seconds: float = 0.0  # waiting for the AI's answers
+    waited_seconds: float = 0.0  # pausing before retries
+    calls: int = 0
+    retries: int = 0
 
     @property
     def overall(self) -> float:
@@ -315,10 +321,18 @@ def score_case(case, document, mapping, items) -> tuple[dict[str, float], list[s
 
 
 def run_case(case: dict[str, Any], provider_name: str) -> CaseResult:
+    started = time.monotonic()
+    result = CaseResult(slug=case["slug"], title=case["title"], status="error")
+    try:
+        return _run_case(case, provider_name, result)
+    finally:
+        result.seconds = round(time.monotonic() - started, 1)
+
+
+def _run_case(case: dict[str, Any], provider_name: str, result: CaseResult) -> CaseResult:
     sources = case_sources(case)
     business = case_business(case)
     sink = UsageSink()
-    result = CaseResult(slug=case["slug"], title=case["title"], status="error")
     try:
         if provider_name == "gold":
             with override_provider(
@@ -334,6 +348,9 @@ def run_case(case: dict[str, Any], provider_name: str) -> CaseResult:
     finally:
         result.input_tokens, result.output_tokens = sink.input_tokens, sink.output_tokens
         result.cost_usd = sink.cost
+        result.ai_seconds = round(sink.ai_ms / 1000, 1)
+        result.waited_seconds = round(sink.waited_seconds, 1)
+        result.calls, result.retries = sink.calls, sink.retries
 
     result.status = design.status
     if design.status != "ready":
@@ -349,8 +366,15 @@ def run_case(case: dict[str, Any], provider_name: str) -> CaseResult:
     return result
 
 
-def run_eval(provider_name: str = "gold", only: list[str] | None = None) -> list[CaseResult]:
-    return [run_case(case, provider_name) for case in load_cases(only)]
+def run_eval(
+    provider_name: str = "gold", only: list[str] | None = None, progress=None
+) -> list[CaseResult]:
+    results = []
+    for case in load_cases(only):
+        results.append(run_case(case, provider_name))
+        if progress:
+            progress(results[-1])
+    return results
 
 
 def summary(results: list[CaseResult]) -> dict[str, float]:
@@ -364,27 +388,37 @@ def summary(results: list[CaseResult]) -> dict[str, float]:
 def markdown_report(results: list[CaseResult], *, provider: str, models: str) -> str:
     totals = summary(results)
     cost = sum((r.cost_usd for r in results), Decimal(0))
+    seconds = sum(r.seconds for r in results)
+    ai = sum(r.ai_seconds for r in results)
+    waited = sum(r.waited_seconds for r in results)
     lines = [
         f"# Evaluation set results: {provider}",
         "",
         f"Run {datetime.now():%d %b %Y %H:%M}. Models: {models}. "
         f"Cases: {len(results)}. AI cost: ${cost:.4f}.",
         "",
+        f"Time: {_duration(seconds)} in all: {_duration(ai)} waiting for the AI's answers, "
+        f"{_duration(waited)} pausing before {sum(r.retries for r in results)} retries, and "
+        f"{_duration(max(0.0, seconds - ai - waited))} in Syntropy's own code. "
+        f"{sum(r.calls for r in results)} AI calls.",
+        "",
         "| Case | Status | Tables | Fields | Links | Reconciliation | Review items | Overall | "
-        "Must decide |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "Must decide | Time | AI calls |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in results:
         s = r.scores
         lines.append(
             f"| {r.slug} | {r.status} | {s.get('tables', 0):.2f} | {s.get('fields', 0):.2f} | "
             f"{s.get('relationships', 0):.2f} | {s.get('reconciliation', 0):.2f} | "
-            f"{s.get('review_items', 0):.2f} | **{r.overall:.2f}** | {r.must_decide} |"
+            f"{s.get('review_items', 0):.2f} | **{r.overall:.2f}** | {r.must_decide} | "
+            f"{_duration(r.seconds)} | {r.calls} |"
         )
     lines.append(
         f"| **All** | | {totals.get('tables', 0):.2f} | {totals.get('fields', 0):.2f} | "
         f"{totals.get('relationships', 0):.2f} | {totals.get('reconciliation', 0):.2f} | "
-        f"{totals.get('review_items', 0):.2f} | **{totals.get('overall', 0):.2f}** | |"
+        f"{totals.get('review_items', 0):.2f} | **{totals.get('overall', 0):.2f}** | | "
+        f"{_duration(seconds)} | {sum(r.calls for r in results)} |"
     )
     lines += ["", "## Notes per case", ""]
     for r in results:
@@ -395,5 +429,16 @@ def markdown_report(results: list[CaseResult], *, provider: str, models: str) ->
             lines.append(f"- {note}")
         if not r.reason and not r.notes:
             lines.append("- Everything matched.")
+        if r.calls:
+            lines.append(
+                f"- Time: {_duration(r.seconds)} ({_duration(r.ai_seconds)} for {r.calls} AI "
+                f"calls, {_duration(r.waited_seconds)} pausing before {r.retries} retries)."
+            )
         lines.append("")
     return "\n".join(lines)
+
+
+def _duration(seconds: float) -> str:
+    """12.3 -> "12s", 135 -> "2m 15s"."""
+    whole = round(seconds)
+    return f"{whole // 60}m {whole % 60:02d}s" if whole >= 60 else f"{whole}s"
