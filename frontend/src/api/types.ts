@@ -317,6 +317,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["reports_list"];
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["reports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/reports/{report_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["reports_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["reports_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        patch: operations["reports_partial_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/reports/{report_id}/run/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Run a report for a period: no AI call, just the saved query (spec section 19). */
+        post: operations["reports_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/review/": {
         parameters: {
             query?: never;
@@ -611,6 +695,15 @@ export interface components {
          * @enum {string}
          */
         Cardinality: "many_to_one" | "one_to_one";
+        /**
+         * @description * `auto` - Chosen from the data
+         *     * `line` - Line
+         *     * `bar` - Bars
+         *     * `number` - Numbers
+         *     * `table` - Table
+         * @enum {string}
+         */
+        ChartEnum: "auto" | "line" | "bar" | "number" | "table";
         ColumnProfile: {
             name: string;
             filled: number;
@@ -627,6 +720,25 @@ export interface components {
             value?: string;
             option?: string;
         };
+        /**
+         * @description * `all` - all
+         *     * `today` - today
+         *     * `this_week` - this_week
+         *     * `last_week` - last_week
+         *     * `this_month` - this_month
+         *     * `last_month` - last_month
+         *     * `this_quarter` - this_quarter
+         *     * `last_quarter` - last_quarter
+         *     * `this_year` - this_year
+         *     * `last_year` - last_year
+         *     * `last_7_days` - last_7_days
+         *     * `last_30_days` - last_30_days
+         *     * `last_90_days` - last_90_days
+         *     * `last_365_days` - last_365_days
+         *     * `custom` - custom
+         * @enum {string}
+         */
+        DefaultPeriodEnum: "all" | "today" | "this_week" | "last_week" | "this_month" | "last_month" | "this_quarter" | "last_quarter" | "this_year" | "last_year" | "last_7_days" | "last_30_days" | "last_90_days" | "last_365_days" | "custom";
         /**
          * DeletePolicy
          * @enum {string}
@@ -829,9 +941,50 @@ export interface components {
                 [key: string]: unknown | null;
             };
         };
+        PatchedReportRequest: {
+            title?: string;
+            description?: string;
+            /** @description The query AST (see the query endpoint). */
+            query?: unknown;
+            /** @description {"field": "fld_x", "via": [...]}: the date the date range applies to. */
+            date_field?: unknown | null;
+            default_period?: components["schemas"]["DefaultPeriodEnum"];
+            chart?: components["schemas"]["ChartEnum"];
+            /** @description Shown on Home. */
+            pinned?: boolean;
+        };
         PatchedSourceFileUpdateRequest: {
             excluded_sheets?: string[];
         };
+        Period: {
+            name: string;
+            /** Format: date */
+            start: string | null;
+            /**
+             * Format: date
+             * @description Inclusive.
+             */
+            end: string | null;
+        };
+        /**
+         * @description * `all` - all
+         *     * `today` - today
+         *     * `this_week` - this_week
+         *     * `last_week` - last_week
+         *     * `this_month` - this_month
+         *     * `last_month` - last_month
+         *     * `this_quarter` - this_quarter
+         *     * `last_quarter` - last_quarter
+         *     * `this_year` - this_year
+         *     * `last_year` - last_year
+         *     * `last_7_days` - last_7_days
+         *     * `last_30_days` - last_30_days
+         *     * `last_90_days` - last_90_days
+         *     * `last_365_days` - last_365_days
+         *     * `custom` - custom
+         * @enum {string}
+         */
+        PeriodEnum: "all" | "today" | "this_week" | "last_week" | "this_month" | "last_month" | "this_quarter" | "last_quarter" | "this_year" | "last_year" | "last_7_days" | "last_30_days" | "last_90_days" | "last_365_days" | "custom";
         Problem: {
             code: string;
             message: string;
@@ -1051,6 +1204,48 @@ export interface components {
             /** Description */
             description: string;
         };
+        Report: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            description?: string;
+            /** @description The query AST (see the query endpoint). */
+            query: unknown;
+            /** @description {"field": "fld_x", "via": [...]}: the date the date range applies to. */
+            date_field?: unknown | null;
+            default_period?: components["schemas"]["DefaultPeriodEnum"];
+            chart?: components["schemas"]["ChartEnum"];
+            readonly starter_key: string;
+            /** @description Shown on Home. */
+            pinned?: boolean;
+            readonly schema_version: number;
+            readonly created_by: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ReportRequest: {
+            title: string;
+            description?: string;
+            /** @description The query AST (see the query endpoint). */
+            query: unknown;
+            /** @description {"field": "fld_x", "via": [...]}: the date the date range applies to. */
+            date_field?: unknown | null;
+            default_period?: components["schemas"]["DefaultPeriodEnum"];
+            chart?: components["schemas"]["ChartEnum"];
+            /** @description Shown on Home. */
+            pinned?: boolean;
+        };
+        ReportRun: {
+            report: components["schemas"]["Report"];
+            period: components["schemas"]["Period"];
+            previous_period: components["schemas"]["Period"] | null;
+            result: components["schemas"]["QueryResult"];
+            /** @description The measures over the whole period (the KPI row). */
+            totals: components["schemas"]["QueryResult"] | null;
+            previous_totals: components["schemas"]["QueryResult"] | null;
+        };
         ResolveRequest: {
             decisions: components["schemas"]["DecisionRequest"][];
         };
@@ -1140,6 +1335,24 @@ export interface components {
             records: number;
             sentence: string;
             fields: components["schemas"]["ReviewField"][];
+        };
+        RunRequestRequest: {
+            period?: components["schemas"]["PeriodEnum"];
+            /**
+             * Format: date
+             * @description For period=custom.
+             */
+            start?: string;
+            /**
+             * Format: date
+             * @description For period=custom, inclusive.
+             */
+            end?: string;
+            /**
+             * @description Also total the period before.
+             * @default false
+             */
+            compare: boolean;
         };
         /**
          * SSD
@@ -1892,6 +2105,177 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueryResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"][];
+                };
+            };
+        };
+    };
+    reports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportRequest"];
+                "multipart/form-data": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    reports_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reports_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReportRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RunRequestRequest"];
+                "multipart/form-data": components["schemas"]["RunRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRun"];
                 };
             };
             400: {

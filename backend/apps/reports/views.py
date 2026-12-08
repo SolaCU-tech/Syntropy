@@ -1,0 +1,171 @@
+"""Saved reports: list, create, edit, delete and run (spec sections 11 and 19)."""
+
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import OpenApiResponse, extend_schema
+from rest_framework import status
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from apps.core.exceptions import ErrorSerializer
+from apps.query.compiler import QueryError
+from apps.storage.errors import StorageError
+from apps.tenancy.api import WorkspaceScopedAPIView
+from apps.tenancy.permissions import Action
+
+from .models import Report
+from .serializers import ReportRunSerializer, ReportSerializer, RunRequestSerializer
+from .services import check_definition, run_report
+
+_ERROR = OpenApiResponse(ErrorSerializer)
+
+
+def _invalid(exc: QueryError) -> Response:
+    return Response(
+        {
+            "code": "invalid_query",
+            "message": "That report can't be run as it is.",
+            "details": exc.details,
+        },
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
+def _no_schema(exc: StorageError) -> Response:
+    return Response(
+        {"code": exc.code, "message": exc.message, "details": exc.details or {}},
+        status=status.HTTP_404_NOT_FOUND,
+    )
+
+
+class _Base(WorkspaceScopedAPIView):
+    _actions = {
+        "GET": Action.ASK_AND_RUN_REPORTS,
+        "POST": Action.SAVE_REPORTS,
+        "PATCH": Action.SAVE_REPORTS,
+        "DELETE": Action.SAVE_REPORTS,
+    }
+
+    @property
+    def required_action(self) -> Action:  # type: ignore[override]
+        return self._actions.get(self.request.method, Action.ASK_AND_RUN_REPORTS)
+
+    def report(self, report_id) -> Report:
+        return get_object_or_404(
+            Report.objects.select_related("workspace"),
+            pk=report_id,
+            workspace=self.workspace_context.workspace,
+        )
+
+    def save(self, serializer: ReportSerializer, **extra) -> Response | None:
+        workspace = self.workspace_context.workspace
+        data = {
+            **(serializer.instance and _current(serializer.instance) or {}),
+            **serializer.validated_data,
+        }
+        try:
+            check_definition(workspace, data.get("query"), data.get("date_field"))
+        except QueryError as exc:
+            return _invalid(exc)
+        except StorageError as exc:
+            return _no_schema(exc)
+        from apps.storage.schema import active_schema
+
+        serializer.save(
+            workspace=workspace,
+            schema_version=active_schema(workspace).version.number,
+            **extra,
+        )
+        return None
+
+
+def _current(report: Report) -> dict:
+    return {"query": report.query, "date_field": report.date_field}
+
+
+class ReportListView(_Base):
+    @extend_schema(operation_id="reports_list", responses=ReportSerializer(many=True))
+    def get(self, request: Request, workspace_id: str) -> Response:
+        reports = Report.objects.filter(workspace=self.workspace_context.workspace)
+        return Response(ReportSerializer(reports, many=True).data)
+
+    @extend_schema(
+        operation_id="reports_create",
+        request=ReportSerializer,
+        responses={201: ReportSerializer, 400: _ERROR},
+    )
+    def post(self, request: Request, workspace_id: str) -> Response:
+        serializer = ReportSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        problem = self.save(serializer, created_by=request.user)
+        if problem is not None:
+            return problem
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class ReportDetailView(_Base):
+    @extend_schema(operation_id="reports_retrieve", responses=ReportSerializer)
+    def get(self, request: Request, workspace_id: str, report_id) -> Response:
+        return Response(ReportSerializer(self.report(report_id)).data)
+
+    @extend_schema(
+        operation_id="reports_partial_update",
+        request=ReportSerializer,
+        responses={200: ReportSerializer, 400: _ERROR},
+    )
+    def patch(self, request: Request, workspace_id: str, report_id) -> Response:
+        serializer = ReportSerializer(self.report(report_id), data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        problem = self.save(serializer)
+        if problem is not None:
+            return problem
+        return Response(serializer.data)
+
+    @extend_schema(operation_id="reports_destroy", responses={204: None})
+    def delete(self, request: Request, workspace_id: str, report_id) -> Response:
+        self.report(report_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ReportRunView(_Base):
+    """Run a report for a period: no AI call, just the saved query (spec section 19)."""
+
+    _actions = {"POST": Action.ASK_AND_RUN_REPORTS}
+
+    @extend_schema(
+        operation_id="reports_run",
+        request=RunRequestSerializer,
+        responses={200: ReportRunSerializer, 400: _ERROR},
+    )
+    def post(self, request: Request, workspace_id: str, report_id) -> Response:
+        report = self.report(report_id)
+        body = RunRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        args = body.validated_data
+        try:
+            run = run_report(
+                report,
+                period=args.get("period"),
+                start=args.get("start"),
+                end=args.get("end"),
+                compare=args["compare"],
+            )
+        except QueryError as exc:
+            return _invalid(exc)
+        except StorageError as exc:
+            return _no_schema(exc)
+        return Response(
+            ReportRunSerializer(
+                {
+                    "report": report,
+                    "period": run.period.as_dict(),
+                    "previous_period": run.previous_period.as_dict()
+                    if run.previous_period
+                    else None,
+                    "result": run.result.as_dict(),
+                    "totals": run.totals.as_dict() if run.totals else None,
+                    "previous_totals": run.previous_totals.as_dict()
+                    if run.previous_totals
+                    else None,
+                }
+            ).data
+        )

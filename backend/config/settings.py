@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "apps.ingestion",
     "apps.ai",
     "apps.query",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [
