@@ -62,7 +62,8 @@ def refresh_all_insights() -> int:
 
 @workspace_job("syntropy.insights.refresh_workspace")
 def refresh_workspace_insights(workspace: Workspace) -> dict[str, object]:
-    """The nightly insight-refresh slot. Phase 5 fills it with the insight detectors; until
-    then it only proves the per-workspace job path works."""
-    logger.info("Insight refresh: no detectors yet (Phase 5)")
-    return {"workspace_id": str(workspace.id), "insights": 0}
+    """The nightly insight refresh: run the detectors and store the cards (spec section 10)."""
+    from apps.insights.services import refresh
+
+    cards = refresh(workspace)
+    return {"workspace_id": str(workspace.id), "insights": len(cards)}

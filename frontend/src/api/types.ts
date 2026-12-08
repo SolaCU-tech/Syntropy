@@ -276,6 +276,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/insights/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["insights_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/insights/{insight_id}/dismiss/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["insights_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/insights/{insight_id}/snooze/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["insights_snooze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/insights/refresh/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Run the detectors now, rather than waiting for the nightly refresh. */
+        post: operations["insights_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/kpis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["kpis_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/onboarding/": {
         parameters: {
             query?: never;
@@ -710,6 +819,13 @@ export interface components {
             distinct: number;
             samples: string[];
         };
+        /**
+         * @description * `1` - 1
+         *     * `7` - 7
+         *     * `30` - 30
+         * @enum {integer}
+         */
+        DaysEnum: 1 | 7 | 30;
         DecisionRequest: {
             /** Format: uuid */
             item?: string;
@@ -875,12 +991,75 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok" | "degraded";
+        Insight: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["InsightKindEnum"];
+            readonly title: string;
+            readonly sentence: string;
+            readonly phrased: boolean;
+            numbers: {
+                [key: string]: components["schemas"]["InsightNumber"];
+            };
+            readonly headline: string;
+            readonly query: unknown;
+            link: components["schemas"]["InsightLink"] | null;
+            chart: components["schemas"]["InsightChart"] | null;
+            readonly why: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        InsightChart: {
+            kind: components["schemas"]["InsightChartKindEnum"];
+            type: string;
+            currency: string | null;
+            points: components["schemas"]["InsightPoint"][];
+        };
         /**
-         * @description * `count` - count
-         *     * `total` - total
+         * @description * `line` - line
+         *     * `bar` - bar
          * @enum {string}
          */
-        KindEnum: "count" | "total";
+        InsightChartKindEnum: "line" | "bar";
+        /**
+         * @description * `period_change` - Change on last period
+         *     * `top_mover` - Top mover
+         *     * `debtors` - Who owes you
+         *     * `low_stock` - Low stock
+         *     * `concentration` - Sales concentration
+         * @enum {string}
+         */
+        InsightKindEnum: "period_change" | "top_mover" | "debtors" | "low_stock" | "concentration";
+        InsightLink: {
+            /** @description The table key to open. */
+            table: string;
+            /** @description {"all": [...]} table filters. */
+            filter?: unknown;
+            ordering?: string;
+        };
+        InsightNumber: {
+            /** @description A decimal string for money, a whole number for counts. */
+            value: unknown;
+            /** @description money, count, percent, days or quantity. */
+            type: string;
+            currency: string | null;
+            /** @description How the number reads in the sentence. */
+            text: string;
+        };
+        InsightPoint: {
+            label: string;
+            value: string;
+        };
+        Kpi: {
+            key: string;
+            label: string;
+            value: components["schemas"]["InsightNumber"];
+            previous: components["schemas"]["InsightNumber"] | null;
+            /** @description Percent change, one decimal. */
+            change: string | null;
+            compared_with: string | null;
+            link: components["schemas"]["InsightLink"] | null;
+        };
         /**
          * LogicalType
          * @enum {string}
@@ -1060,7 +1239,7 @@ export interface components {
         };
         /** @description A count check (rows in the file vs records) or a money total check. */
         Reconciliation: {
-            kind: components["schemas"]["KindEnum"];
+            kind: components["schemas"]["ReconciliationKindEnum"];
             table_id: string;
             label: string;
             file: string;
@@ -1080,6 +1259,12 @@ export interface components {
             file_total_row?: number;
             file_total_matches?: boolean;
         };
+        /**
+         * @description * `count` - count
+         *     * `total` - total
+         * @enum {string}
+         */
+        ReconciliationKindEnum: "count" | "total";
         Record: {
             /** Format: uuid */
             id: string;
@@ -1428,6 +1613,10 @@ export interface components {
          * @enum {string}
          */
         SizeEnum: "just_me" | "2_5" | "6_20" | "20_plus";
+        SnoozeRequest: {
+            /** @default 7 */
+            days: components["schemas"]["DaysEnum"];
+        };
         SourceFile: {
             /** Format: uuid */
             readonly id: string;
@@ -2030,6 +2219,119 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GenerationJob"];
+                };
+            };
+        };
+    };
+    insights_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"][];
+                };
+            };
+        };
+    };
+    insights_dismiss: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"];
+                };
+            };
+        };
+    };
+    insights_snooze: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SnoozeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SnoozeRequest"];
+                "multipart/form-data": components["schemas"]["SnoozeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"];
+                };
+            };
+        };
+    };
+    insights_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"][];
+                };
+            };
+        };
+    };
+    kpis_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kpi"][];
                 };
             };
         };
