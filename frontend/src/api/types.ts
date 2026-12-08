@@ -93,6 +93,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed-in user's latest in-app notifications. */
+        get: operations["notifications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notifications_mark_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Onboarding step 2: name the business. Creates the organization and workspace. */
+        post: operations["onboarding_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/": {
         parameters: {
             query?: never;
@@ -128,6 +178,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/generation-jobs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["generation_jobs_latest"];
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["generation_jobs_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/generation-jobs/{job_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["generation_jobs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/generation-jobs/{job_id}/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["generation_jobs_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/onboarding/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Onboarding steps 3 to 5: the description, the no-files choice and AI consent. */
+        get: operations["onboarding_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Onboarding steps 3 to 5: the description, the no-files choice and AI consent. */
+        patch: operations["onboarding_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Everything the review screen shows (spec section 17). */
+        get: operations["review_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/review-items/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["review_items_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/review/structure/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["review_structure_edit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/schema/": {
         parameters: {
             query?: never;
@@ -143,6 +350,66 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/source-files/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["source_files_list"];
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["source_files_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/source-files/{file_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["source_files_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        patch: operations["source_files_update"];
         trace?: never;
     };
     "/api/workspaces/{workspace_id}/sync/": {
@@ -237,11 +504,51 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        BlankEnum: "";
+        BusinessProfile: {
+            readonly business_name: string;
+            readonly currency: string;
+            business_type?: components["schemas"]["BusinessTypeEnum"];
+            size?: components["schemas"]["SizeEnum"] | components["schemas"]["BlankEnum"];
+            description?: string;
+            quick_facts?: string[];
+            no_files?: boolean;
+            step?: components["schemas"]["StepEnum"];
+            readonly consent_given: boolean;
+        };
+        /**
+         * @description * `retail_shop` - retail_shop
+         *     * `restaurant` - restaurant
+         *     * `pharmacy` - pharmacy
+         *     * `fashion` - fashion
+         *     * `wholesale` - wholesale
+         *     * `services` - services
+         *     * `other` - other
+         * @enum {string}
+         */
+        BusinessTypeEnum: "retail_shop" | "restaurant" | "pharmacy" | "fashion" | "wholesale" | "services" | "other";
         /**
          * Cardinality
          * @enum {string}
          */
         Cardinality: "many_to_one" | "one_to_one";
+        ColumnProfile: {
+            name: string;
+            filled: number;
+            distinct: number;
+            samples: string[];
+        };
+        DecisionRequest: {
+            /** Format: uuid */
+            item?: string;
+            group?: {
+                [key: string]: string;
+            };
+            choice: string;
+            value?: string;
+            option?: string;
+        };
         /**
          * DeletePolicy
          * @enum {string}
@@ -336,6 +643,33 @@ export interface components {
             /** @default null */
             provenance: components["schemas"]["Provenance"] | null;
         };
+        GenerationJob: {
+            /** Format: uuid */
+            readonly id: string;
+            status?: components["schemas"]["GenerationJobStatusEnum"];
+            stage?: components["schemas"]["StageEnum"];
+            readonly stages: components["schemas"]["Stage"][];
+            error_stage?: string;
+            error_code?: string;
+            error_message?: string;
+            summary?: string;
+            rows_read?: number;
+            rows_matched?: number;
+            readonly must_decide: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            finished_at?: string | null;
+        };
+        /**
+         * @description * `queued` - Queued
+         *     * `running` - Running
+         *     * `ready` - Ready for review
+         *     * `needs_info` - Needs more information
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        GenerationJobStatusEnum: "queued" | "running" | "ready" | "needs_info" | "failed";
         Health: {
             status: components["schemas"]["HealthStatusEnum"];
             database: components["schemas"]["ServiceStatusEnum"];
@@ -346,6 +680,12 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok" | "degraded";
+        /**
+         * @description * `count` - count
+         *     * `total` - total
+         * @enum {string}
+         */
+        KindEnum: "count" | "total";
         /**
          * LogicalType
          * @enum {string}
@@ -362,14 +702,42 @@ export interface components {
             title: string | null;
             version: number;
         };
-        /**
-         * @description * `create` - create
-         *     * `update` - update
-         * @enum {string}
-         */
-        OpEnum: "create" | "update";
+        MarkReadRequest: {
+            ids?: number[];
+        };
+        Notification: {
+            readonly id: number;
+            kind: string;
+            title: string;
+            body?: string;
+            link?: string;
+            /** Format: date-time */
+            read_at?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        OnboardingStartRequest: {
+            business_name: string;
+            business_type: components["schemas"]["BusinessTypeEnum"];
+            size?: components["schemas"]["SizeEnum"] | components["schemas"]["BlankEnum"];
+            /** @default NGN */
+            currency: string;
+        };
+        OnboardingStartResponse: {
+            workspace: components["schemas"]["Workspace"];
+            profile: components["schemas"]["BusinessProfile"];
+        };
         /** @enum {string} */
         OriginEnum: "manual" | "ai" | "import";
+        PatchedBusinessProfileRequest: {
+            business_type?: components["schemas"]["BusinessTypeEnum"];
+            size?: components["schemas"]["SizeEnum"] | components["schemas"]["BlankEnum"];
+            description?: string;
+            quick_facts?: string[];
+            no_files?: boolean;
+            step?: components["schemas"]["StepEnum"];
+            consent?: boolean;
+        };
         PatchedRecordUpdateRequest: {
             /** @description The version you last read. A stale version returns 409. */
             version?: number;
@@ -377,6 +745,13 @@ export interface components {
             values?: {
                 [key: string]: unknown | null;
             };
+        };
+        PatchedSourceFileUpdateRequest: {
+            excluded_sheets?: string[];
+        };
+        Problem: {
+            code: string;
+            message: string;
         };
         /**
          * Provenance
@@ -410,6 +785,28 @@ export interface components {
             redis: components["schemas"]["ServiceStatusEnum"];
             workers: components["schemas"]["WorkersEnum"];
             last_heartbeat_seconds_ago: number | null;
+        };
+        /** @description A count check (rows in the file vs records) or a money total check. */
+        Reconciliation: {
+            kind: components["schemas"]["KindEnum"];
+            table_id: string;
+            label: string;
+            file: string;
+            sheet: string;
+            matches: boolean;
+            /** @description Rows in the file, or the file's total (string). */
+            source: unknown;
+            /** @description Records, or the imported total (string). */
+            imported: unknown;
+            skipped_by_owner?: number;
+            field_id?: string;
+            currency?: string;
+            difference?: string;
+            corrected_by_owner?: number;
+            accepted?: boolean;
+            file_total?: string;
+            file_total_row?: number;
+            file_total_matches?: boolean;
         };
         Record: {
             /** Format: uuid */
@@ -498,6 +895,96 @@ export interface components {
             /** Description */
             description: string;
         };
+        ResolveRequest: {
+            decisions: components["schemas"]["DecisionRequest"][];
+        };
+        Review: {
+            job: components["schemas"]["GenerationJob"];
+            summary: string;
+            tables: components["schemas"]["ReviewTable"][];
+            relationships: components["schemas"]["ReviewRelationship"][];
+            reconciliation: components["schemas"]["Reconciliation"][];
+            groups: components["schemas"]["ReviewGroup"][];
+            assumptions: components["schemas"]["ReviewItem"][];
+            must_decide: number;
+            can_activate: boolean;
+            /** Format: decimal */
+            cost_usd: string;
+        };
+        ReviewField: {
+            id: string;
+            key: string;
+            label: string;
+            /** @description The logical type, or 'money' for a currency amount. */
+            type: string;
+            logical_type: string;
+            required: boolean;
+            unique: boolean;
+            display_role: string | null;
+            options: string[];
+            source_column: string | null;
+        };
+        ReviewGroup: {
+            kind: string;
+            group_key: string;
+            title: string;
+            severity: string;
+            open: number;
+            total: number;
+            choices: string[];
+            items: components["schemas"]["ReviewItem"][];
+        };
+        ReviewItem: {
+            /** Format: uuid */
+            readonly id: string;
+            kind: string;
+            severity: components["schemas"]["SeverityEnum"];
+            group_key?: string;
+            message: string;
+            table_id?: string;
+            field_id?: string;
+            source_file?: string;
+            source_sheet?: string;
+            source_row?: number | null;
+            choices: string[];
+            payload: {
+                [key: string]: unknown;
+            };
+            undoable?: boolean;
+            status?: components["schemas"]["ReviewItemStatusEnum"];
+            resolution: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * @description * `open` - Open
+         *     * `resolved` - Resolved
+         * @enum {string}
+         */
+        ReviewItemStatusEnum: "open" | "resolved";
+        ReviewRelationship: {
+            id: string;
+            from_table: string;
+            from_field: string;
+            to_table: string;
+            from_label: string;
+            to_label: string;
+            field_label: string;
+            sentence: string;
+            cardinality: string;
+            optional: boolean;
+            on_delete: string;
+        };
+        ReviewTable: {
+            id: string;
+            key: string;
+            label: string;
+            description: string | null;
+            icon: string | null;
+            records: number;
+            sentence: string;
+            fields: components["schemas"]["ReviewField"][];
+        };
         /**
          * @description * `owner` - Owner
          *     * `admin` - Admin
@@ -557,6 +1044,48 @@ export interface components {
             user: components["schemas"]["User"] | null;
         };
         /**
+         * @description * `must_decide` - Must decide
+         *     * `assumed` - Assumed
+         * @enum {string}
+         */
+        SeverityEnum: "must_decide" | "assumed";
+        SheetProfile: {
+            name: string;
+            header_row: number;
+            row_count: number;
+            column_count: number;
+            columns: components["schemas"]["ColumnProfile"][];
+            preview: string[][];
+            problems: components["schemas"]["Problem"][];
+            included: boolean;
+        };
+        /**
+         * @description * `just_me` - just_me
+         *     * `2_5` - 2_5
+         *     * `6_20` - 6_20
+         *     * `20_plus` - 20_plus
+         * @enum {string}
+         */
+        SizeEnum: "just_me" | "2_5" | "6_20" | "20_plus";
+        SourceFile: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            kind: string;
+            size: number;
+            status?: components["schemas"]["SourceFileStatusEnum"];
+            error?: string;
+            readonly sheets: components["schemas"]["SheetProfile"][];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `ready` - Ready
+         *     * `unreadable` - Unreadable
+         * @enum {string}
+         */
+        SourceFileStatusEnum: "ready" | "unreadable";
+        /**
          * SourceMapping
          * @description Links one column of an uploaded file to a field (spec section 8).
          */
@@ -579,6 +1108,62 @@ export interface components {
             /** @default none */
             transform: components["schemas"]["Transform"];
         };
+        Stage: {
+            key: string;
+            label: string;
+            state: components["schemas"]["StateEnum"];
+            message: string;
+        };
+        /**
+         * @description * `reading` - Reading your files
+         *     * `understanding` - Understanding your business
+         *     * `checking` - Checking the design
+         *     * `matching` - Matching your records
+         *     * `ready` - Ready for your review
+         * @enum {string}
+         */
+        StageEnum: "reading" | "understanding" | "checking" | "matching" | "ready";
+        /**
+         * @description * `waiting` - waiting
+         *     * `running` - running
+         *     * `done` - done
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        StateEnum: "waiting" | "running" | "done" | "failed";
+        /**
+         * @description * `business` - Your business
+         *     * `describe` - Describe it
+         *     * `records` - Add your records
+         *     * `review` - Review and start
+         *     * `generating` - Building
+         *     * `done` - Done
+         * @enum {string}
+         */
+        StepEnum: "business" | "describe" | "records" | "review" | "generating" | "done";
+        /**
+         * @description * `rename_table` - rename_table
+         *     * `rename_field` - rename_field
+         *     * `change_type` - change_type
+         *     * `set_required` - set_required
+         *     * `set_options` - set_options
+         *     * `reject_link` - reject_link
+         * @enum {string}
+         */
+        StructureOperationOpEnum: "rename_table" | "rename_field" | "change_type" | "set_required" | "set_options" | "reject_link";
+        StructureOperationRequest: {
+            op: components["schemas"]["StructureOperationOpEnum"];
+            table_id?: string;
+            field_id?: string;
+            relationship_id?: string;
+            label?: string;
+            type?: string;
+            required?: boolean;
+            options?: string[];
+        };
+        StructureRequest: {
+            operations: components["schemas"]["StructureOperationRequest"][];
+        };
         SyncBatchRequest: {
             operations: components["schemas"]["SyncOperationRequest"][];
         };
@@ -589,6 +1174,12 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /**
+         * @description * `create` - create
+         *     * `update` - update
+         * @enum {string}
+         */
+        SyncOperationOpEnum: "create" | "update";
         SyncOperationRequest: {
             /**
              * Format: uuid
@@ -601,7 +1192,7 @@ export interface components {
              *     * `create` - create
              *     * `update` - update
              */
-            op: components["schemas"]["OpEnum"];
+            op: components["schemas"]["SyncOperationOpEnum"];
             table_id: string;
             /**
              * Format: uuid
@@ -674,6 +1265,10 @@ export interface components {
          * @enum {string}
          */
         Transform: "none" | "trim" | "parse_integer" | "parse_decimal" | "parse_money" | "parse_date_day_first" | "parse_date_month_first" | "parse_datetime" | "parse_boolean" | "enum_lookup" | "link_lookup";
+        UploadRequest: {
+            /** Format: binary */
+            file: string;
+        };
         User: {
             id: number;
             username: string;
@@ -828,6 +1423,74 @@ export interface operations {
             };
         };
     };
+    notifications_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"][];
+                };
+            };
+        };
+    };
+    notifications_mark_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MarkReadRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MarkReadRequest"];
+                "multipart/form-data": components["schemas"]["MarkReadRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    onboarding_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingStartRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OnboardingStartRequest"];
+                "multipart/form-data": components["schemas"]["OnboardingStartRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingStartResponse"];
+                };
+            };
+        };
+    };
     workspaces_list: {
         parameters: {
             query?: never;
@@ -893,6 +1556,215 @@ export interface operations {
             };
         };
     };
+    generation_jobs_latest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationJob"];
+                };
+            };
+        };
+    };
+    generation_jobs_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationJob"];
+                };
+            };
+        };
+    };
+    generation_jobs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationJob"];
+                };
+            };
+        };
+    };
+    generation_jobs_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationJob"];
+                };
+            };
+        };
+    };
+    onboarding_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessProfile"];
+                };
+            };
+        };
+    };
+    onboarding_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedBusinessProfileRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedBusinessProfileRequest"];
+                "multipart/form-data": components["schemas"]["PatchedBusinessProfileRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessProfile"];
+                };
+            };
+        };
+    };
+    review_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    review_items_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ResolveRequest"];
+                "multipart/form-data": components["schemas"]["ResolveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    review_structure_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["StructureRequest"];
+                "multipart/form-data": components["schemas"]["StructureRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
     workspace_schema_retrieve: {
         parameters: {
             query?: never;
@@ -918,6 +1790,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    source_files_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceFile"][];
+                };
+            };
+        };
+    };
+    source_files_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceFile"];
+                };
+            };
+        };
+    };
+    source_files_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    source_files_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSourceFileUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSourceFileUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSourceFileUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceFile"];
                 };
             };
         };

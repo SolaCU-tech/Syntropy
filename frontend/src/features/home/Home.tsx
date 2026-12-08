@@ -3,13 +3,14 @@ import { Link } from 'react-router'
 
 import { useQueue, useTables } from '@/api/hooks'
 import { TableIcon } from '@/components/table-icon'
-import { Card, EmptyState } from '@/components/ui/field'
+import { Card } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/auth-context'
+import { SetupCard } from '@/features/setup/SetupCard'
 import { useWorkspace } from '@/features/workspace/context'
 import { formatDate, todayISO } from '@/lib/format'
 import { singularLabel } from '@/lib/ssd'
 
-/** Home: greeting, quick actions and what needs attention. KPIs and insights arrive in Phase 5. */
+/** Home: greeting, quick actions and what needs attention, or the next setup step. KPIs and insights arrive in Phase 5. */
 export function Home() {
   const { workspace, ssd } = useWorkspace()
   const { user } = useAuth()
@@ -29,9 +30,7 @@ export function Home() {
       </div>
 
       {!ssd ? (
-        <EmptyState title="Your workspace has no structure yet">
-          Uploading your records and describing your business sets it up. That arrives in the next phase.
-        </EmptyState>
+        <SetupCard />
       ) : (
         <>
           <section aria-labelledby="quick-heading">

@@ -11,3 +11,7 @@ django-celery-beat==2.9.0
 django-anymail[resend]==15.3
 django-allauth[headless]==65.23.0
 sentry-sdk==3.0.1
+django-storages[s3]==1.14.6
+boto3==1.44.18
+openpyxl==3.1.5
+httpx==0.28.1

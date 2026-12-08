@@ -8,7 +8,18 @@ The single source of truth for what to build is [`docs/syntropy-spec.md`](docs/s
 
 ## Status
 
-**Phase 3.5 — Operations.** Scheduled jobs (Celery Beat with schedules stored in the database:
+**Phase 4 — AI generation.** Onboarding (name the business, describe it, add CSV or XLSX
+files with sheet previews and problem checks, or build from the description alone), then a
+background build: files are profiled, Gemini proposes the tables behind a provider interface,
+an independent second model checks the design, and deterministic code maps and reconciles
+every row. The owner reviews a summary, the structure (rename, change types, mark required,
+edit choices, reject links), the things that need a decision (batch and per-row, each linked
+to its file and row) and what was assumed (with Undo). An evaluation set of eight synthetic
+businesses scores the AI's designs. See [`docs/ai-generation.md`](docs/ai-generation.md).
+Exit gate: eval set scored. **Passed 8 December 2026**: Gemini scored 0.98 overall with all eight cases
+ready, for $0.32 (`docs/eval/2026-12-08-gemini.md`). Activation is Phase 5.
+
+Phase 3.5 — Operations. Scheduled jobs (Celery Beat with schedules stored in the database:
 an every-minute heartbeat, a sync watch, the nightly insight-refresh slot and clean-up), each
 per-workspace job revalidating its workspace. Transactional email through one sending
 interface (Celery jobs with retries and a delivery log), with templates for email
@@ -19,7 +30,7 @@ record values), JSON logs with request, workspace and job IDs, a readiness check
 PostgreSQL, Redis and workers, and alerts when a job keeps failing. See
 [`docs/operations.md`](docs/operations.md). Exit gate: a scheduled job runs and logs; a
 verification email arrives in Mailpit and through Resend; a deliberate error appears in Sentry
-with its workspace tag. **Passed 2 December 2026** on Sola's PC (Resend took three tries
+with its workspace tag. Passed 2 December 2026 on Sola's PC (Resend took three tries
 because of dropped connections; the retries delivered it).
 
 Phase 3 — Workspace UI. The app shell with the nine-item navigation, sign-in, the tables
@@ -135,6 +146,16 @@ npm run e2e
 Offline behaviour needs the built app (`npm run build` then `vite preview`): the service
 worker that makes the app open offline is not active in `npm run dev`. In Chrome DevTools,
 Network > Offline simulates losing the connection.
+
+## AI evaluation
+
+```powershell
+# From backend/ with the venv active
+python manage.py run_eval --provider gold   # no AI, no cost: checks our own code
+python manage.py run_eval --save            # asks Gemini; needs GEMINI_API_KEY in backend\.env
+```
+
+Step-by-step instructions for the Phase 4 gate are in [`docs/ai-generation.md`](docs/ai-generation.md).
 
 ## Storage benchmark
 

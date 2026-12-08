@@ -1,0 +1,66 @@
+"""Pick the configured provider. Tests swap it with ``override_provider``."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+from django.conf import settings
+
+from .base import (
+    BadOutput,
+    JsonRequest,
+    JsonResponse,
+    LLMProvider,
+    ProviderError,
+    ProviderRefused,
+    RateLimited,
+)
+from .fake import FakeProvider
+
+_override: LLMProvider | None = None
+
+__all__ = [
+    "BadOutput",
+    "FakeProvider",
+    "JsonRequest",
+    "JsonResponse",
+    "LLMProvider",
+    "ProviderError",
+    "ProviderRefused",
+    "RateLimited",
+    "get_provider",
+    "override_provider",
+]
+
+
+def get_provider(purpose: str) -> LLMProvider:
+    """The provider for one purpose: the proposal and QA can use different models (ADR-05)."""
+    if _override is not None:
+        return _override
+    name = settings.AI_PROVIDER
+    if name == "gemini":
+        from .gemini import GeminiProvider
+
+        model = settings.AI_QA_MODEL if purpose == "qa" else settings.AI_PROPOSAL_MODEL
+        return GeminiProvider(api_key=settings.GEMINI_API_KEY, model=model)
+    if name == "groq":
+        from .groq import GroqProvider
+
+        model = settings.AI_QA_MODEL if purpose == "qa" else settings.AI_PROPOSAL_MODEL
+        return GroqProvider(
+            api_key=settings.GROQ_API_KEY,
+            model=model,
+            reasoning_effort=settings.GROQ_REASONING_EFFORT,
+        )
+    if name == "fake":
+        return FakeProvider()
+    raise ProviderError(f"Unknown AI_PROVIDER '{name}'")
+
+
+@contextmanager
+def override_provider(provider: LLMProvider) -> Iterator[LLMProvider]:
+    global _override
+    previous, _override = _override, provider
+    try:
+        yield provider
+    finally:
+        _override = previous

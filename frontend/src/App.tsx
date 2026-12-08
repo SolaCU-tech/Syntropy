@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/auth-context'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { Home } from '@/features/home/Home'
+import { SetupCard } from '@/features/setup/SetupCard'
 import { ComingLater } from '@/features/shell/ComingLater'
 import { NotCachedError } from '@/features/sync/cache'
 import { useWorkspace } from '@/features/workspace/context'
@@ -26,6 +27,10 @@ const SignupPage = lazy(() => import('@/features/auth/AccountPages').then((m) =>
 const VerifyEmailPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.VerifyEmailPage })))
 const ForgotPasswordPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.ForgotPasswordPage })))
 const ResetPasswordPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.ResetPasswordPage })))
+const StartPage = lazy(() => import('@/features/setup/StartPage').then((m) => ({ default: m.StartPage })))
+const SetupWizard = lazy(() => import('@/features/setup/SetupWizard').then((m) => ({ default: m.SetupWizard })))
+const Building = lazy(() => import('@/features/setup/Building').then((m) => ({ default: m.Building })))
+const ReviewPage = lazy(() => import('@/features/setup/ReviewPage').then((m) => ({ default: m.ReviewPage })))
 const WaitingToSync = lazy(() => import('@/features/sync/WaitingToSync').then((m) => ({ default: m.WaitingToSync })))
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -39,11 +44,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function RequireSchema() {
   const { ssd } = useWorkspace()
   if (!ssd) {
-    return (
-      <EmptyState title="No structure yet">
-        This workspace has no tables yet. Setting one up from your records arrives in the next phase.
-      </EmptyState>
-    )
+    return <SetupCard />
   }
   return (
     <Suspense fallback={null}>
@@ -58,15 +59,27 @@ function FirstWorkspace() {
   if (workspaces.isPending) return <FullPageSpinner />
   const first = workspaces.data?.[0]
   if (first) return <Navigate to={`/w/${first.slug}/home`} replace />
-  return (
-    <div className="p-8">
-      <EmptyState title={workspaces.error instanceof NotCachedError ? 'Needs a connection' : 'No workspace yet'}>
-        {workspaces.error instanceof NotCachedError
-          ? 'Open Syntropy once while online so it works offline next time.'
-          : 'Creating your workspace from your records arrives in the next phase.'}
-      </EmptyState>
-    </div>
-  )
+  if (workspaces.error) {
+    const offline = workspaces.error instanceof NotCachedError
+    return (
+      <div className="p-8">
+        <EmptyState title={offline ? 'Needs a connection' : "We couldn't load your workspaces"}>
+          {offline ? 'Open Syntropy once while online so it works offline next time.' : 'Try again in a moment.'}
+        </EmptyState>
+      </div>
+    )
+  }
+  // A new account starts onboarding: name the business (spec section 16, step 2).
+  return <Navigate to="/start" replace />
+}
+
+/** Setting up from files lives in onboarding; adding files to an active workspace comes later. */
+function Imports() {
+  const { ssd } = useWorkspace()
+  if (!ssd) {
+    return <SetupCard />
+  }
+  return <ComingLater title="Imports" phase={5} what="Add more spreadsheets to your workspace and bring their rows into your tables." />
 }
 
 const later = (title: string, phase: number, what: string) => <ComingLater title={title} phase={phase} what={what} />
@@ -96,11 +109,31 @@ const routes: RouteObject[] = [
     children: [
       { index: true, element: <FirstWorkspace /> },
       {
+        path: 'start',
+        element: (
+          <Suspense fallback={<FullPageSpinner />}>
+            <StartPage />
+          </Suspense>
+        ),
+      },
+      {
         path: 'w/:slug',
         element: <WorkspaceLayout />,
         children: [
           { index: true, element: <Navigate to="home" replace /> },
           { path: 'home', element: <Home /> },
+          {
+            element: (
+              <Suspense fallback={null}>
+                <Outlet />
+              </Suspense>
+            ),
+            children: [
+              { path: 'setup', element: <SetupWizard /> },
+              { path: 'building', element: <Building /> },
+              { path: 'review', element: <ReviewPage /> },
+            ],
+          },
           {
             element: <RequireSchema />,
             children: [
@@ -117,7 +150,7 @@ const routes: RouteObject[] = [
           { path: 'ask', element: later('Ask', 5, 'Ask questions about your business in plain words, such as "who owes me the most?".') },
           { path: 'reports', element: later('Reports', 5, 'Starter reports such as sales summary, top products and who owes you.') },
           { path: 'suggestions', element: later('Suggestions', 6, 'Improvements to your structure suggested by Syntropy, for you to approve.') },
-          { path: 'imports', element: later('Imports', 4, 'Upload spreadsheets and let Syntropy organise them into tables.') },
+          { path: 'imports', element: <Imports /> },
           { path: 'activity', element: later('Activity', 5, 'A timeline of imports, edits, approvals and sync conflicts.') },
           { path: 'settings/*', element: later('Settings', 5, 'Workspace details, business profile, members and roles.') },
         ],
