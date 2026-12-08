@@ -7,7 +7,14 @@ import pytest
 from apps.storage import errors
 from apps.storage.models import BusinessRecord, RecordRelationship, UniqueValue
 from apps.storage.store import get_record_store
-from apps.storage.testing import CUSTOMERS, PAYMENTS, PRODUCTS, SALES, customer_values
+from apps.storage.testing import (
+    CUSTOMERS,
+    PAYMENTS,
+    PRODUCTS,
+    SALES,
+    customer_values,
+    product_values,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -198,4 +205,35 @@ def test_import_catches_duplicates_in_the_batch_and_against_existing(store, make
     with pytest.raises(errors.ImportValidationError) as exc:
         store.import_records(CUSTOMERS, rows)
     assert set(exc.value.row_errors) == {2}
+    assert BusinessRecord.objects.filter(table_id=CUSTOMERS).count() == 1
+
+
+def test_import_tables_links_records_arriving_in_the_same_import(store):
+    """Activation imports every table at once; links may point at records in the batch,
+    whatever order the tables come in."""
+    product_id, customer_id = uuid.uuid4(), uuid.uuid4()
+    sale = {
+        "fld_sale_date": "2026-11-24",
+        "fld_sale_product": str(product_id),
+        "fld_sale_customer": str(customer_id),
+        "fld_sale_quantity": 2,
+        "fld_sale_unit_price": "500.00",
+        "fld_sale_total_amount": "1000.00",
+    }
+    ids = store.import_tables(
+        [
+            (SALES, [sale], None),
+            (CUSTOMERS, [customer_values(1)], [customer_id]),
+            (PRODUCTS, [product_values(1)], [product_id]),
+        ]
+    )
+    assert ids[1] == [customer_id] and ids[2] == [product_id]
+    assert RecordRelationship.objects.filter(from_record_id=ids[0][0]).count() == 2
+
+    # A link to a record that is neither arriving nor existing fails the whole import,
+    # naming the table.
+    stray = {**sale, "fld_sale_customer": str(uuid.uuid4())}
+    with pytest.raises(errors.ImportValidationError) as exc:
+        store.import_tables([(CUSTOMERS, [customer_values(2)], None), (SALES, [stray], None)])
+    assert exc.value.table_id == SALES
     assert BusinessRecord.objects.filter(table_id=CUSTOMERS).count() == 1

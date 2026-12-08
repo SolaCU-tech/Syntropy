@@ -113,9 +113,17 @@ class StageSerializer(serializers.Serializer):
     message = serializers.CharField()
 
 
+class ActivationReportSerializer(serializers.Serializer):
+    tables = serializers.DictField(
+        child=serializers.IntegerField(), help_text="Records imported per table ID."
+    )
+    flagged = serializers.IntegerField(help_text="Records imported with a Needs check flag.")
+
+
 class GenerationJobSerializer(serializers.ModelSerializer):
     stages = serializers.SerializerMethodField()
     must_decide = serializers.SerializerMethodField()
+    activation_report = serializers.SerializerMethodField()
 
     class Meta:
         model = GenerationJob
@@ -131,9 +139,20 @@ class GenerationJobSerializer(serializers.ModelSerializer):
             "rows_read",
             "rows_matched",
             "must_decide",
+            "activation_status",
+            "activation_error",
+            "activation_report",
+            "activated_at",
             "created_at",
             "finished_at",
         ]
+
+    @extend_schema_field(ActivationReportSerializer(allow_null=True))
+    def get_activation_report(self, obj: GenerationJob) -> dict | None:
+        report = obj.activation_report or {}
+        if not report:
+            return None
+        return {"tables": report.get("tables", {}), "flagged": report.get("flagged", 0)}
 
     @extend_schema_field(StageSerializer(many=True))
     def get_stages(self, obj: GenerationJob) -> list[dict[str, str]]:

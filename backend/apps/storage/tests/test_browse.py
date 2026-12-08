@@ -180,6 +180,7 @@ def test_tables_index_counts_records(shop, client_for, owner, workspace):
     assert rows["tbl_payments"] == {
         "table_id": "tbl_payments",
         "record_count": 0,
+        "needs_check_count": 0,
         "last_updated": None,
     }
 

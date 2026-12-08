@@ -116,6 +116,7 @@ const job = (over: Partial<GenerationJob> = {}): GenerationJob => ({
   stage: 'understanding',
   stages: stages(['done', 'running', 'waiting', 'waiting', 'waiting'], ['Read 12 rows from 1 file']),
   must_decide: 0,
+  activation_report: null,
   created_at: '2026-12-02T10:00:00Z',
   ...over,
 })
@@ -440,6 +441,44 @@ describe('the review screen', () => {
         { op: 'change_type', field_id: 'f_amount', type: 'decimal' },
       ],
     })
+  })
+})
+
+describe('activation', () => {
+  const readyJob = job({ status: 'ready', stages: stages(['done', 'done', 'done', 'done', 'done']) })
+
+  it('activates, waits for the import and lands on Home', async () => {
+    let activated = false
+    const fetch = mockApi({
+      [`GET ${base}/generation-jobs/`]: () => ({
+        body: activated ? { ...readyJob, activation_status: 'done', activation_report: { tables: { t_sales: 12 }, flagged: 0 } } : readyJob,
+      }),
+      [`GET ${base}/review/`]: review({ must_decide: 0, can_activate: true }),
+      [`POST ${base}/activate/`]: () => {
+        activated = true
+        return { status: 202, body: { ...readyJob, activation_status: 'queued' } }
+      },
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    expect(await screen.findByText(/Everything is checked/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Activate workspace' }))
+    expect(await screen.findByText(/Bringing in your records/)).toBeInTheDocument()
+    expect(await screen.findByText('landed on /w/ades-provisions/home', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(calls(fetch, `POST ${base}/activate/`)).toHaveLength(1)
+  })
+
+  it('explains a failed import and lets the owner try again', async () => {
+    mockApi({
+      [`GET ${base}/generation-jobs/`]: {
+        ...readyJob,
+        activation_status: 'failed',
+        activation_error: '1 record(s) in Sales couldn\'t be saved, so nothing was imported.',
+      },
+      [`GET ${base}/review/`]: review({ must_decide: 0, can_activate: true }),
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    expect(await screen.findByRole('alert')).toHaveTextContent("couldn't be saved, so nothing was imported")
+    expect(screen.getByRole('button', { name: 'Activate workspace' })).toBeEnabled()
   })
 })
 

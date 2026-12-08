@@ -48,8 +48,9 @@ class ImportValidationError(StorageError):
     code = "invalid_rows"
     message = "Some rows need attention. Nothing was imported."
 
-    def __init__(self, row_errors: dict[int, dict[str, list[str]]]):
+    def __init__(self, row_errors: dict[int, dict[str, list[str]]], *, table_id: str | None = None):
         self.row_errors = row_errors
+        self.table_id = table_id
         super().__init__(details={str(i): _flatten(d) for i, d in row_errors.items()})
 
 

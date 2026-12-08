@@ -193,5 +193,28 @@ Then sign up with a new email at http://localhost:5173/signup. A new account goe
 "Tell us about your business" (the verification email lands in Mailpit, http://localhost:8025). Files you upload are stored in MinIO (http://localhost:9001,
 bucket `syntropy-uploads`).
 
-Activation (importing the reviewed records into the workspace) is Phase 5, so the review
-screen's **Activate workspace** button stays disabled for now.
+Once nothing needs a decision, **Activate workspace** (owner or admin) brings the records in.
+That needs the Celery worker too; see "Activation" below.
+
+## Activation (Phase 5)
+
+Pressing **Activate workspace** queues a background job (`syntropy.activation.run`,
+`apps/ingestion/activation.py`) and the review screen waits for it, then opens Home.
+
+1. Mapping runs again with the owner's decisions: the same code the review screen showed, so
+   what is imported is exactly what they reviewed.
+2. In one database transaction: the draft design is published; every table is imported
+   through the record store (`import_tables`, links to records in the same import allowed);
+   records with something still unread get a **Needs check** flag (`record_flags`); each
+   record keeps the file and rows it came from (`record_origins`); the counts and money
+   totals are read back from the database and must equal the review's reconciliation; the
+   workspace becomes Active.
+3. Any failure rolls all of that back. The owner sees why (for example "1 record(s) in Sales
+   couldn't be saved, so nothing was imported. This field is required.") and can try again.
+
+Record IDs are derived from the build and each record's place in the source, so a retried
+job can never create a second copy. After activation the review can't change any more.
+
+Flagged records show a **Needs check** badge, every table has a Needs check filter
+(`?needs_check=true`), Home lists the counts under "Needs your attention", and the record page
+says why and offers **Mark as checked**.

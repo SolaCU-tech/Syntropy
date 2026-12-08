@@ -234,6 +234,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/Workspace'
           description: ''
+  /api/workspaces/{workspace_id}/activate/:
+    post:
+      operationId: workspace_activate
+      description: |-
+        Activate workspace: publish the design and import the records (spec section 17).
+
+        Owner or admin only. Returns at once; poll the latest generation job's
+        ``activation_status`` until it is ``done`` or ``failed``.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationJob'
+          description: ''
   /api/workspaces/{workspace_id}/generation-jobs/:
     get:
       operationId: generation_jobs_latest
@@ -806,6 +832,11 @@ paths:
         description: 'JSON filter tree: {"all": [{"field": "fld_x", "op": "gte", "value":
           "1000"}]}. Operators depend on the field type.'
       - in: query
+        name: needs_check
+        schema:
+          type: boolean
+        description: 'true: only records flagged Needs check.'
+      - in: query
         name: ordering
         schema:
           type: string
@@ -947,7 +978,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/RecordDetail'
           description: ''
         '404':
           content:
@@ -1072,8 +1103,73 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/records/{record_id}/check/:
+    post:
+      operationId: records_mark_checked
+      description: '"Mark as checked": close the record''s Needs check flag.'
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
 components:
   schemas:
+    ActivationReport:
+      type: object
+      properties:
+        tables:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Records imported per table ID.
+        flagged:
+          type: integer
+          description: Records imported with a Needs check flag.
+      required:
+      - flagged
+      - tables
+    ActivationStatusEnum:
+      enum:
+      - queued
+      - running
+      - done
+      - failed
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `running` - Importing
+        * `done` - Done
+        * `failed` - Failed
     BlankEnum:
       enum:
       - ''
@@ -1377,6 +1473,23 @@ components:
         must_decide:
           type: integer
           readOnly: true
+        activation_status:
+          oneOf:
+          - $ref: '#/components/schemas/ActivationStatusEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        activation_error:
+          type: string
+          maxLength: 500
+        activation_report:
+          oneOf:
+          - $ref: '#/components/schemas/ActivationReport'
+          - type: 'null'
+          readOnly: true
+        activated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
         created_at:
           type: string
           format: date-time
@@ -1387,6 +1500,7 @@ components:
           - 'null'
           format: date-time
       required:
+      - activation_report
       - created_at
       - id
       - must_decide
@@ -1746,10 +1860,15 @@ components:
         updated_at:
           type: string
           format: date-time
+        needs_check:
+          type: boolean
+          readOnly: true
+          description: True while the record has an open Needs check flag (from activation).
       required:
       - created_at
       - created_by
       - id
+      - needs_check
       - schema_version
       - table_id
       - updated_at
@@ -1802,6 +1921,96 @@ components:
           description: Every record removed, including any removed by a cascade.
       required:
       - deleted
+    RecordDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        table_id:
+          type: string
+        version:
+          type: integer
+          description: Send this back when editing the record.
+        schema_version:
+          type: integer
+          description: The schema version the record was last written against.
+        values:
+          type: object
+          additionalProperties:
+            oneOf:
+            - {}
+            - type: 'null'
+          description: Values keyed by SSD field ID. Decimals are strings ("1500.00"),
+            dates are "YYYY-MM-DD", datetimes are ISO 8601 in UTC, and a reference
+            field holds the linked record's ID.
+        created_by:
+          type:
+          - integer
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        needs_check:
+          type: boolean
+          readOnly: true
+          description: True while the record has an open Needs check flag (from activation).
+        flags:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordFlag'
+          description: Open flags, such as Needs check.
+        origin:
+          oneOf:
+          - $ref: '#/components/schemas/RecordOrigin'
+          - type: 'null'
+          description: The file and rows an imported record came from.
+      required:
+      - created_at
+      - created_by
+      - flags
+      - id
+      - needs_check
+      - origin
+      - schema_version
+      - table_id
+      - updated_at
+      - values
+      - version
+    RecordFlag:
+      type: object
+      properties:
+        kind:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - kind
+      - reasons
+    RecordOrigin:
+      type: object
+      properties:
+        source_file:
+          type: string
+        source_sheet:
+          type: string
+        source_rows:
+          type: array
+          items:
+            type: integer
+      required:
+      - source_file
+      - source_rows
+      - source_sheet
     RecordPage:
       type: object
       properties:
@@ -2686,6 +2895,9 @@ components:
           type: string
         record_count:
           type: integer
+        needs_check_count:
+          type: integer
+          description: Records with an open Needs check.
         last_updated:
           type:
           - string
@@ -2693,6 +2905,7 @@ components:
           format: date-time
       required:
       - last_updated
+      - needs_check_count
       - record_count
       - table_id
     Transform:
