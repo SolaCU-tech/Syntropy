@@ -23,7 +23,6 @@ logger = logging.getLogger("syntropy.ai")
 MAX_ATTEMPTS = 3
 # Rate limits (HTTP 429) get extra attempts on top, each waiting as long as the provider asks.
 RATE_LIMIT_RETRIES = 4
-MAX_WAIT_SECONDS = 65
 
 
 class BudgetExceeded(ProviderError):
@@ -40,6 +39,17 @@ class UsageSink:
     output_tokens: int = 0
     cost: Decimal = Decimal(0)
     calls: int = 0
+    retries: int = 0
+    ai_ms: int = 0  # time spent waiting for the provider's answers
+    waited_seconds: float = 0.0  # time spent sleeping between retries
+
+    def wait(self, seconds: float) -> None:
+        """Sleep before a retry, and count it."""
+        seconds = max(0.0, seconds * settings.AI_RETRY_DELAY_FACTOR)
+        self.retries += 1
+        self.waited_seconds += seconds
+        if seconds:
+            time.sleep(seconds)
 
     def record(
         self,
@@ -57,6 +67,7 @@ class UsageSink:
         self.output_tokens += output_tokens
         self.cost += cost
         self.calls += 1
+        self.ai_ms += latency_ms
         if self.workspace is not None:
             from .models import AIUsage
 
@@ -121,13 +132,15 @@ def ask_json[T: BaseModel](request: JsonRequest, contract: type[T], sink: UsageS
                 # A rate limit isn't a failed answer: wait as asked and don't use up an attempt.
                 rate_limited += 1
                 attempt -= 1
-                wait = exc.retry_after if exc.retry_after is not None else 2**rate_limited * 5
-                time.sleep(min(wait + 1, MAX_WAIT_SECONDS) * settings.AI_RETRY_DELAY_FACTOR)
+                # Gemini usually says how long; without a hint, back off 2, 4, 8, 16 seconds.
+                wait = exc.retry_after + 0.5 if exc.retry_after is not None else 2**rate_limited
+                sink.wait(min(wait, settings.AI_MAX_RETRY_WAIT_SECONDS))
                 continue
             if not exc.retryable or attempt == MAX_ATTEMPTS:
                 raise
-            wait = max(min(2**attempt, 10), exc.retry_after or 0)
-            time.sleep(min(wait, MAX_WAIT_SECONDS) * settings.AI_RETRY_DELAY_FACTOR)
+            # Timeouts and server errors: a short pause (1 then 2 seconds), or what was asked.
+            wait = max(2 ** (attempt - 1), exc.retry_after or 0)
+            sink.wait(min(wait, settings.AI_MAX_RETRY_WAIT_SECONDS))
             continue
 
         try:

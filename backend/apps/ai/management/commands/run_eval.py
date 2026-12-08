@@ -57,7 +57,14 @@ class Command(BaseCommand):
             else f"proposal {settings.AI_PROPOSAL_MODEL}, QA {settings.AI_QA_MODEL}"
         )
         self.stdout.write(f"Running {len(cases)} case(s) with {provider} ({models})...\n")
-        results = run_eval(provider, options["case"])
+        results = run_eval(
+            provider,
+            options["case"],
+            progress=lambda r: self.stdout.write(
+                f"  {r.slug}: {r.status}, score {r.overall:.2f}, {r.seconds:.0f}s, "
+                f"{r.calls} AI calls"
+            ),
+        )
         report = markdown_report(results, provider=provider, models=models)
         self.stdout.write(report)
 
