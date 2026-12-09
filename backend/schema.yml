@@ -2454,6 +2454,37 @@ components:
       - next
       - previous
       - results
+    Balance:
+      additionalProperties: false
+      description: |-
+        A worked-out number (ADR-29), such as stock on hand.
+
+        Its value is ``start`` (a number on the same record, such as the last stock count) plus
+        every ``add`` movement minus every ``subtract`` movement, counting only movement records
+        created after ``start`` was last set. Nobody types it in.
+      properties:
+        start:
+          pattern: ^fld_[a-z0-9_]{3,48}$
+          title: Start
+          type: string
+        add:
+          default: []
+          items:
+            $ref: '#/components/schemas/Movement'
+          maxItems: 10
+          title: Add
+          type: array
+        subtract:
+          default: []
+          items:
+            $ref: '#/components/schemas/Movement'
+          maxItems: 10
+          title: Subtract
+          type: array
+      required:
+      - start
+      title: Balance
+      type: object
     BlankEnum:
       enum:
       - ''
@@ -2753,6 +2784,11 @@ components:
         provenance:
           anyOf:
           - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+          default: null
+        balance:
+          anyOf:
+          - $ref: '#/components/schemas/Balance'
           - type: 'null'
           default: null
       required:
@@ -3685,6 +3721,25 @@ components:
       required:
       - invitations
       - members
+    Movement:
+      additionalProperties: false
+      description: |-
+        Records in another table that move a balance: each links here through ``via`` (a
+        reference field on that table) and moves it by ``amount`` (a number on that table).
+      properties:
+        via:
+          pattern: ^fld_[a-z0-9_]{3,48}$
+          title: Via
+          type: string
+        amount:
+          pattern: ^fld_[a-z0-9_]{3,48}$
+          title: Amount
+          type: string
+      required:
+      - via
+      - amount
+      title: Movement
+      type: object
     Notification:
       type: object
       properties:

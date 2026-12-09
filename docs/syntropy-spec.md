@@ -80,7 +80,7 @@ Syntropy has changed shape three times; the hosted SaaS is the current, agreed d
 
 ## 4. Decision register
 
-ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2026, and ADR-28 on 26 November 2026.
+ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2026, ADR-28 on 26 November 2026, and ADR-29 on 9 December 2026.
 
 | ID | Decision | Status |
 | --- | --- | --- |
@@ -112,6 +112,7 @@ ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2
 | ADR-26 | OpenAPI schema (drf-spectacular) generates the frontend's TypeScript types | Recommended |
 | ADR-27 | Offline sync uses client-generated record UUIDs, idempotency keys and optimistic concurrency | Recommended |
 | ADR-28 | Colour direction "Midnight Navy & Champagne, with Teal Intelligence": navy is the dominant brand colour, gold a sparing accent, teal marks AI and analytical content, the workspace stays light; AI suggestions, extracted facts and verified records look different (section 14) | Agreed (26 Nov 2026), including the hex values in section 14; replaces ADR-15. Success green and warning amber stay as they are and are revisited once real screens exist |
+| ADR-29 | Stock on hand is worked out, never typed in: a worked-out ("balance") field equals the last stock count plus stock received minus quantity sold, counting only movements recorded after that count (section 8) | Agreed (9 Dec 2026, Sola) |
 
 ## 5. Users, roles and scope
 
@@ -251,6 +252,7 @@ The SSD is the canonical, versioned JSON description of a workspace's structure,
 - **Fields:** immutable ID, machine key, display label, logical type, required/nullable, default, unique, range/length/precision, enum options, provenance metadata, plus (new) a display role (title field, money, quantity, status) used for labels, reports and insights.
 - **Relationships:** immutable ID, source and target table and field, cardinality, optionality, delete policy (restrict by default), plus (new) a plain-language sentence ("Each sale belongs to one customer").
 - **Logical types (initial):** `text`, `integer`, `decimal`, `boolean`, `date`, `datetime`, `enum`, `reference`. Money is `decimal` with a currency and a fixed scale.
+- **Worked-out (balance) fields** (new, ADR-29): an `integer` or `decimal` field with a `balance` rule instead of typed-in values. The rule names a starting field in the same table (the stock count) and movements to add or subtract, each a quantity field in a table that links here ("stock received" adds, "quantity sold" subtracts). The value is the starting field plus added movements minus subtracted movements, counting only movement records created after the starting field was last changed. Nobody types it in: forms leave it out, imports ignore it, and it is read-only on record pages. Reports, Ask, filters, sorting, KPIs and insights read it like any other number. Stock on hand ("In stock") is the first use; the starting field is shown as "Stock count". A stock count is simply an edit to it: the edit form fills it with the current worked-out number, so saving untouched changes nothing and typing a counted number starts again from there. Imported stock counts already include sales in the same import. New builds get the field at review (listed as an assumption) when a products-like table has a stock number and a sales-like table links to it with a quantity; a stock-received table adds. Existing workspaces get it with `manage.py add_stock_tracking`, which takes the numbers already typed in as today's count.
 - **Source mapping rules** linking uploaded files and columns to fields; original values and transformation records are retained.
 - **Stable references:** forms, saved queries, reports and insight definitions point at field IDs, never display names.
 
@@ -272,7 +274,7 @@ The first prototype stores business records as JSONB rows with relational link r
 
 **JSONB-relational hybrid** (SRS §7.1). Platform metadata lives in ordinary tables. Each business record is one row in a shared `business_records` table: immutable record UUID, `workspace_id`, logical `table_id`, JSONB scalar values, version number and timestamps. Links live authoritatively in a relational `record_relationships` table. Never store a whole business database as one JSON document.
 
-**Core entities** (SRS §7.2): organizations, memberships, workspaces, schema\_versions, logical\_tables, field\_definitions, relationship\_definitions, business\_records, record\_relationships, unique\_values (if the registry approach is chosen), source\_files, import\_jobs, import\_mappings, query\_definitions, report\_definitions, form\_definitions, schema\_change\_proposals, audit\_events. New for this design: insight\_definitions, dashboards, review\_items (uncertainties awaiting a decision), sync\_batches (offline uploads, with idempotency keys), notifications.
+**Core entities** (SRS §7.2): organizations, memberships, workspaces, schema\_versions, logical\_tables, field\_definitions, relationship\_definitions, business\_records, record\_relationships, unique\_values (if the registry approach is chosen), source\_files, import\_jobs, import\_mappings, query\_definitions, report\_definitions, form\_definitions, schema\_change\_proposals, audit\_events. New for this design: insight\_definitions, dashboards, review\_items (uncertainties awaiting a decision), sync\_batches (offline uploads, with idempotency keys), notifications. Added with ADR-29: balance\_anchors, which record when each record's starting field (the stock count) was last set. Worked-out fields are computed in SQL at read time from records and links, never stored, so they can't drift from the sales and stock records behind them.
 
 **Integrity requirements** (SRS §7.3)
 
@@ -310,7 +312,7 @@ All four engines run on SSD field IDs and deterministic backend code; the LLM on
 
 - Period-over-period change in key measures (this month vs last).
 - Top movers (products or customers rising or falling most).
-- Thresholds: low stock, overdue or large debts.
+- Thresholds: low stock (compares the worked-out "In stock" field with the reorder level, ADR-29), overdue or large debts.
 - Concentration ("60% of revenue from 3 customers").
 - Simple anomalies on daily totals (for example, more than 3 standard deviations from a rolling mean). Next phase.
 

@@ -21,6 +21,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from apps.schema_registry.ssd import SSD, FieldDef, LogicalType, Table
+from apps.storage.balances import balance_sql
 from apps.storage.filters import MAX_IN_VALUES, OPERATORS, _clean_value, _escape_like
 from apps.storage.schema import ActiveSchema
 from apps.storage.values import _Invalid
@@ -161,9 +162,10 @@ class _Compiler:
             return
         raise QueryError({"table": [f"You don't have access to {table.label}."]})
 
-    @staticmethod
-    def value(alias: str, f: FieldDef) -> tuple[str, list[Any]]:
-        """The JSONB value as a typed SQL expression."""
+    def value(self, alias: str, f: FieldDef) -> tuple[str, list[Any]]:
+        """The JSONB value as a typed SQL expression (computed for worked-out fields)."""
+        if f.balance is not None:
+            return balance_sql(self.ssd, alias, f)
         raw = f"({alias}.data ->> %s)"
         t = f.type
         if t in NUMERIC:
@@ -207,12 +209,16 @@ class _Compiler:
             target = self.clean(f, c.value, where)
             return f"{links}.to_record_id = %s", [target]
 
-        present = f"({join.alias}.data -> %s) IS NOT NULL"
-        if c.op == "is_empty":
-            return f"NOT ({present})", [f.id]
-        if c.op == "not_empty":
-            return present, [f.id]
         expr, ep = self.value(join.alias, f)
+        if f.balance is not None:
+            # Worked out (ADR-29): has a value whenever the record exists.
+            present, pp = f"{join.alias}.id IS NOT NULL", []
+        else:
+            present, pp = f"({join.alias}.data -> %s) IS NOT NULL", [f.id]
+        if c.op == "is_empty":
+            return f"NOT ({present})", pp
+        if c.op == "not_empty":
+            return present, pp
 
         if c.op == "in_period":
             start, end = self.period(c.value, where)
@@ -247,8 +253,8 @@ class _Compiler:
         compared = f"{lhs} {_SQL_OPS[c.op]} {rhs}"
         if c.op == "neq":
             # "Not equal" includes records where the field is empty, as owners expect.
-            return f"({compared}) OR NOT ({present})", [*ep, value, f.id]
-        return f"({present}) AND {compared}", [f.id, *ep, value]
+            return f"({compared}) OR NOT ({present})", [*ep, value, *pp]
+        return f"({present}) AND {compared}", [*pp, *ep, value]
 
     def clean(self, f: FieldDef, raw: Any, where: str) -> Any:
         try:

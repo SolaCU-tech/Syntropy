@@ -47,3 +47,33 @@ export function recordTitle(table: Table, values: Values, id?: string): string {
 export function singularLabel(table: Table): string {
   return table.label.replace(/ies$/, 'y').replace(/s$/, '')
 }
+
+/** A worked-out field such as "In stock" (ADR-29): computed by the server, never typed in. */
+export function isWorkedOut(field: FieldDef): boolean {
+  return field.balance != null
+}
+
+/** The fields a worked-out field starts from (the stock count), keyed to the worked-out field. */
+export function countFields(table: Table): Map<string, FieldDef> {
+  const counts = new Map<string, FieldDef>()
+  for (const f of table.fields) if (f.balance) counts.set(f.balance.start, f)
+  return counts
+}
+
+/**
+ * A record's values for its edit form. The stock count starts at what is in stock now, so
+ * saving without touching it changes nothing, and typing a counted number starts again
+ * from that number. Stock can't be below the count's minimum on a shelf, so it's clamped.
+ */
+export function valuesForEdit(table: Table, values: Values): Values {
+  const out = { ...values }
+  for (const [startId, worked] of countFields(table)) {
+    const current = values[worked.id]
+    if (current === null || current === undefined) continue
+    const start = table.fields.find((f) => f.id === startId)
+    const min = start?.min_value
+    const below = min != null && Number(String(current)) < Number(min)
+    out[startId] = below ? (start?.type === 'integer' ? Number(min) : min) : current
+  }
+  return out
+}

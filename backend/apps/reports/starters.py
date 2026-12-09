@@ -208,7 +208,8 @@ def stock_levels(ssd: SSD) -> dict[str, Any] | None:
     for t in ssd.tables:
         if _date(t) is not None:
             continue  # a table of events, not of things on a shelf
-        stock = next(
+        # A worked-out "In stock" field (ADR-29) is the stock on hand when there is one.
+        stock = next((f for f in t.fields if f.balance is not None), None) or next(
             (
                 f
                 for f in t.fields

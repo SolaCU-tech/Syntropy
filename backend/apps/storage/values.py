@@ -77,6 +77,8 @@ def clean_values(table: Table, incoming: Any, *, creating: bool) -> CleanedValue
             result.add_error(str(key)[:60], "This field doesn't exist in this table.")
 
     for f in table.fields:
+        if f.balance is not None:
+            continue  # worked out, never typed in (ADR-29); a value sent for it is ignored
         present = f.id in incoming
         if not present and not creating:
             continue

@@ -10,7 +10,7 @@ import { useTitles } from '@/features/records/useTitles'
 import { useWorkspace } from '@/features/workspace/context'
 import { formSchema, toFormValues, type FormValues } from '@/lib/form-schema'
 import { todayISO } from '@/lib/format'
-import { relationshipFor, singularLabel, tableById, type FieldDef, type SSD, type Table, type Values } from '@/lib/ssd'
+import { countFields, relationshipFor, singularLabel, tableById, type FieldDef, type SSD, type Table, type Values } from '@/lib/ssd'
 import { cn } from '@/lib/utils'
 
 import { saveRecord, type SaveOutcome } from './save'
@@ -52,6 +52,7 @@ export function RecordForm({
     return values
   }, [table, initial, prefill])
 
+  const counts = useMemo(() => countFields(table), [table])
   const form = useForm<FormValues, unknown, Values>({ resolver: zodResolver(formSchema(table)), defaultValues: defaults })
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -75,9 +76,23 @@ export function RecordForm({
       }}
       noValidate className="flex flex-col gap-5" aria-label={`${singularLabel(table)} form`}>
       <div className={cn('grid gap-5', !compact && 'sm:grid-cols-2')}>
-        {table.fields.map((field) => (
-          <FieldInput key={field.id} ssd={ssd} field={field} control={form.control} errors={form.formState.errors} />
-        ))}
+        {table.fields
+          // Worked-out fields such as In stock are never typed in (ADR-29).
+          .filter((field) => !field.balance)
+          .map((field) => (
+            <FieldInput
+              key={field.id}
+              ssd={ssd}
+              field={field}
+              control={form.control}
+              errors={form.formState.errors}
+              hint={
+                counts.has(field.id)
+                  ? `How many you have now. Change it after counting your stock; ${counts.get(field.id)!.label} then updates by itself as you record sales.`
+                  : undefined
+              }
+            />
+          ))}
       </div>
       {formError && (
         <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
@@ -103,15 +118,18 @@ function FieldInput({
   field,
   control,
   errors,
+  hint,
 }: {
   ssd: SSD
   field: FieldDef
   control: Control<FormValues, unknown, Values>
   errors: FieldErrors<FormValues>
+  hint?: string
 }) {
+  const help = hint ?? field.description
   const id = useId()
   const error = errors[field.id]?.message as string | undefined
-  const describedBy = [field.description ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
+  const describedBy = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
   const wide = field.type === 'text' && (field.max_length ?? 10_000) > 255
 
   return (
@@ -201,9 +219,9 @@ function FieldInput({
           }
         }}
       />
-      {field.description && (
+      {help && (
         <p id={`${id}-help`} className="text-xs text-text-secondary">
-          {field.description}
+          {help}
         </p>
       )}
       {error && (

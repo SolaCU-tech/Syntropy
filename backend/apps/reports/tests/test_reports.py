@@ -116,7 +116,8 @@ def test_top_products_and_stock_levels(store, owner, shop):
         ("Product 1", "2500.00"),
     ]
     stock = run_report(made["stock_levels"], today=TODAY)
-    assert [r["s1"] for r in stock.result.rows] == [10, 30, 50]
+    # In stock is worked out (ADR-29): counts of 10, 30 and 50, less 2 sold of each.
+    assert [r["s1"] for r in stock.result.rows] == [8, 28, 48]
 
 
 def test_periods():

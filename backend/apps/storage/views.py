@@ -141,7 +141,7 @@ class RecordListView(_RecordView):
             store.schema, table, qs, parse_filter_param(request.query_params.get("filter"))
         )
         qs = apply_search(table, qs, request.query_params.get("search"))
-        qs = apply_ordering(table, qs, request.query_params.get("ordering"))
+        qs = apply_ordering(table, qs, request.query_params.get("ordering"), store.schema)
         if request.query_params.get("needs_check") in ("true", "1"):
             qs = flags.only_flagged(store.workspace, qs)
         paginator = RecordPagination()

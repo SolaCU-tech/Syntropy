@@ -6,6 +6,8 @@ import { deleteUserDB, openUserDB } from '@/features/sync/db'
 import { renderInWorkspace } from '@/test/render'
 import { CUSTOMERS, PRODUCTS, retailSSD, SALES, table } from '@/test/retail'
 
+import { valuesForEdit } from '@/lib/ssd'
+
 import { RecordForm } from './RecordForm'
 
 const RICE = '0190f5e2-0000-7000-8000-000000000001'
@@ -59,6 +61,31 @@ describe('RecordForm', () => {
       fld_sale_payment_status: 'unpaid',
       fld_sale_customer: null,
     })
+  })
+
+  it('never asks for In stock and starts the count at what is in stock now', async () => {
+    const products = table(PRODUCTS)
+    const stored = {
+      fld_product_name: 'Rice 50kg',
+      fld_product_category: 'provisions',
+      fld_product_unit_price: '45000.00',
+      fld_product_stock_quantity: 12,
+      fld_product_in_stock: 9,
+      fld_product_reorder_level: 5,
+    }
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    renderInWorkspace(
+      <RecordForm ssd={retailSSD} table={products} initial={valuesForEdit(products, stored)} onSubmit={onSubmit} />,
+    )
+    expect(screen.queryByLabelText(/^In stock/)).not.toBeInTheDocument()
+    const count = screen.getByLabelText(/^Stock count/) as HTMLInputElement
+    expect(count.value).toBe('9')
+    expect(screen.getByText(/Change it after counting your stock/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('fld_product_in_stock')
+    // Oversold stock shows as zero on the shelf, never below the count's minimum.
+    expect(valuesForEdit(products, { ...stored, fld_product_in_stock: -3 }).fld_product_stock_quantity).toBe(0)
   })
 
   it('shows server errors on the right field', async () => {
