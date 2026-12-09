@@ -53,3 +53,22 @@ def test_old_backups_are_pruned_but_the_newest_is_kept(storage, settings):
 def test_no_backups_yet(storage):
     with pytest.raises(backups.BackupError, match="no backups"):
         backups.restore_check()
+
+
+def test_pg_tool_prefers_pg_bin_dir(settings):
+    from apps.ops.backups import pg_tool
+
+    settings.PG_BIN_DIR = "/opt/pg16/bin"
+    assert pg_tool("pg_dump") == "/opt/pg16/bin/pg_dump"
+
+
+@pytest.mark.django_db
+def test_pg_tool_matches_server_version(settings, monkeypatch):
+    from apps.ops import backups
+
+    settings.PG_BIN_DIR = ""
+    monkeypatch.setattr(backups.Path, "exists", lambda self: True)
+    from django.db import connection
+
+    major = connection.cursor().connection.info.server_version // 10000
+    assert backups.pg_tool("pg_restore") == f"/usr/lib/postgresql/{major}/bin/pg_restore"

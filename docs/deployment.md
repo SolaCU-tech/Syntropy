@@ -56,6 +56,7 @@ default.
 | `UPLOAD_STORAGE` | `s3` |
 | `S3_ENDPOINT_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | the storage service's values |
 | `BACKUP_BUCKET`, `BACKUP_KEEP_DAYS` | optional: a separate bucket; days to keep (default 14) |
+| `PG_BIN_DIR` | optional: folder with pg_dump/pg_restore of the server's major version, if the ones on PATH differ (the production image already has the right ones) |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `DEFAULT_FROM_EMAIL` | `resend`, the key, `Syntropy <hello@your-domain>` |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | from Sentry; `production` |
 | `AI_PROVIDER`, `GEMINI_API_KEY` | `gemini` and a **paid** key (free-tier prompts are used by Google) |

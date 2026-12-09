@@ -45,6 +45,10 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
+      # The backup tests need a pg_dump/pg_restore of the server's version (16); the runner's
+      # default client is newer and its dumps don't restore into 16.
+      - name: PostgreSQL 16 client
+        run: sudo apt-get install -y --no-install-recommends postgresql-client-16
       - name: Lint
         run: ruff check .
       - name: Format

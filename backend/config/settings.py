@@ -260,6 +260,9 @@ STORAGES = {
 # bucket when BACKUP_BUCKET is set, kept for BACKUP_KEEP_DAYS days.
 BACKUP_BUCKET = env("BACKUP_BUCKET", default="")
 BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=14)
+# Folder holding pg_dump/pg_restore when the ones on PATH are a different major version from
+# the server (optional; see apps/ops/backups.py).
+PG_BIN_DIR = env.str("PG_BIN_DIR", default="")
 UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)  # 10 MB per file
 UPLOAD_MAX_FILES = env.int("UPLOAD_MAX_FILES", default=10)  # per workspace
 

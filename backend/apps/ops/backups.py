@@ -74,6 +74,18 @@ def _pg_env(database: str | None = None) -> tuple[dict[str, str], str]:
     return env, database or db["NAME"]
 
 
+def pg_tool(name: str) -> str:
+    """The pg_dump/pg_restore to run: ``PG_BIN_DIR`` if set, else the client matching the
+    server's major version when one is installed (Debian/Ubuntu keep each version in
+    /usr/lib/postgresql/<major>/bin), else whatever is on PATH. A newer client writes dumps
+    with settings an older server rejects on restore (e.g. transaction_timeout from 17)."""
+    if settings.PG_BIN_DIR:
+        return str(Path(settings.PG_BIN_DIR) / name)
+    major = connection.cursor().connection.info.server_version // 10000
+    candidate = Path(f"/usr/lib/postgresql/{major}/bin/{name}")
+    return str(candidate) if candidate.exists() else name
+
+
 def _run(args: list[str], env: dict[str, str]) -> None:
     result = subprocess.run(args, env=env, capture_output=True, text=True, check=False)  # noqa: S603
     if result.returncode != 0:
@@ -108,7 +120,14 @@ def make_backup() -> Backup:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "db.dump"
         _run(
-            ["pg_dump", "--format=custom", "--no-owner", "--no-acl", f"--file={path}", database],
+            [
+                pg_tool("pg_dump"),
+                "--format=custom",
+                "--no-owner",
+                "--no-acl",
+                f"--file={path}",
+                database,
+            ],
             env,
         )
         storage = backup_storage()
@@ -188,7 +207,16 @@ def restore_check(name: str | None = None) -> RestoreCheck:
             with storage.open(name) as source, path.open("wb") as target:
                 for chunk in iter(lambda: source.read(1024 * 1024), b""):
                     target.write(chunk)
-            _run(["pg_restore", "--no-owner", "--no-acl", f"--dbname={SCRATCH_DB}", str(path)], env)
+            _run(
+                [
+                    pg_tool("pg_restore"),
+                    "--no-owner",
+                    "--no-acl",
+                    f"--dbname={SCRATCH_DB}",
+                    str(path),
+                ],
+                env,
+            )
         with (
             psycopg.connect(
                 host=env["PGHOST"],
