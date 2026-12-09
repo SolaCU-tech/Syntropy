@@ -108,6 +108,20 @@ def run_activation(job: GenerationJob) -> GenerationJob:
         job.save(update_fields=["activation_status"])
 
     try:
+        sources = load_sources(job)
+        # Bring the review up to date in its own transaction first, so a new question (a
+        # newer check, or a changed file) is saved and shown in the review, not rolled
+        # back with a failed activation (which would fail the same way every time).
+        with transaction.atomic():
+            locked = GenerationJob.objects.select_for_update().get(pk=job.pk)
+            refresh_mapping(locked, sources=sources)
+        must = open_decisions(locked)
+        if must:
+            raise ActivationFailed(
+                f"{must} new question{'s' if must != 1 else ''} came up in your review. "
+                "Reload the review, answer "
+                f"{'them' if must != 1 else 'it'}, then activate."
+            )
         with transaction.atomic():
             workspace = Workspace.objects.select_for_update().get(pk=job.workspace_id)
             job = GenerationJob.objects.select_for_update().get(pk=job.pk)
@@ -116,7 +130,7 @@ def run_activation(job: GenerationJob) -> GenerationJob:
                 job.activation_status = ActivationStatus.DONE
                 job.save(update_fields=["activation_status"])
                 return job
-            result = refresh_mapping(job, sources=load_sources(job))
+            result = refresh_mapping(job, sources=sources)
             if result is None:
                 raise ActivationFailed("This build has no design to activate.")
             if open_decisions(job):

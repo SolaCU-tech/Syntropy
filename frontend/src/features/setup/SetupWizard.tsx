@@ -1,6 +1,6 @@
 import { Camera, Loader2, Upload } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import {
   errorMessage,
@@ -32,6 +32,8 @@ export function SetupWizard() {
   const profile = useOnboarding(workspace.id)
   const job = useLatestJob(workspace.id, { poll: false })
   const base = `/w/${workspace.slug}`
+  const [params] = useSearchParams()
+  const again = params.get('again') === '1'
 
   if (!canSetUp(workspace.role)) {
     return <EmptyState title="Only the owner can set this up">Ask the owner of {workspace.name} to finish setting up the workspace.</EmptyState>
@@ -39,8 +41,9 @@ export function SetupWizard() {
   if (profile.isPending || job.isPending) return <Spinner />
   if (profile.error) return <EmptyState title="We couldn't load your setup">{errorMessage(profile.error)}</EmptyState>
   if (isActive(job.data)) return <Navigate to={`${base}/building`} replace />
-  if (job.data?.status === 'ready') return <Navigate to={`${base}/review`} replace />
-  return <Wizard ws={workspace.id} profile={profile.data} />
+  // "Start again" from the review: back to the first step, to build a fresh design.
+  if (job.data?.status === 'ready' && !again) return <Navigate to={`${base}/review`} replace />
+  return <Wizard ws={workspace.id} profile={profile.data} again={again} />
 }
 
 function Spinner() {
@@ -55,8 +58,8 @@ function initialStep(step: BusinessProfile['step']): WizardStep {
   return step === 'records' || step === 'review' ? step : step === 'generating' || step === 'done' ? 'review' : 'describe'
 }
 
-function Wizard({ ws, profile }: { ws: string; profile: BusinessProfile }) {
-  const [step, setStep] = useState<WizardStep>(() => initialStep(profile.step))
+function Wizard({ ws, profile, again = false }: { ws: string; profile: BusinessProfile; again?: boolean }) {
+  const [step, setStep] = useState<WizardStep>(() => (again ? 'describe' : initialStep(profile.step)))
   const save = useUpdateOnboarding(ws)
   const toast = useToast()
 

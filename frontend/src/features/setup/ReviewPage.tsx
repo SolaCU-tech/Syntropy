@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 
 import { keys } from '@/api/hooks'
-import { errorMessage, isActivating, isActive, useActivate, useLatestJob, useReview, type GenerationJob, type Review, type Reconciliation } from '@/api/setup'
+import { errorMessage, isActivating, isActive, setupKeys, useActivate, useLatestJob, useReview, type GenerationJob, type Review, type Reconciliation } from '@/api/setup'
 import { Button } from '@/components/ui/button'
 import { Card, EmptyState, PageHeader } from '@/components/ui/field'
 import { useWorkspace } from '@/features/workspace/context'
@@ -142,6 +142,12 @@ function ActivateCard({ job, review, technical }: { job: GenerationJob; review: 
     })()
   }, [done, queryClient, navigate, workspace.id, workspace.slug])
 
+  // A failed activation may have found new questions (it re-checks everything): show them.
+  const failed = job.activation_status === 'failed'
+  useEffect(() => {
+    if (failed) void queryClient.invalidateQueries({ queryKey: setupKeys.review(workspace.id) })
+  }, [failed, queryClient, workspace.id])
+
   let message: string
   if (busy || done) message = 'Bringing in your records… This usually takes a few seconds.'
   else if (review.must_decide > 0)
@@ -161,6 +167,15 @@ function ActivateCard({ job, review, technical }: { job: GenerationJob; review: 
         <p role="alert" className="flex w-full items-start gap-2 text-warning-text">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {activate.error ? errorMessage(activate.error) : job.activation_error}
+        </p>
+      )}
+      {!busy && !done && (
+        <p className="w-full text-sm text-text-secondary">
+          Want a fresh design?{' '}
+          <Link className="text-primary underline" to={`/w/${workspace.slug}/setup?again=1`}>
+            Start again
+          </Link>{' '}
+          from your description and files. Your answers here are not kept.
         </p>
       )}
       {technical && <p className="w-full text-xs text-text-muted">AI cost for this build: ${Number(review.cost_usd).toFixed(4)}</p>}

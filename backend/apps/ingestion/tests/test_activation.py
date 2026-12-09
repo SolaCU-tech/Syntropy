@@ -382,3 +382,23 @@ def test_a_record_number_keeps_every_row_and_numbers_them(owner_client):
     assert records.count() == sales["records"]
     numbers = sorted(v for r in records for v in r.data.values() if str(v).startswith("SAL-"))
     assert numbers == [f"SAL-{i:03d}" for i in range(1, sales["records"] + 1)]
+
+
+def test_a_question_found_at_activation_is_kept_for_the_review(owner_client):
+    """A build made before a newer check: activation finds a new must-decide question. It is
+    saved (not rolled back with the failed activation), so the review shows it and the next
+    activation, once it is answered, goes through."""
+    client, _user = owner_client
+    ws, _review, item = _unique_date_build(client)
+    ReviewItem.objects.filter(workspace_id=ws, kind="unique_repeats").delete()  # an older build
+    assert client.get(f"/api/workspaces/{ws}/review/").data["can_activate"]
+    activate(client, ws)
+    job = latest_job(client, ws)
+    assert job["activation_status"] == "failed"
+    assert "1 new question came up in your review" in job["activation_error"]
+    review = client.get(f"/api/workspaces/{ws}/review/").data
+    assert not review["can_activate"]
+    item = next(i for g in review["groups"] for i in g["items"] if i["kind"] == "unique_repeats")
+    decide(client, ws, item, "allow_repeats")
+    assert activate(client, ws).status_code == 202
+    assert latest_job(client, ws)["activation_status"] == "done"

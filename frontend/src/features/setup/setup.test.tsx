@@ -480,6 +480,38 @@ describe('activation', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("couldn't be saved, so nothing was imported")
     expect(screen.getByRole('button', { name: 'Activate workspace' })).toBeEnabled()
   })
+
+  it('reloads the review after a failed activation, which may have found new questions', async () => {
+    const fetch = mockApi({
+      [`GET ${base}/generation-jobs/`]: { ...readyJob, activation_status: 'failed', activation_error: '1 new question came up in your review.' },
+      [`GET ${base}/review/`]: review({ must_decide: 0, can_activate: true }),
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    await screen.findByRole('alert')
+    await waitFor(() => expect(calls(fetch, `GET ${base}/review/`).length).toBeGreaterThanOrEqual(2))
+  })
+
+  it('offers to start again with a fresh design', async () => {
+    mockApi({
+      [`GET ${base}/generation-jobs/`]: readyJob,
+      [`GET ${base}/review/`]: review({ must_decide: 0, can_activate: true }),
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    expect(await screen.findByRole('link', { name: 'Start again' })).toHaveAttribute('href', '/w/ades-provisions/setup?again=1')
+  })
+})
+
+describe('starting again', () => {
+  it('opens the first step even though a build is ready', async () => {
+    mockApi({
+      [`GET ${base}/onboarding/`]: profile,
+      [`GET ${base}/generation-jobs/`]: job({ status: 'ready', stages: stages(['done', 'done', 'done', 'done', 'done']) }),
+      [`GET ${base}/source-files/`]: [],
+    })
+    renderAt('/w/ades/setup?again=1', <SetupWizard />, { ws: setupWs })
+    expect(await screen.findByText(/Step 2 of 4|Step 1 of 4|Tell us about/)).toBeInTheDocument()
+    expect(screen.queryByText(/landed/)).not.toBeInTheDocument()
+  })
 })
 
 describe('structure edits', () => {
