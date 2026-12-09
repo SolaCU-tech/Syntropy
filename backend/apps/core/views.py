@@ -1,5 +1,5 @@
 from django.db import connection
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers
 from rest_framework.permissions import AllowAny
@@ -77,3 +77,18 @@ def csrf_failure(request, reason: str = "") -> JsonResponse:
         },
         status=403,
     )
+
+
+def spa_index(request) -> HttpResponse:
+    """The React app's index.html for its own routes (production; FRONTEND_DIST is set).
+    Never cached, so a new release is picked up on the next visit."""
+    from pathlib import Path
+
+    from django.conf import settings
+    from django.views.decorators.cache import never_cache
+
+    index = Path(settings.FRONTEND_DIST or "/nonexistent") / "index.html"
+    if not settings.FRONTEND_DIST or not index.is_file():
+        return HttpResponse("The app hasn't been built.", status=404, content_type="text/plain")
+    response = HttpResponse(index.read_bytes(), content_type="text/html; charset=utf-8")
+    return never_cache(lambda _request: response)(request)

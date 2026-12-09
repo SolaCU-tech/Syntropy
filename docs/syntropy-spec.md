@@ -804,10 +804,10 @@ The storage benchmark and the AI provider check are the two open items that bloc
 | Logo and final brand | Teal is agreed "for now"; design the logo mark | Before public launch |
 | Pricing | Free trial, workspace quotas, per-import AI budget, paid tiers in naira | Before public launch |
 | Handwriting | Acceptable extraction accuracy and human verification process | Phase 7 |
-| Data governance | Retention, deletion, export, backup and incident procedures | Phase 5 |
-| Metrics | Measured p95 latency, import throughput, reliability and AI spend targets | Phase 5 |
+| Data governance | Agreed 9 Dec 2026: retention, deletion, export, backup and incident procedures in `docs/data-governance.md`. Still open: a Nigerian data-protection lawyer's check | Phase 5 (done); lawyer before public launch |
+| Metrics | Agreed 9 Dec 2026: p95 latency, import throughput, reliability and AI spend targets in `docs/metrics.md`; measure them against real use | Phase 5 (done) |
 | Operations providers | Email: Resend, chosen by Sola 29 Nov 2026 (Agreed), sent through django-anymail so it can be swapped. Error tracking: Sentry (Recommended), built in and confirmed at the Phase 3.5 exit gate | Phase 3.5 |
-| Hosting | Production host for web, workers, PostgreSQL and Redis; S3 or a compatible service replacing MinIO | Phase 5 |
+| Hosting | Sola chose 9 Dec 2026 to decide later: the app is ready for any host (one production image, `docs/deployment.md`). Still open: the production host for web, workers, PostgreSQL and Redis, and S3 or a compatible service replacing MinIO | Before going live |
 
 **Risks** (from the SRS review on 23 October 2026; still relevant)
 

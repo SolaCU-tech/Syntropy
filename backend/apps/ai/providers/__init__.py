@@ -59,6 +59,14 @@ def get_provider(purpose: str) -> LLMProvider:
         )
     if name == "fake":
         return FakeProvider()
+    if name == "demo":
+        # The end-to-end demo journey: Ask answers come from the Ask evaluation set's gold
+        # queries (they fit the example retail workspace). Never in production.
+        if not settings.DEBUG:
+            raise ProviderError("AI_PROVIDER=demo only works with DJANGO_DEBUG=true.")
+        from apps.ai.evaluation.ask_eval import _gold_responder
+
+        return FakeProvider(_gold_responder, model="demo")
     raise ProviderError(f"Unknown AI_PROVIDER '{name}'")
 
 

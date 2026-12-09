@@ -67,3 +67,13 @@ def refresh_workspace_insights(workspace: Workspace) -> dict[str, object]:
 
     cards = refresh(workspace)
     return {"workspace_id": str(workspace.id), "insights": len(cards)}
+
+
+@shared_task(
+    name="syntropy.ops.backup", autoretry_for=(Exception,), retry_backoff=300, max_retries=3
+)
+def backup() -> str:
+    """Nightly database backup (apps.ops.backups)."""
+    from .backups import make_backup
+
+    return make_backup().name

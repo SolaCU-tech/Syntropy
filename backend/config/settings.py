@@ -58,6 +58,8 @@ MIDDLEWARE = [
     # First, so every log line and error report for a request carries its request ID.
     "apps.ops.middleware.RequestContextMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Serves Django's static files and the built React app (FRONTEND_DIST) in production.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -112,6 +114,46 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Production serves the React app from the same origin as the API (ADR-24), so the session
+# cookie and CSRF token work without CORS. FRONTEND_DIST is the folder `npm run build` makes;
+# its files (index.html, sw.js, assets/) are served at the site root, and any other path that
+# isn't the API gets index.html so the app's own routes work.
+FRONTEND_DIST = env("FRONTEND_DIST", default="")
+WHITENOISE_ROOT = FRONTEND_DIST or None
+WHITENOISE_INDEX_FILE = True
+WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
+
+
+def _frontend_headers(headers, path, url):
+    # The page and the service worker must never be cached, or a release is missed.
+    if url in ("/", "/index.html", "/sw.js") or url.endswith(".webmanifest"):
+        headers["Cache-Control"] = "no-cache"
+
+
+WHITENOISE_ADD_HEADERS_FUNCTION = _frontend_headers
+
+
+def _immutable(path, url):
+    # Vite names files in assets/ by their content hash, so they can be cached for a year.
+    # Django's own static files keep whitenoise's default (hashed names only).
+    import re
+
+    return url.startswith("/assets/") or bool(re.search(r"\.[0-9a-f]{12}\.\w+$", url))
+
+
+WHITENOISE_IMMUTABLE_FILE_TEST = _immutable
+
+# Behind the host's HTTPS proxy (production only).
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/"]
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=60 * 60 * 24 * 30)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+    X_FRAME_OPTIONS = "DENY"
 
 # Session-cookie auth with CSRF on a shared domain (ADR-24), not browser-stored JWTs.
 SESSION_COOKIE_HTTPONLY = True
@@ -187,7 +229,13 @@ S3_BUCKET = env("S3_BUCKET", default="syntropy-uploads")
 UPLOAD_STORAGE = env("UPLOAD_STORAGE", default="s3")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        )
+    },
     "uploads": {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
@@ -208,6 +256,13 @@ STORAGES = {
         "OPTIONS": {"location": BASE_DIR / "uploads"},
     },
 }
+# Database backups (apps.ops.backups): nightly pg_dump to the uploads bucket, or to its own
+# bucket when BACKUP_BUCKET is set, kept for BACKUP_KEEP_DAYS days.
+BACKUP_BUCKET = env("BACKUP_BUCKET", default="")
+BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=14)
+# Folder holding pg_dump/pg_restore when the ones on PATH are a different major version from
+# the server (optional; see apps/ops/backups.py).
+PG_BIN_DIR = env.str("PG_BIN_DIR", default="")
 UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)  # 10 MB per file
 UPLOAD_MAX_FILES = env.int("UPLOAD_MAX_FILES", default=10)  # per workspace
 
