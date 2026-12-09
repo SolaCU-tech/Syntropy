@@ -293,3 +293,34 @@ def test_a_required_value_that_cant_be_read_stops_activation(owner_client):
     assert "couldn't be saved, so nothing was imported" in job["activation_error"]
     assert "This field is required." in job["activation_error"]
     assert not BusinessRecord.objects.filter(workspace_id=ws).exists()
+
+
+def test_a_unique_field_that_repeats_in_the_files_is_relaxed_not_fatal(owner_client):
+    """The design said every sale has its own date; the file repeats dates. The review says
+    so as an assumption and activation goes through instead of refusing 2 records."""
+    import copy
+
+    client, _user = owner_client
+    ws = onboard(client)
+    proposal = copy.deepcopy(case("01")["gold_proposal"])
+    sales = next(t for t in proposal["tables"] if t["label"] == "Sales")
+    next(f for f in sales["fields"] if f["label"] == "Date")["unique"] = True
+    generate(client, ws, proposal)
+
+    review = client.get(f"/api/workspaces/{ws}/review/").data
+    notes = [a["message"] for a in review["assumptions"] if a["kind"] == "unique_relaxed"]
+    assert notes and "appears more than once in your file (rows" in notes[0]
+    assert review["can_activate"]
+    assert activate(client, ws).status_code == 202
+    job = latest_job(client, ws)
+    assert job["activation_status"] == "done", job["activation_error"]
+
+
+def test_a_refused_import_names_fields_not_ids():
+    job = GenerationJob()
+    exc = ImportValidationError(
+        {3: {"fld_399ded307943": ["Same value as row 0."]}}, table_id="tbl_unknown"
+    )
+    message = activation._explain(exc, job)
+    assert "fld_" not in message and "row 0" not in message
+    assert message.startswith("1 record in a table couldn't be saved")

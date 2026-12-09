@@ -284,14 +284,29 @@ def _check_import(workspace: Workspace, result: MappingResult) -> dict[str, int]
 
 def _explain(exc: Exception, job: GenerationJob) -> str:
     if isinstance(exc, ImportValidationError):
-        label = exc.table_id or "a table"
+        table = None
         if job.draft_id and exc.table_id:
             table = registry.to_ssd(job.draft).table_by_id(exc.table_id)
-            label = table.label if table else label
-        problems = [p for msgs in exc.details.values() for p in msgs][:3]
+        label = table.label if table else "a table"
+        # Name fields by their labels, never their IDs, and leave out the batch's row
+        # numbers ("Same value as row 0"), which don't match the owner's file.
+        problems: dict[str, str] = {}
+        for fields in exc.row_errors.values():
+            for field_id, messages in fields.items():
+                f = table.field_by_id(field_id) if table else None
+                name = f.label if f else "A value"
+                text = " ".join(messages)
+                if "Same value as row" in text or "already has this value" in text:
+                    text = (
+                        "the same value appears more than once, but it must be different "
+                        "for each record."
+                    )
+                problems.setdefault(name, text)
+        detail = " ".join(f"{name}: {text}" for name, text in list(problems.items())[:3])
+        count = len(exc.row_errors)
         return (
-            f"{len(exc.row_errors)} record(s) in {label} couldn't be saved, so nothing was "
-            f"imported. {' '.join(problems)}"
+            f"{count} record{'s' if count != 1 else ''} in {label} couldn't be saved, so "
+            f"nothing was imported. {detail}"
         ).strip()
     if isinstance(exc, StorageError):
         return f"{exc.message} Nothing was imported."

@@ -22,7 +22,7 @@ from apps.schema_registry.ssd import SSDValidationError, make_machine_key
 from apps.schema_registry.ssd.models import LogicalType
 from apps.tenancy.models import Workspace
 
-from .mapping import MUST, Item, MappingResult
+from .mapping import ASSUMED, MUST, Item, MappingResult
 from .models import BusinessProfile, GenerationJob, ReviewItem, SourceFile
 from .parsing import UnreadableFile
 from .pipeline import BusinessInput, SourceInput, map_and_collect, propose_and_check
@@ -366,7 +366,14 @@ def refresh_mapping(
         sources = load_sources(job)
     decisions = decisions_for(job)
     document = registry.to_document(job.draft)
-    _ssd, result = map_and_collect(document, job.plan, sources, decisions)
+    ssd, result = map_and_collect(document, job.plan, sources, decisions)
+    relaxed = relax_repeated_unique(document, ssd, result)
+    if relaxed:
+        # The design said "no two the same", but the owner's own records repeat: their
+        # records win (a unique field would refuse them at activation).
+        job.draft = registry.update_draft(job.draft, document)
+        job.base_items = [*job.base_items, *(asdict(i) for i in relaxed)]
+        job.save(update_fields=["base_items"])
     items = [Item(**i) for i in job.base_items] + result.items
     _sync_items(job, items)
     job.reconciliation = result.reconciliation
@@ -375,6 +382,55 @@ def refresh_mapping(
     job.rows_matched = result.rows_matched
     job.save(update_fields=["reconciliation", "table_counts", "rows_read", "rows_matched"])
     return result
+
+
+def relax_repeated_unique(document: dict[str, Any], ssd, result: MappingResult) -> list[Item]:
+    """Unmark unique fields whose values repeat in the owner's files. Changes ``document``.
+
+    Returns one assumption per field, saying which value repeated and where."""
+    from apps.storage.values import unique_key
+
+    items: list[Item] = []
+    for table in ssd.tables:
+        staged = result.tables.get(table.id)
+        if staged is None:
+            continue
+        for f in table.fields:
+            if not f.unique or f.type == "reference":
+                continue
+            seen: dict[str, Any] = {}
+            repeated = None
+            for record in staged.records.values():
+                value = record.values.get(f.id)
+                if value is None:
+                    continue
+                key = unique_key(f, value)
+                if key in seen:
+                    repeated = (value, seen[key], record)
+                    break
+                seen[key] = record
+            if repeated is None:
+                continue
+            for tdoc in document["tables"]:
+                for fdoc in tdoc["fields"]:
+                    if fdoc["id"] == f.id:
+                        fdoc["unique"] = False
+            value, first, second = repeated
+            rows = sorted({*first.source_rows[:1], *second.source_rows[:1]})
+            where = f" (rows {rows[0]} and {rows[1]})" if len(rows) == 2 else ""
+            items.append(
+                Item(
+                    fingerprint=f"unique_relaxed|{f.id}",
+                    kind="unique_relaxed",
+                    severity=ASSUMED,
+                    message=f"Let {table.label} share the same {f.label.lower()}, because "
+                    f"'{value}' appears more than once in your file{where}.",
+                    table_id=table.id,
+                    field_id=f.id,
+                    payload={"table": table.label, "field": f.label},
+                )
+            )
+    return items
 
 
 def _sync_items(job: GenerationJob, items: list[Item]) -> None:
@@ -545,7 +601,7 @@ def _apply_structure(job: GenerationJob, operations: list[dict[str, Any]]) -> No
         else:
             raise ValidationError({"operations": [f"Unknown change '{kind}'."]})
     try:
-        registry.update_draft(job.draft, document)
+        job.draft = registry.update_draft(job.draft, document)
     except SSDValidationError as exc:
         raise ValidationError({"operations": [e["message"] for e in exc.errors[:5]]}) from exc
     except registry.RegistryError as exc:
