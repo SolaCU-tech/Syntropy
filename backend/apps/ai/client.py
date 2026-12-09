@@ -126,7 +126,14 @@ def ask_json[T: BaseModel](request: JsonRequest, contract: type[T], sink: UsageS
             last_error = exc
             logger.warning(
                 "AI call failed",
-                extra={"purpose": request.purpose, "attempt": attempt, "error_code": exc.code},
+                extra={
+                    "purpose": request.purpose,
+                    "attempt": attempt,
+                    "error_code": exc.code,
+                    # The provider's own words ("HTTP 503: The model is overloaded"); they
+                    # never include the API key.
+                    "error": str(exc)[:300],
+                },
             )
             if isinstance(exc, RateLimited) and rate_limited < RATE_LIMIT_RETRIES:
                 # A rate limit isn't a failed answer: wait as asked and don't use up an attempt.

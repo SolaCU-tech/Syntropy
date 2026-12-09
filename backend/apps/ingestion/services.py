@@ -16,7 +16,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.ai.client import BudgetExceeded, UsageSink
-from apps.ai.providers import ProviderError
+from apps.ai.providers import ProviderError, RateLimited
 from apps.schema_registry import registry
 from apps.schema_registry.ssd import SSDValidationError, make_machine_key
 from apps.schema_registry.ssd.models import LogicalType
@@ -250,13 +250,11 @@ def run_job(job: GenerationJob) -> GenerationJob:
         _fail(job, status=GenerationJob.Status.FAILED, code=exc.code, message=str(exc))
     except ProviderError as exc:
         _record_usage(job, sink)
-        logger.warning("Generation failed at the AI provider", extra={"error_code": exc.code})
-        _fail(
-            job,
-            status=GenerationJob.Status.FAILED,
-            code=exc.code,
-            message="We couldn't reach our AI service just now. Please try again.",
+        logger.warning(
+            "Generation failed at the AI provider",
+            extra={"error_code": exc.code, "error": str(exc)[:300]},
         )
+        _fail(job, status=GenerationJob.Status.FAILED, code=exc.code, message=provider_message(exc))
     except UnreadableFile as exc:
         _fail(job, status=GenerationJob.Status.FAILED, code="unreadable_file", message=str(exc))
     except SSDValidationError as exc:
@@ -267,6 +265,24 @@ def run_job(job: GenerationJob) -> GenerationJob:
             message=f"The design didn't pass our checks: {exc.errors[0]['message']}",
         )
     return job
+
+
+def provider_message(exc: ProviderError) -> str:
+    """What the owner sees when the AI provider fails: busy, out of quota, or misconfigured."""
+    if isinstance(exc, RateLimited):
+        return (
+            "Our AI service has reached its usage limit for now. Please try again later; "
+            "nothing you entered is lost."
+        )
+    if exc.retryable:
+        return (
+            "Our AI service is busy right now (this happens at peak times). Please try again "
+            "in a few minutes; nothing you entered is lost."
+        )
+    return (
+        "Our AI service turned the request down, which usually means its settings need a "
+        "look (the model name or API key). Nothing you entered is lost."
+    )
 
 
 def _record_usage(job: GenerationJob, sink: UsageSink) -> None:
