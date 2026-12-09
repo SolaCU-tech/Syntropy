@@ -39,14 +39,23 @@ class Command(BaseCommand):
         )
 
         if registry.get_active_version(workspace) is not None:
+            _mark_active(workspace)
             self.stdout.write(f"'{workspace.name}' already has a published schema; nothing to do.")
             return
 
         draft = registry.create_draft(workspace, load_retail_ssd(), created_by=user)
         version = registry.publish(draft, published_by=user)
+        _mark_active(workspace)
         self.stdout.write(
             self.style.SUCCESS(
                 f"Published retail schema v{version.number} for '{workspace.name}' "
                 f"(workspace id {workspace.id})."
             )
         )
+
+
+def _mark_active(workspace: Workspace) -> None:
+    """The example is ready to use, like a workspace after activation (imports need it)."""
+    if workspace.status == Workspace.Status.SETUP:
+        workspace.status = Workspace.Status.ACTIVE
+        workspace.save(update_fields=["status"])

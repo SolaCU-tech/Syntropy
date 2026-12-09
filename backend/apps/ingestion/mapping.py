@@ -112,6 +112,7 @@ class _Mapper:
         plan: dict[str, dict[str, Any]],
         sheets: dict[SheetKey, SheetData],
         decisions: dict[str, dict[str, Any]],
+        known: dict[str, dict[str, str]] | None = None,
     ):
         self.ssd = ssd
         self.plan = plan
@@ -128,6 +129,10 @@ class _Mapper:
         self.date_orders: dict[str, DateOrder] = {}
         # Per distinct table: normalized title -> canonical record key after merges.
         self.aliases: dict[str, dict[str, str]] = defaultdict(dict)
+        # Records already in the workspace that links can match, as "existing:<id>" keys
+        # (imports after activation).
+        for table_id, names in (known or {}).items():
+            self.aliases[table_id].update(names)
 
     # --- helpers --------------------------------------------------------------------------
 
@@ -834,5 +839,6 @@ def run_mapping(
     plan: dict[str, dict[str, Any]],
     sheets: dict[SheetKey, SheetData],
     decisions: dict[str, dict[str, Any]] | None = None,
+    known: dict[str, dict[str, str]] | None = None,
 ) -> MappingResult:
-    return _Mapper(ssd, plan, sheets, decisions or {}).run()
+    return _Mapper(ssd, plan, sheets, decisions or {}, known).run()

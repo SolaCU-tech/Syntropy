@@ -95,7 +95,9 @@ class SourceFileListView(WorkspaceScopedAPIView):
 
     @extend_schema(operation_id="source_files_list", responses=SourceFileSerializer(many=True))
     def get(self, request: Request, workspace_id: str) -> Response:
-        files = SourceFile.objects.filter(workspace=self.workspace_context.workspace)
+        files = SourceFile.objects.filter(
+            workspace=self.workspace_context.workspace, purpose=SourceFile.Purpose.ONBOARDING
+        )
         return Response(SourceFileSerializer(files, many=True).data)
 
     @extend_schema(
@@ -118,7 +120,12 @@ class SourceFileDetailView(WorkspaceScopedAPIView):
     required_action = Action.IMPORT_DATA
 
     def _file(self, file_id) -> SourceFile:
-        return get_object_or_404(SourceFile, pk=file_id, workspace=self.workspace_context.workspace)
+        return get_object_or_404(
+            SourceFile,
+            pk=file_id,
+            workspace=self.workspace_context.workspace,
+            purpose=SourceFile.Purpose.ONBOARDING,
+        )
 
     @extend_schema(
         operation_id="source_files_update",

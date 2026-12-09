@@ -46,8 +46,13 @@ class SourceFile(models.Model):
         READY = "ready", "Ready"
         UNREADABLE = "unreadable", "Unreadable"
 
+    class Purpose(models.TextChoices):
+        ONBOARDING = "onboarding", "Onboarding"  # read by generation, imported at activation
+        IMPORT = "import", "Import"  # added later from the Imports screen
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="source_files")
+    purpose = models.CharField(max_length=12, choices=Purpose.choices, default=Purpose.ONBOARDING)
     uploaded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
@@ -223,3 +228,56 @@ class ReviewItem(models.Model):
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.message[:60]}"
+
+
+class DataImport(models.Model):
+    """Rows from a file added after activation, brought into one existing table (spec s.15
+    "Imports": upload history, add more files, job status). The same mapping code as
+    activation reads the rows; the owner's decisions are kept by fingerprint."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Importing"
+        DONE = "done", "Done"
+        FAILED = "failed", "Failed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="imports")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    source_file = models.ForeignKey(
+        SourceFile, on_delete=models.SET_NULL, null=True, blank=True, related_name="imports"
+    )
+    file_name = models.CharField(max_length=255)
+    sheet = models.CharField(max_length=255, blank=True)
+    table_id = models.CharField(max_length=60, blank=True)
+    # {source column header: field ID}; a column left out isn't imported.
+    columns = models.JSONField(default=dict, blank=True)
+    # {fingerprint: {"choice": ..., "value"?: ..., "option"?: ...}}
+    decisions = models.JSONField(default=dict, blank=True)
+    # The latest mapping run: items to check, counts and a preview of the first rows.
+    items = models.JSONField(default=list, blank=True)
+    counts = models.JSONField(default=dict, blank=True)
+    preview = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    error = models.CharField(max_length=500, blank=True)
+    # After the import: {"tables": {table_id: n}, "flagged": n, "skipped": n, "problems": [...]}
+    report = models.JSONField(default=dict, blank=True)
+    imported_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"Import of {self.file_name} ({self.status})"
+
+
+# For the OpenAPI enum name (config/settings.py ENUM_NAME_OVERRIDES).
+IMPORT_STATUSES = DataImport.Status
+REVIEW_ITEM_STATUSES = ReviewItem.Status

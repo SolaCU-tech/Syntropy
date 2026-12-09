@@ -401,6 +401,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/imports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["imports_list"];
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["imports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/imports/{import_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["imports_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["imports_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        patch: operations["imports_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/imports/{import_id}/decisions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["imports_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/imports/{import_id}/run/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Queue the import. Returns at once; poll the import until ``done`` or ``failed``. */
+        post: operations["imports_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/insights/": {
         parameters: {
             query?: never;
@@ -1123,6 +1230,18 @@ export interface components {
             samples: string[];
         };
         /**
+         * @description * `NGN` - NGN
+         *     * `GHS` - GHS
+         *     * `KES` - KES
+         *     * `ZAR` - ZAR
+         *     * `XOF` - XOF
+         *     * `USD` - USD
+         *     * `GBP` - GBP
+         *     * `EUR` - EUR
+         * @enum {string}
+         */
+        CurrencyEnum: "NGN" | "GHS" | "KES" | "ZAR" | "XOF" | "USD" | "GBP" | "EUR";
+        /**
          * @description * `1` - 1
          *     * `7` - 7
          *     * `30` - 30
@@ -1275,6 +1394,174 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok" | "degraded";
+        ImportColumn: {
+            header: string;
+            field_id: string;
+            samples: string[];
+        };
+        ImportCounts: {
+            /** @default 0 */
+            rows: number;
+            /** @default 0 */
+            ready: number;
+            /** @default 0 */
+            skipped: number;
+            /** @default 0 */
+            duplicates: number;
+            /** @default 0 */
+            new_linked: number;
+            /** @default 0 */
+            open: number;
+            /** @default 0 */
+            missing_required: number;
+        };
+        ImportDecideRequest: {
+            decisions: components["schemas"]["ImportDecisionRequest"][];
+        };
+        ImportDecisionRequest: {
+            item?: string;
+            group?: {
+                [key: string]: string;
+            };
+            choice: string;
+            value?: string;
+            option?: string;
+        };
+        ImportDetail: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ImportStatusEnum"];
+            file_name: string;
+            sheet: string;
+            table_id: string;
+            readonly table_label: string;
+            readonly counts: components["schemas"]["ImportCounts"];
+            readonly report: components["schemas"]["ImportReport"] | null;
+            error: string;
+            readonly created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            sheets: components["schemas"]["ImportSheet"][];
+            columns: components["schemas"]["ImportColumn"][];
+            fields: components["schemas"]["ImportField"][];
+            tables: components["schemas"]["ImportTableChoice"][];
+            missing_required: string[];
+            groups: components["schemas"]["ImportGroup"][];
+            assumptions: components["schemas"]["ImportItem"][];
+            preview: components["schemas"]["ImportPreview"];
+            can_run: boolean;
+        };
+        ImportField: {
+            id: string;
+            label: string;
+            type: string;
+            required: boolean;
+        };
+        ImportGroup: {
+            kind: string;
+            group_key: string;
+            title: string;
+            severity: string;
+            open: number;
+            total: number;
+            choices: string[];
+            items: components["schemas"]["ImportItem"][];
+        };
+        /** @description Same shape as a review item; ``id`` is the item's fingerprint. */
+        ImportItem: {
+            id: string;
+            kind: string;
+            severity: components["schemas"]["SeverityEnum"];
+            group_key: string;
+            message: string;
+            table_id: string;
+            field_id: string;
+            source_file: string;
+            source_sheet: string;
+            source_row: number | null;
+            choices: string[];
+            payload: {
+                [key: string]: unknown;
+            };
+            undoable: boolean;
+            status: components["schemas"]["ReviewItemStatusEnum"];
+            resolution: {
+                [key: string]: unknown;
+            } | null;
+        };
+        ImportList: {
+            imports: components["schemas"]["ImportSummary"][];
+            setup: components["schemas"]["SetupImport"] | null;
+        };
+        ImportPreview: {
+            columns?: string[];
+            rows?: components["schemas"]["ImportPreviewRow"][];
+        };
+        ImportPreviewRow: {
+            row: number;
+            cells: string[];
+            state: components["schemas"]["ImportPreviewRowStateEnum"];
+        };
+        /**
+         * @description * `ready` - ready
+         *     * `check` - check
+         *     * `skip` - skip
+         *     * `duplicate` - duplicate
+         * @enum {string}
+         */
+        ImportPreviewRowStateEnum: "ready" | "check" | "skip" | "duplicate";
+        ImportProblem: {
+            row: number | null;
+            table: string;
+            message: string;
+        };
+        ImportReport: {
+            tables: {
+                [key: string]: number;
+            };
+            added: number;
+            new_linked: number;
+            duplicates: number;
+            skipped: number;
+            rows: number;
+            problems: components["schemas"]["ImportProblem"][];
+        };
+        ImportSheet: {
+            name: string;
+            row_count: number;
+        };
+        /**
+         * @description * `draft` - Draft
+         *     * `queued` - Queued
+         *     * `running` - Importing
+         *     * `done` - Done
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        ImportStatusEnum: "draft" | "queued" | "running" | "done" | "failed";
+        ImportSummary: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ImportStatusEnum"];
+            file_name: string;
+            sheet: string;
+            table_id: string;
+            readonly table_label: string;
+            readonly counts: components["schemas"]["ImportCounts"];
+            readonly report: components["schemas"]["ImportReport"] | null;
+            error: string;
+            readonly created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        ImportTableChoice: {
+            id: string;
+            label: string;
+        };
         Insight: {
             /** Format: uuid */
             readonly id: string;
@@ -1455,6 +1742,13 @@ export interface components {
             step?: components["schemas"]["StepEnum"];
             consent?: boolean;
         };
+        PatchedImportUpdateRequest: {
+            sheet?: string;
+            table_id?: string;
+            columns?: {
+                [key: string]: string;
+            };
+        };
         PatchedMemberUpdateRequest: {
             role?: components["schemas"]["InviteRoleEnum"];
             table_access?: string[] | null;
@@ -1485,6 +1779,7 @@ export interface components {
         PatchedWorkspaceUpdateRequest: {
             name?: string;
             timezone?: string;
+            currency?: components["schemas"]["CurrencyEnum"];
         };
         Period: {
             name: string;
@@ -1948,6 +2243,13 @@ export interface components {
             authenticated: boolean;
             user: components["schemas"]["User"] | null;
         };
+        SetupImport: {
+            files: string[];
+            records: number;
+            /** Format: date-time */
+            at: string;
+            by: string;
+        };
         /**
          * @description * `must_decide` - Must decide
          *     * `assumed` - Assumed
@@ -2020,7 +2322,7 @@ export interface components {
         Stage: {
             key: string;
             label: string;
-            state: components["schemas"]["StateEnum"];
+            state: components["schemas"]["StageStateEnum"];
             message: string;
         };
         /**
@@ -2039,7 +2341,7 @@ export interface components {
          *     * `failed` - failed
          * @enum {string}
          */
-        StateEnum: "waiting" | "running" | "done" | "failed";
+        StageStateEnum: "waiting" | "running" | "done" | "failed";
         /**
          * @description * `business` - Your business
          *     * `describe` - Describe it
@@ -2766,6 +3068,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GenerationJob"];
+                };
+            };
+        };
+    };
+    imports_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportList"];
+                };
+            };
+        };
+    };
+    imports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    imports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    imports_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    imports_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedImportUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    imports_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportDecideRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    imports_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
                 };
             };
         };

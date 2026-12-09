@@ -30,9 +30,13 @@ class WorkspaceSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+CURRENCIES = ["NGN", "GHS", "KES", "ZAR", "XOF", "USD", "GBP", "EUR"]
+
+
 class WorkspaceUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120, required=False)
     timezone = serializers.CharField(max_length=64, required=False)
+    currency = serializers.ChoiceField(choices=CURRENCIES, required=False)
 
     def validate_name(self, value: str) -> str:
         value = value.strip()
