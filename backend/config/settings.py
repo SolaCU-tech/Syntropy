@@ -290,7 +290,7 @@ AI_PROPOSAL_MODEL = env("AI_PROPOSAL_MODEL", default=_proposal_model) or _propos
 AI_QA_MODEL = env("AI_QA_MODEL", default=_qa_model) or _qa_model
 # Ask (questions -> query AST) and insight phrasing. Scored by the Ask evaluation set.
 AI_ASK_MODEL = env("AI_ASK_MODEL", default=AI_PROPOSAL_MODEL) or AI_PROPOSAL_MODEL
-AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=16384)
+AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=32768)
 # Total AI spend allowed per workspace, in US dollars, before generation stops.
 AI_WORKSPACE_BUDGET_USD = env.float("AI_WORKSPACE_BUDGET_USD", default=2.0)
 # Below this confidence (proposal or QA), the design itself becomes a "must decide" item.

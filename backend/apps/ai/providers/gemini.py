@@ -21,6 +21,7 @@ from .base import (
     ProviderError,
     ProviderRefused,
     RateLimited,
+    Truncated,
     retry_after_seconds,
 )
 
@@ -109,7 +110,7 @@ class GeminiProvider:
         if finish in _BLOCKED_FINISH:
             raise ProviderRefused(f"Gemini stopped the answer ({finish}).")
         if finish == "MAX_TOKENS":
-            raise BadOutput("Gemini's answer was cut off (too long).", retryable=False)
+            raise Truncated("Gemini's answer was cut off (too long).")
 
         parts = (candidate.get("content") or {}).get("parts") or []
         # Thought summaries (if any) are flagged with "thought": true; skip them.

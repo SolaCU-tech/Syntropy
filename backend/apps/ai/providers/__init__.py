@@ -13,6 +13,7 @@ from .base import (
     ProviderError,
     ProviderRefused,
     RateLimited,
+    Truncated,
 )
 from .fake import FakeProvider
 
@@ -20,6 +21,7 @@ _override: LLMProvider | None = None
 
 __all__ = [
     "BadOutput",
+    "Truncated",
     "FakeProvider",
     "JsonRequest",
     "JsonResponse",

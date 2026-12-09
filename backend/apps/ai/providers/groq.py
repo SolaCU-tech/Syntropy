@@ -28,6 +28,7 @@ from .base import (
     ProviderError,
     ProviderRefused,
     RateLimited,
+    Truncated,
     retry_after_seconds,
 )
 
@@ -121,7 +122,7 @@ class GroqProvider:
         if finish == "content_filter":
             raise ProviderRefused("Groq stopped the answer (content filter).")
         if finish == "length":
-            raise BadOutput("Groq's answer was cut off (too long).", retryable=False)
+            raise Truncated("Groq's answer was cut off (too long).")
         message = choice.get("message") or {}
         if message.get("refusal"):
             raise ProviderRefused(f"Groq refused: {str(message['refusal'])[:200]}")

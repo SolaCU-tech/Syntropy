@@ -16,7 +16,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.ai.client import BudgetExceeded, UsageSink
-from apps.ai.providers import ProviderError, RateLimited
+from apps.ai.providers import BadOutput, ProviderError, RateLimited
 from apps.schema_registry import registry
 from apps.schema_registry.ssd import SSDValidationError, make_machine_key
 from apps.schema_registry.ssd.models import LogicalType
@@ -273,6 +273,11 @@ def provider_message(exc: ProviderError) -> str:
         return (
             "Our AI service has reached its usage limit for now. Please try again later; "
             "nothing you entered is lost."
+        )
+    if isinstance(exc, BadOutput):
+        return (
+            "Our AI service sent back an incomplete answer. Please try again; nothing you "
+            "entered is lost."
         )
     if exc.retryable:
         return (

@@ -60,6 +60,13 @@ class BadOutput(ProviderError):
     code = "bad_output"
 
 
+class Truncated(BadOutput):
+    """The answer hit the output-token limit and was cut off. Reasoning models spend part of
+    that limit thinking, so the client retries with a bigger one."""
+
+    code = "truncated"
+
+
 @dataclass(frozen=True)
 class JsonRequest:
     purpose: str  # "proposal", "qa", ... (recorded with the usage)
