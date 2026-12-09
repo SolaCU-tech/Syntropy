@@ -10,6 +10,11 @@ engine checks and runs it like any report.
    choices and links; no records) plus today's date. The model answers in a flat JSON
    contract: an answer, a clarifying choice (2 to 4 rephrased questions), or "can't answer"
    with what isn't tracked.
+   When a question about sales doesn't say money or how many ("Which customer bought the
+   most?"), Ask doesn't stop to ask: it answers with both, the money total first and then the
+   number of sales (or the quantity, for questions about products), ranked by money. Sola chose
+   this after the first Gemini run (8 Dec 2026), where these questions came back as
+   clarifying choices.
 3. Trusted code turns the answer into the query AST and compiles it. If the checker refuses
    it, the model gets one retry with the reason; after that Ask says so and points to the
    query builder.

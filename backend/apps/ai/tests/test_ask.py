@@ -196,3 +196,15 @@ def test_api(store, owner, workspace, client_for, add_member):
     assert client.post(url(workspace, "ask/"), {"question": ""}, format="json").status_code == 400
     viewer = client_for(add_member("viewer"))
     assert "Who owes me the most?" in viewer.get(url(workspace, "ask/examples/")).data["examples"]
+
+
+def test_ambiguous_sales_questions_get_both_measures_not_a_question(store):
+    """Money first, then the count; enough output room for thinking models (8 Dec 2026)."""
+    fake = FakeProvider({"ask": answer()})
+    with override_provider(fake):
+        translate(
+            store.workspace, store.schema, "Sales by month", today=TODAY, timezone="Africa/Lagos"
+        )
+    request = fake.requests[0]
+    assert "don't ask. Give both, money first" in request.system
+    assert request.max_output_tokens >= 8192
