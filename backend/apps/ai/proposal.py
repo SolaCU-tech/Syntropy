@@ -159,6 +159,8 @@ class SourceSheet:
     # Columns whose values repeat in the file, and columns filled on every row with no repeats.
     repeating: frozenset[str] = frozenset()
     distinct: frozenset[str] = frozenset()
+    # Columns of numbers from -1 to 1 (a percent kept as a fraction).
+    fractions: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -193,6 +195,17 @@ _IDENTIFIER_WORDS = frozenset(
         *("email", "e-mail", "phone", "mobile", "tel", "telephone"),
     }
 )
+
+
+_PERCENT_WORDS = frozenset({"pct", "percent", "percentage", "perc"})
+
+
+def is_percent_column(column: str, source: SourceSheet) -> bool:
+    """A column named as a percent (Defect_Rate_Pct, 'Margin %', Discount Percent) whose
+    values are fractions (0.0133): shown as 1.33%. Any kind of business."""
+    words = re.split(r"[\s._/()-]+|(?<=[a-z])(?=[A-Z])", column)
+    named = "%" in column or any(w.casefold() in _PERCENT_WORDS for w in words if w)
+    return named and column in source.fractions
 
 
 def looks_like_identifier(header: str | None) -> bool:
@@ -480,6 +493,8 @@ class _Builder:
             )
         elif kind == "decimal":
             fdoc.update(type="decimal", scale=DECIMAL_SCALE, precision=DECIMAL_PRECISION)
+            if column and source is not None and is_percent_column(column, source):
+                fdoc["display_format"] = "percent"
         elif kind == "link":
             fdoc.update(type="reference", unique=False)
         elif kind == "enum":

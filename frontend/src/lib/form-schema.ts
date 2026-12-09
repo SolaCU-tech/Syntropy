@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { shiftDecimal } from './format'
 import type { FieldDef, Table, Values } from './ssd'
 
 /**
@@ -79,10 +80,18 @@ export function cleanField(field: FieldDef, raw: unknown): { value: unknown } | 
       return range ? { error: range } : { value: n }
     }
     case 'decimal': {
-      const text = String(raw).trim().replace(/,/g, '')
+      let text = String(raw).trim().replace(/,/g, '')
+      // A percent field is typed as a percent (1.33 or 1.33%) and stored as a fraction.
+      if (field.display_format === 'percent') {
+        text = text.replace(/%$/, '').trim()
+        if (DECIMAL_RE.test(text)) text = shiftDecimal(text, -2)
+      }
       if (!DECIMAL_RE.test(text)) return { error: 'Must be a number such as 1500.00.' }
       const scale = field.scale ?? 0
-      if (places(text) > scale) return { error: `Can have at most ${scale} decimal places.` }
+      if (places(text) > scale) {
+        const shown = field.display_format === 'percent' ? Math.max(0, scale - 2) : scale
+        return { error: `Can have at most ${shown} decimal places.` }
+      }
       const [whole, frac = ''] = text.replace('-', '').split('.')
       const normalWhole = whole.replace(/^0+(?=\d)/, '')
       const isZero = /^0*$/.test(normalWhole + frac)
@@ -148,6 +157,8 @@ export function toFormValues(table: Table, values: Values | undefined, defaults 
       const date = new Date(value)
       const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
       form[field.id] = local.toISOString().slice(0, 16)
+    } else if (field.display_format === 'percent' && value !== null && value !== undefined && value !== '') {
+      form[field.id] = shiftDecimal(String(value), 2)
     } else {
       form[field.id] = value === null || value === undefined ? '' : String(value)
     }

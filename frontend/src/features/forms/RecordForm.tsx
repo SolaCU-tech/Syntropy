@@ -87,7 +87,9 @@ export function RecordForm({
               control={form.control}
               errors={form.formState.errors}
               hint={
-                counts.has(field.id)
+                field.display_format === 'percent'
+                  ? 'A percent: type 1.33 for 1.33%.'
+                  : counts.has(field.id)
                   ? `How many you have now. Change it after counting your stock; ${counts.get(field.id)!.label} then updates by itself as you record sales.`
                   : undefined
               }

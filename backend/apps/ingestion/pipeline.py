@@ -7,6 +7,7 @@ database, so the background job and the evaluation set run exactly the same code
 
 import hashlib
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
@@ -90,10 +91,33 @@ def column_repeats(sheet: SheetData) -> tuple[frozenset[str], frozenset[str]]:
     return frozenset(repeating), frozenset(distinct)
 
 
+def fraction_columns(sheet: SheetData) -> frozenset[str]:
+    """Headers whose filled values are all numbers from -1 to 1, some of them in between
+    (0.0133, 0.69): a percent kept as a fraction, as spreadsheets store 1.33%."""
+    out = set()
+    for i, header in enumerate(sheet.headers):
+        values = [v for v in sheet.column(i) if not cells.is_blank(v)]
+        numbers = []
+        for v in values:
+            parsed = cells.parse_number(v)
+            if parsed.certainty != cells.Certainty.CERTAIN:
+                break
+            numbers.append(abs(Decimal(parsed.value)))
+        else:
+            if numbers and max(numbers) <= 1 and any(0 < n < 1 for n in numbers):
+                out.add(header)
+    return frozenset(out)
+
+
 def _source_sheet(file: str, sheet: SheetData) -> SourceSheet:
     repeating, distinct = column_repeats(sheet)
     return SourceSheet(
-        file=file, sheet=sheet.name, headers=sheet.headers, repeating=repeating, distinct=distinct
+        file=file,
+        sheet=sheet.name,
+        headers=sheet.headers,
+        repeating=repeating,
+        distinct=distinct,
+        fractions=fraction_columns(sheet),
     )
 
 

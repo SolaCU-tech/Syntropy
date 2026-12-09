@@ -105,6 +105,20 @@ def show_money(value: Decimal | str, currency: str | None) -> str:
     return f"{sign}{symbol}{abs(d):,.2f}"
 
 
+def link_key_fields(table: Table) -> list[FieldDef]:
+    """The fields a link from another table can name a record by: its title first, then its
+    unique identifiers (any kind of business: codes, tags, numbers, emails)."""
+    title = [f for f in table.fields if f.display_role == "title"]
+    unique = [
+        f
+        for f in table.fields
+        if f.unique
+        and f.display_role != "title"
+        and f.type in (LogicalType.TEXT, LogicalType.INTEGER)
+    ]
+    return title + unique
+
+
 class _Mapper:
     def __init__(
         self,
@@ -389,21 +403,51 @@ class _Mapper:
             self.ssd.tables,
             key=lambda t: self.plan.get(t.id, {}).get("one_record_per") != "distinct_title",
         )
+        # Tables whose rows are still to be read: a link to one waits until the end.
+        self.unmapped = {t.id for t in tables if self.sheet_for(t)[1] is not None}
+        self.deferred: list[tuple] = []
         for table in tables:
             key, sheet = self.sheet_for(table)
             if sheet is None:
                 continue
             if self.plan[table.id].get("one_record_per") == "distinct_title":
                 self.map_distinct(table, key, sheet)
+                self.unmapped.discard(table.id)
         for table in self._link_order(tables):
             key, sheet = self.sheet_for(table)
             if sheet is None:
                 continue
             if self.plan[table.id].get("one_record_per") != "distinct_title":
                 self.map_rows(table, key, sheet)
+                self.unmapped.discard(table.id)
+        self._resolve_deferred()
         self.sheet_assumptions()
         self.reconcile()
         return MappingResult(self.results, list(self.items.values()), self.reconciliation)
+
+    def _resolve_deferred(self) -> None:
+        """Match the links that waited for their target table. A row the owner chose to skip
+        is left out now; links other rows made to it are cleared and flagged for a check."""
+        dropped: set[str] = set()
+        for table, f, raw, key, row, column, record in self.deferred:
+            if record.key in dropped:
+                continue
+            if self.link_value(table, f, raw, key, row, column, record):
+                result = self.results[table.id]
+                if result.records.pop(record.key, None) is not None:
+                    result.rows_skipped += 1
+                    dropped.add(record.key)
+        if not dropped:
+            return
+        for names in self.aliases.values():
+            for norm in [n for n, k in names.items() if k in dropped]:
+                del names[norm]
+        for result in self.results.values():
+            for rec in result.records.values():
+                for fid in [fid for fid, k in rec.links.items() if k in dropped]:
+                    del rec.links[fid]
+                    rec.needs_check = True
+                    rec.check_reasons.append("The record this linked to was left out.")
 
     def _link_order(self, tables: list[Table]) -> list[Table]:
         """Row tables ordered so a link's target table is mapped before the table linking
@@ -441,7 +485,6 @@ class _Mapper:
             if f.type == LogicalType.DATE
         }
         mapped_fields = {f.id for _m, f, _i in columns}
-        title = next((f for f in table.fields if f.display_role == "title"), None)
         for row in self.rows_of(key, sheet):
             result.rows_read += 1
             record = StagedRecord(
@@ -451,6 +494,12 @@ class _Mapper:
             for m, f, idx in columns:
                 raw = row.get(idx)
                 if f.type == LogicalType.REFERENCE:
+                    rel = self.links.get(f.id)
+                    if rel is not None and rel.to_table in self.unmapped:
+                        # The target's rows aren't read yet (links both ways, such as
+                        # tailors <-> machines): match once every table is read.
+                        self.deferred.append((table, f, raw, key, row, m.column, record))
+                        continue
                     skip = self.link_value(table, f, raw, key, row, m.column, record) or skip
                     continue
                 value, skip_row = self.cell_value(
@@ -478,11 +527,13 @@ class _Mapper:
                 result.rows_skipped += 1
                 continue
             result.records[record.key] = record
-            if title is not None and title.id in record.values:
-                # Other tables can link to this record by its name.
-                self.aliases[table.id].setdefault(
-                    cells.normalize_key(str(record.values[title.id])), record.key
-                )
+            # Other tables can link to this record by its name or by any of its unique
+            # identifiers (a code, tag or number), whichever their column holds.
+            for kf in link_key_fields(table):
+                if record.values.get(kf.id) is not None:
+                    self.aliases[table.id].setdefault(
+                        cells.normalize_key(str(record.values[kf.id])), record.key
+                    )
 
     def link_value(
         self,
