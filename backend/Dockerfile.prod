@@ -8,6 +8,8 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+# The type check covers test helpers that read a sample schema from the backend.
+COPY backend/apps/schema_registry/examples/retail.ssd.json /backend/apps/schema_registry/examples/
 RUN npm run build
 
 FROM python:3.12-slim
