@@ -11,6 +11,7 @@ The friendly checks done before writing (does the linked record exist?) only pro
 error messages; the database has the final say.
 """
 
+import re
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -23,6 +24,8 @@ from django.db import IntegrityError, connection, transaction
 from django.db.models import F, Q, QuerySet
 from django.utils import timezone
 
+from apps.audit.log import changes as audit_changes
+from apps.audit.log import record as audit_record
 from apps.schema_registry.models import SchemaVersion
 from apps.schema_registry.ssd import (
     Cardinality,
@@ -179,10 +182,26 @@ class JsonbRecordStore:
                 row.save(force_insert=True)
                 self._claim_unique_values(table_id, unique_fields(table), [(row.id, data)])
                 self._write_links(table, row.id, cleaned.links)
+                self._audit("record_created", "Added", table, row, actor)
         except IntegrityError as exc:
             raise self._translate(exc, cleaned) from None
         links = {f: str(t) for f, t in cleaned.links.items() if t is not None}
         return self._stored(table, row, links, self.schema.version.number)
+
+    def _audit(self, kind: str, verb: str, table, row, actor, data=None) -> None:
+        title_field = next((f for f in table.fields if f.display_role == "title"), None)
+        title = row.data.get(title_field.id) if title_field else None
+        noun = re.sub(r"s$", "", re.sub(r"ies$", "y", table.label)).lower()
+        summary = f"{verb} {noun} {title}" if title else f"{verb} a {noun}"
+        audit_record(
+            self.workspace,
+            kind,
+            summary,
+            actor=actor,
+            table_id=table.id,
+            record_id=row.id,
+            data=data,
+        )
 
     # Editing
 
@@ -199,7 +218,11 @@ class JsonbRecordStore:
         cleaned = clean_values(table, values, creating=False)
         try:
             with transaction.atomic():
+                before = dict(self._get_row(table.id, record_id).data)
                 row = self._update_locked(table, record_id, cleaned, expected_version, actor)
+                changed = audit_changes(before, row.data)
+                if changed or cleaned.links:
+                    self._audit("record_updated", "Edited", table, row, actor, {"changed": changed})
         except IntegrityError as exc:
             raise self._translate(exc, cleaned) from None
         return self.hydrate(table_id, [row])[0]
@@ -264,6 +287,8 @@ class JsonbRecordStore:
                 raise VersionConflict(self.hydrate(table_id, [row])[0])
             deleted: list[UUID] = []
             self._delete_row(row, deleted, actor, seen=set())
+            extra = {"also_deleted": len(deleted) - 1} if len(deleted) > 1 else {}
+            self._audit("record_deleted", "Deleted", self.schema.table(table_id), row, actor, extra)
             return deleted
 
     def _delete_row(self, row: BusinessRecord, deleted: list[UUID], actor, seen: set) -> None:

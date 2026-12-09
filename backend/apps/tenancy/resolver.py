@@ -24,6 +24,11 @@ class WorkspaceNotFound(NotFound):
     default_code = "workspace_not_found"
 
 
+class TableNotFound(NotFound):
+    default_detail = "We couldn't find that table."
+    default_code = "table_not_found"
+
+
 class WorkspacePermissionDenied(PermissionDenied):
     default_detail = "Your role in this workspace doesn't allow that."
     default_code = "workspace_permission_denied"
@@ -46,6 +51,20 @@ class WorkspaceContext:
     def require(self, action: Action) -> None:
         if not self.can(action):
             raise WorkspacePermissionDenied()
+
+    @property
+    def allowed_tables(self) -> frozenset[str] | None:
+        """The tables this member may see, or None for every table (spec section 5)."""
+        return self.membership.allowed_tables
+
+    def can_see_table(self, table_id: str) -> bool:
+        allowed = self.allowed_tables
+        return allowed is None or table_id in allowed
+
+    def require_table(self, table_id: str) -> None:
+        # The same answer as a table that doesn't exist, so hidden tables can't be probed.
+        if not self.can_see_table(table_id):
+            raise TableNotFound()
 
 
 def resolve_workspace(

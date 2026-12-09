@@ -14,8 +14,12 @@ urlpatterns = [
     path("api/", include("apps.query.urls")),
     path("api/", include("apps.reports.urls")),
     path("api/", include("apps.insights.urls")),
+    path("api/", include("apps.audit.urls")),
+    path("api/", include("apps.ai.urls")),
     # django-allauth headless API: sign-up, email verification, password reset.
     path("api/allauth/", include("allauth.headless.urls")),
+    # Where Google sends people back after sign-in: /api/accounts/google/login/callback/.
+    path("api/accounts/", include("allauth.urls")),
     # Delivery reports (bounces, complaints) from the email provider.
     path("anymail/", include("anymail.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

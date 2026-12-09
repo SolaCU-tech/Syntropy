@@ -34,6 +34,10 @@ const ReviewPage = lazy(() => import('@/features/setup/ReviewPage').then((m) => 
 const AskPage = lazy(() => import('@/features/ask/AskPage').then((m) => ({ default: m.AskPage })))
 const ReportsIndex = lazy(() => import('@/features/reports/ReportsIndex').then((m) => ({ default: m.ReportsIndex })))
 const ReportPage = lazy(() => import('@/features/reports/ReportPage').then((m) => ({ default: m.ReportPage })))
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const ActivityPage = lazy(() => import('@/features/activity/ActivityPage').then((m) => ({ default: m.ActivityPage })))
+const InvitePage = lazy(() => import('@/features/settings/InvitePage').then((m) => ({ default: m.InvitePage })))
+const ProviderCallbackPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.ProviderCallbackPage })))
 const WaitingToSync = lazy(() => import('@/features/sync/WaitingToSync').then((m) => ({ default: m.WaitingToSync })))
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -60,6 +64,9 @@ function FirstWorkspace() {
   const { user } = useAuth()
   const workspaces = useWorkspaces(user?.id)
   if (workspaces.isPending) return <FullPageSpinner />
+  // An invitation opened before signing in (or signing up) is picked up here.
+  const invite = localStorage.getItem('syntropy-invite')
+  if (invite) return <Navigate to={`/invite/${invite}`} replace />
   const first = workspaces.data?.[0]
   if (first) return <Navigate to={`/w/${first.slug}/home`} replace />
   if (workspaces.error) {
@@ -100,6 +107,8 @@ const routes: RouteObject[] = [
       { path: '/account/verify-email/:key', element: <VerifyEmailPage /> },
       { path: '/account/reset-password', element: <ForgotPasswordPage /> },
       { path: '/account/reset-password/:key', element: <ResetPasswordPage /> },
+      { path: '/account/provider/callback', element: <ProviderCallbackPage /> },
+      { path: '/invite/:token', element: <InvitePage /> },
     ],
   },
   {
@@ -155,8 +164,17 @@ const routes: RouteObject[] = [
           },
           { path: 'suggestions', element: later('Suggestions', 6, 'Improvements to your structure suggested by Syntropy, for you to approve.') },
           { path: 'imports', element: <Imports /> },
-          { path: 'activity', element: later('Activity', 5, 'A timeline of imports, edits, approvals and sync conflicts.') },
-          { path: 'settings/*', element: later('Settings', 5, 'Workspace details, business profile, members and roles.') },
+          {
+            element: (
+              <Suspense fallback={null}>
+                <Outlet />
+              </Suspense>
+            ),
+            children: [
+              { path: 'activity', element: <ActivityPage /> },
+              { path: 'settings/*', element: <SettingsPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },

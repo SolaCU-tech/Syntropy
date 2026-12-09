@@ -1,9 +1,11 @@
 """POST a query AST, get the answer (spec sections 10 and 11)."""
 
+from django.conf import settings
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.core.exceptions import ErrorSerializer
 from apps.storage.errors import StorageError
@@ -23,6 +25,8 @@ from .serializers import (
 
 class QueryView(WorkspaceScopedAPIView):
     required_action = Action.ASK_AND_RUN_REPORTS
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "query"
 
     @extend_schema(
         operation_id="query_run",
@@ -33,7 +37,11 @@ class QueryView(WorkspaceScopedAPIView):
         body = QueryRequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         try:
-            result = run_query(self.workspace_context.workspace, body.validated_data["query"])
+            result = run_query(
+                self.workspace_context.workspace,
+                body.validated_data["query"],
+                allowed_tables=self.workspace_context.allowed_tables,
+            )
         except QueryError as exc:
             return Response(
                 {
@@ -59,6 +67,8 @@ class AskView(WorkspaceScopedAPIView):
     """
 
     required_action = Action.ASK_AND_RUN_REPORTS
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "ask"
 
     @extend_schema(
         operation_id="ask",
@@ -89,9 +99,23 @@ class AskView(WorkspaceScopedAPIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         today = workspace_today(workspace)
+        if asked_today(workspace) >= settings.ASK_QUESTIONS_PER_DAY:
+            return Response(
+                {
+                    "code": "ask_quota",
+                    "message": "This workspace has asked its questions for today. Ask again "
+                    "tomorrow, or build the question with the query builder.",
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
         try:
             outcome = translate(
-                workspace, schema, question, today=today, timezone=workspace.timezone
+                workspace,
+                schema,
+                question,
+                today=today,
+                timezone=workspace.timezone,
+                allowed_tables=self.workspace_context.allowed_tables,
             )
         except BudgetExceeded:
             return Response(
@@ -114,7 +138,12 @@ class AskView(WorkspaceScopedAPIView):
         result = None
         if outcome.query is not None:
             try:
-                result = run_query(workspace, outcome.query, today=today).as_dict()
+                result = run_query(
+                    workspace,
+                    outcome.query,
+                    today=today,
+                    allowed_tables=self.workspace_context.allowed_tables,
+                ).as_dict()
             except QueryError as exc:
                 return Response(
                     {
@@ -150,8 +179,24 @@ class AskExamplesView(WorkspaceScopedAPIView):
         from apps.ai.ask import examples
         from apps.storage.schema import active_schema
 
+        from .compiler import visible_ssd
+
         try:
             ssd = active_schema(self.workspace_context.workspace).ssd
         except StorageError:
             return Response({"examples": []})
-        return Response({"examples": examples(ssd)})
+        ssd = visible_ssd(ssd, self.workspace_context.allowed_tables)
+        return Response({"examples": examples(ssd) if ssd.tables else []})
+
+
+def asked_today(workspace) -> int:
+    from datetime import datetime, time
+    from zoneinfo import ZoneInfo
+
+    from apps.ai.models import AIUsage
+
+    from .engine import workspace_today
+
+    zone = ZoneInfo(workspace.timezone)
+    start = datetime.combine(workspace_today(workspace), time.min, zone)
+    return AIUsage.objects.filter(workspace=workspace, purpose="ask", created_at__gte=start).count()

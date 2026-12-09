@@ -20,7 +20,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from apps.schema_registry.ssd import FieldDef, LogicalType, Table
+from apps.schema_registry.ssd import SSD, FieldDef, LogicalType, Table
 from apps.storage.filters import MAX_IN_VALUES, OPERATORS, _clean_value, _escape_like
 from apps.storage.schema import ActiveSchema
 from apps.storage.values import _Invalid
@@ -82,9 +82,21 @@ class _Join:
 
 
 class _Compiler:
-    def __init__(self, schema: ActiveSchema, workspace_id: Any, timezone: str, today: date):
+    def __init__(
+        self,
+        schema: ActiveSchema,
+        workspace_id: Any,
+        timezone: str,
+        today: date,
+        allowed: frozenset[str] | None = None,
+    ):
         self.schema = schema
         self.ssd = schema.ssd
+        # Table access (spec section 5): None means every table. A member limited to some
+        # tables can still see the names of records their tables link to (a sale's
+        # customer), but not the other fields of those records.
+        self.allowed = allowed
+        self.titles = titles_readable(schema.ssd, allowed)
         self.workspace_id = workspace_id
         self.tz = ZoneInfo(timezone)
         self.today = today
@@ -109,13 +121,18 @@ class _Compiler:
             raise QueryError({where: [f"{current.table.label} has no field '{ref.field}'."]})
         return current, f
 
-    def join(self, path: tuple[str, ...], parent: _Join, link: FieldDef) -> _Join:
+    def join(
+        self, path: tuple[str, ...], parent: _Join, link: FieldDef, *, titles_only: bool = False
+    ) -> _Join:
         if path in self.joins:
-            return self.joins[path]
+            joined = self.joins[path]
+            self.check_access(joined.table, titles_only=titles_only)
+            return joined
         rel = self.schema.relationship_by_field.get(link.id)
         target = self.ssd.table_by_id(rel.to_table) if rel else None
         if rel is None or target is None:
             raise QueryError({"via": [f"'{link.label}' doesn't link to a table."]})
+        self.check_access(target, titles_only=titles_only)
         n = len(self.joins)
         alias, links = f"t{n}", f"l{n}"
         self.join_sql.append(
@@ -134,8 +151,15 @@ class _Compiler:
         _parent, f = self.resolve(ref, where)
         path = (*ref.via, f.id)
         parent = self.joins[tuple(ref.via)]
-        joined = self.join(path, parent, f)
+        joined = self.join(path, parent, f, titles_only=True)
         return f"l{joined.alias[1:]}", joined
+
+    def check_access(self, table: Table, *, titles_only: bool = False) -> None:
+        if self.allowed is None or table.id in self.allowed:
+            return
+        if titles_only and table.id in self.titles:
+            return
+        raise QueryError({"table": [f"You don't have access to {table.label}."]})
 
     @staticmethod
     def value(alias: str, f: FieldDef) -> tuple[str, list[Any]]:
@@ -243,7 +267,7 @@ class _Compiler:
 
     def compile(self, spec: QuerySpec) -> Compiled:
         base = self.ssd.table_by_id(spec.table)
-        if base is None:
+        if base is None or (self.allowed is not None and base.id not in self.allowed):
             raise QueryError({"table": ["That table doesn't exist."]})
         self.joins[()] = _Join("t0", base)
 
@@ -512,7 +536,35 @@ def _add_months(d: date, n: int) -> date:
     return d.replace(year=months // 12, month=months % 12 + 1, day=1)
 
 
+def titles_readable(ssd: SSD, allowed: frozenset[str] | None) -> frozenset[str]:
+    """Tables whose record names a member may see: their own, and those they link to."""
+    if allowed is None:
+        return frozenset(t.id for t in ssd.tables)
+    linked = {r.to_table for r in ssd.relationships if r.from_table in allowed}
+    return frozenset(allowed | linked)
+
+
+def visible_ssd(ssd: SSD, allowed: frozenset[str] | None) -> SSD:
+    """The structure limited to a member's tables (what Ask may describe to the model)."""
+    if allowed is None:
+        return ssd
+    return ssd.model_copy(
+        update={
+            "tables": [t for t in ssd.tables if t.id in allowed],
+            "relationships": [
+                r for r in ssd.relationships if r.from_table in allowed and r.to_table in allowed
+            ],
+        }
+    )
+
+
 def compile_query(
-    schema: ActiveSchema, spec: QuerySpec, *, workspace_id: Any, timezone: str, today: date
+    schema: ActiveSchema,
+    spec: QuerySpec,
+    *,
+    workspace_id: Any,
+    timezone: str,
+    today: date,
+    allowed_tables: frozenset[str] | None = None,
 ) -> Compiled:
-    return _Compiler(schema, workspace_id, timezone, today).compile(spec)
+    return _Compiler(schema, workspace_id, timezone, today, allowed_tables).compile(spec)

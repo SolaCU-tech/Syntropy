@@ -18,6 +18,7 @@ export const workspace = {
   currency: 'NGN',
   organization_name: 'Ade',
   role: 'owner',
+  table_access: null,
   created_at: '2026-11-26T10:00:00Z',
 } as Workspace
 
@@ -28,7 +29,7 @@ export function renderInWorkspace(ui: ReactNode, { lookups = {} as Record<string
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <WorkspaceContext.Provider value={{ workspace, ssd: retailSSD, schemaVersion: 1, offline: false }}>{ui}</WorkspaceContext.Provider>
+        <WorkspaceContext.Provider value={{ workspace, ssd: retailSSD, schemaVersion: 1, offline: false, tables: retailSSD.tables }}>{ui}</WorkspaceContext.Provider>
       </MemoryRouter>
     </QueryClientProvider>,
   )

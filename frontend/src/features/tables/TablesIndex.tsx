@@ -4,12 +4,11 @@ import { Link } from 'react-router'
 import { useTables } from '@/api/hooks'
 import { TableIcon } from '@/components/table-icon'
 import { Card, PageHeader } from '@/components/ui/field'
-import { useSSD, useWorkspace } from '@/features/workspace/context'
+import { useWorkspace } from '@/features/workspace/context'
 import { formatDateTime } from '@/lib/format'
 
 export function TablesIndex() {
-  const { workspace } = useWorkspace()
-  const ssd = useSSD()
+  const { workspace, tables } = useWorkspace()
   const summaries = useTables(workspace.id)
   const byId = new Map((summaries.data ?? []).map((s) => [s.table_id, s]))
 
@@ -17,7 +16,7 @@ export function TablesIndex() {
     <>
       <PageHeader title="Tables" description="Everything your business keeps track of." />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {ssd.tables.map((table) => {
+        {tables.map((table) => {
           const summary = byId.get(table.id)
           return (
             <li key={table.id}>

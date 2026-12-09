@@ -82,14 +82,14 @@ function SaveActions({ answer }: { answer: Answer }) {
 
 /** Ask (spec section 19): a question box, the interpretation strip, the answer and the builder. */
 export function AskPage() {
-  const { workspace } = useWorkspace()
+  const { workspace, tables } = useWorkspace()
   const ssd = useSSD()
   const [params, setParams] = useSearchParams()
   const [question, setQuestion] = useState(params.get('q') ?? '')
   const [response, setResponse] = useState<AskResponse | null>(null)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [building, setBuilding] = useState(false)
-  const [draft, setDraft] = useState<Ast>({ table: ssd.tables[0].id, measures: [{ agg: 'count' }] })
+  const [draft, setDraft] = useState<Ast>({ table: tables[0]?.id ?? ssd.tables[0].id, measures: [{ agg: 'count' }] })
   const [technical, setTechnical] = useState(false)
   const ask = useAsk(workspace.id)
   const run = useRunQuery(workspace.id)
@@ -193,7 +193,7 @@ export function AskPage() {
         <Card className="flex flex-col gap-2 p-4">
           <p className="font-medium">{response.message}</p>
           <p className="text-sm text-text-secondary">
-            Ask about your {ssd.tables.map((t) => t.label.toLowerCase()).join(', ')}, or{' '}
+            Ask about your {tables.map((t) => t.label.toLowerCase()).join(', ')}, or{' '}
             <button type="button" className="text-primary underline" onClick={() => setBuilding(true)}>
               build the question yourself
             </button>
@@ -224,7 +224,7 @@ export function AskPage() {
 
       {building && (
         <section aria-label="Query builder" className="flex flex-col gap-3">
-          <QueryBuilder ssd={ssd} value={draft} onChange={setDraft} />
+          <QueryBuilder ssd={ssd} tables={tables} value={draft} onChange={setDraft} />
           <Button className="self-start" disabled={run.isPending} onClick={() => rerun(draft)}>
             {run.isPending ? 'Running…' : 'Show the answer'}
           </Button>

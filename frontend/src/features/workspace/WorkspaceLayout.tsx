@@ -11,6 +11,7 @@ import { AppShell } from '@/features/shell/AppShell'
 import { cachedGet, NotCachedError } from '@/features/sync/cache'
 import { syncNow } from '@/features/sync/queue'
 import { useSyncState } from '@/features/sync/state'
+import { readableTables, visibleTables } from '@/lib/access'
 import { tagWorkspace } from '@/lib/monitoring'
 import type { SSD } from '@/lib/ssd'
 
@@ -58,6 +59,7 @@ export function WorkspaceLayout() {
       ssd: schema.data.ssd,
       schemaVersion: schema.data.ssd?.version ?? 0,
       offline: schema.data.offline,
+      tables: visibleTables(schema.data.ssd, workspace.table_access),
     }
   }, [workspace, schema.data])
 
@@ -83,7 +85,7 @@ export function WorkspaceLayout() {
   return (
     <WorkspaceContext.Provider value={value}>
       <SyncDriver workspaceId={workspace.id} />
-      {value.ssd?.tables.map((t) => <LookupWarmer key={t.id} workspaceId={workspace.id} tableId={t.id} />)}
+      {readableTables(value.ssd, workspace.table_access).map((t) => <LookupWarmer key={t.id} workspaceId={workspace.id} tableId={t.id} />)}
       <AppShell />
     </WorkspaceContext.Provider>
   )

@@ -1,5 +1,6 @@
 """Insight cards and the Home KPI row (spec sections 11, 18 and 19)."""
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
@@ -18,13 +19,23 @@ class _Base(WorkspaceScopedAPIView):
     required_action = Action.ASK_AND_RUN_REPORTS
 
     def card(self, insight_id) -> Insight:
-        return get_object_or_404(Insight, pk=insight_id, workspace=self.workspace_context.workspace)
+        card = get_object_or_404(Insight, pk=insight_id, workspace=self.workspace_context.workspace)
+        if not self.visible(card):
+            raise Http404
+        return card
+
+    def visible(self, card: Insight) -> bool:
+        """A member limited to some tables sees only cards about those tables."""
+        return self.workspace_context.can_see_table(str((card.query or {}).get("table")))
+
+    def mine(self, cards: list[Insight]) -> list[Insight]:
+        return [c for c in cards if self.visible(c)]
 
 
 class InsightListView(_Base):
     @extend_schema(operation_id="insights_list", responses=InsightSerializer(many=True))
     def get(self, request: Request, workspace_id: str) -> Response:
-        cards = services.visible(self.workspace_context.workspace)
+        cards = self.mine(services.visible(self.workspace_context.workspace))
         return Response(InsightSerializer(cards, many=True).data)
 
 
@@ -35,7 +46,7 @@ class InsightRefreshView(_Base):
         operation_id="insights_refresh", request=None, responses=InsightSerializer(many=True)
     )
     def post(self, request: Request, workspace_id: str) -> Response:
-        cards = services.refresh(self.workspace_context.workspace)
+        cards = self.mine(services.refresh(self.workspace_context.workspace))
         return Response(InsightSerializer(cards, many=True).data)
 
 
@@ -65,4 +76,12 @@ class InsightSnoozeView(_Change):
 class KpiView(_Base):
     @extend_schema(operation_id="kpis_list", responses=KpiSerializer(many=True))
     def get(self, request: Request, workspace_id: str) -> Response:
-        return Response(KpiSerializer(kpis(self.workspace_context.workspace), many=True).data)
+        workspace = self.workspace_context.workspace
+        rows = kpis(workspace)
+        allowed = self.workspace_context.allowed_tables
+        if allowed is not None:
+            from apps.storage.schema import active_schema
+
+            keys = {t.key for t in active_schema(workspace).ssd.tables if t.id in allowed}
+            rows = [k for k in rows if k["link"] and k["link"]["table"] in keys]
+        return Response(KpiSerializer(rows, many=True).data)

@@ -132,6 +132,16 @@ def run_activation(job: GenerationJob) -> GenerationJob:
             job.activated_at = timezone.now()
             job.save(update_fields=["activation_status", "activation_report", "activated_at"])
             _notify(job, report)
+            from apps.audit.log import record
+
+            total = sum(report["tables"].values())
+            record(
+                workspace,
+                "activated",
+                f"Activated the workspace and imported {total:,} records",
+                actor=job.activated_by,
+                data={"tables": report["tables"], "flagged": report.get("flagged", 0)},
+            )
     except (ActivationFailed, StorageError, registry.RegistryError) as exc:
         message = _explain(exc, job)
         logger.warning("Activation failed", extra={"error_code": type(exc).__name__})

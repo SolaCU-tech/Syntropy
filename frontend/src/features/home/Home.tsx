@@ -55,13 +55,13 @@ function Insights({ ws }: { ws: string }) {
 
 /** Home: greeting, KPIs, insights, quick actions and what needs attention, or the next setup step. */
 export function Home() {
-  const { workspace, ssd } = useWorkspace()
+  const { workspace, ssd, tables: visible } = useWorkspace()
   const { user } = useAuth()
   const queue = useQueue(workspace.id)
   const tables = useTables(workspace.id)
   const attention = queue.filter((op) => op.status !== 'pending').length
   // Records imported with something we couldn't read (spec section 17).
-  const flagged = (ssd?.tables ?? [])
+  const flagged = visible
     .map((t) => ({ table: t, count: tables.data?.find((s) => s.table_id === t.id)?.needs_check_count ?? 0 }))
     .filter((f) => f.count > 0)
   const waiting = queue.length - attention
@@ -92,7 +92,7 @@ export function Home() {
               Quick actions
             </h2>
             <div className="flex flex-wrap gap-2">
-              {ssd.tables.map((t) => (
+              {visible.map((t) => (
                 <Link
                   key={t.id}
                   to={`${base}/forms/${t.key}`}
@@ -145,7 +145,7 @@ export function Home() {
               Your tables
             </h2>
             <div className="grid gap-3 sm:grid-cols-3">
-              {ssd.tables.map((t) => {
+              {visible.map((t) => {
                 const count = tables.data?.find((s) => s.table_id === t.id)?.record_count
                 return (
                   <Link key={t.id} to={`${base}/tables/${t.key}`}>

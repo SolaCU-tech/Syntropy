@@ -4,3 +4,8 @@ import type { Workspace } from '@/api/client'
 export function canSaveReports(role: Workspace['role'] | undefined): boolean {
   return role === 'owner' || role === 'admin' || role === 'editor'
 }
+
+/** Owners and admins manage members, invitations, workspace settings and AI usage. */
+export function canManageMembers(role: Workspace['role'] | undefined): boolean {
+  return role === 'owner' || role === 'admin'
+}

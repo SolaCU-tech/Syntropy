@@ -8,6 +8,7 @@ import { Input, Label } from '@/components/ui/field'
 
 import { useAuth } from './auth-context'
 import { AuthCard } from './AuthCard'
+import { GoogleButton } from './GoogleButton'
 
 export function LoginPage() {
   const { user, login } = useAuth()
@@ -35,6 +36,7 @@ export function LoginPage() {
 
   return (
     <AuthCard title="Sign in to your business workspace.">
+      <GoogleButton />
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="username">Email or username</Label>

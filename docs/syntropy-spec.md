@@ -117,7 +117,7 @@ ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2
 
 Four roles exist per workspace; the MVP now includes Ask, offline entry and basic insight cards on top of the SRS MVP.
 
-**Roles** (SRS §3.1). The permission matrix below is Recommended until confirmed; the SRS lists the full RBAC matrix as Open.
+**Roles** (SRS §3.1). The permission matrix below is Recommended until confirmed; the SRS lists the full RBAC matrix as Open. Per-table access is Agreed (8 Dec 2026): owners and admins always see every table; the owner or an admin can limit each editor and viewer to some tables. A table someone can't see behaves as if it doesn't exist (records, forms, lookups, queries, Ask, reports, insight cards and Activity), except that the names of records it links to can still be shown and picked (a sale's customer). Only the owner can make or change an admin. Invitations go by email, last 7 days and must be accepted with the invited address.
 
 | Action | Owner | Admin | Editor (staff) | Viewer |
 | --- | --- | --- | --- | --- |
@@ -127,6 +127,7 @@ Four roles exist per workspace; the MVP now includes Ask, offline entry and basi
 | Import data, edit structure labels | Yes | Yes | No | No |
 | Create and edit records (online and offline) | Yes | Yes | Yes | No |
 | Delete records | Yes | Yes | Own records only | No |
+| See tables and their records | All | All | All, or the tables chosen for them | All, or the tables chosen for them |
 | Ask questions, run reports | Yes | Yes | Yes (permitted tables) | Yes (permitted tables) |
 | Save reports and dashboards | Yes | Yes | Yes | No |
 | Export CSV/PDF | Yes | Yes | No | No |
@@ -797,9 +798,9 @@ The storage benchmark and the AI provider check are the two open items that bloc
 | Unique constraints | Done: unique-value registry with a unique index and INSERT … ON CONFLICT claims; text ignores case and extra spaces | Phase 2 (done) |
 | AI provider | Gemini agreed for the early MVP (ADR-11); prices and data-use terms checked 29 Nov 2026 (section 7). Still open: confirm the generateContent JSON-schema field against the live API at the Phase 4 gate, Nigeria data residency, rate limits on the chosen billing tier, and a fallback model | Phase 4 gate, then Phase 5 |
 | Review confidence threshold | Starts at 0.8 (strict); adjust with the evaluation set's scores | Phase 4 (start), revisit with real use |
-| Workspace permissions | Confirm the RBAC matrix in section 5; report and form sharing rules | Phase 5 |
+| Workspace permissions | Per-table access for editors and viewers Agreed 8 Dec 2026 and built in Phase 5 (section 5). Still open: confirm the rest of the matrix; report and form sharing rules | Phase 5 |
 | Offline conflict policy | Agreed 26 Nov 2026: the user chooses when an offline edit conflicts (both versions shown); deletes are never queued offline and always need a connection | Phase 3 (done) |
-| Google sign-in | Include in MVP or email-only first | Phase 5 |
+| Google sign-in | Agreed 8 Dec 2026: in the MVP. Built in Phase 5 (`docs/google-sign-in.md`); turns on when the owner's Google OAuth client is in `.env` | Phase 5 |
 | Logo and final brand | Teal is agreed "for now"; design the logo mark | Before public launch |
 | Pricing | Free trial, workspace quotas, per-import AI budget, paid tiers in naira | Before public launch |
 | Handwriting | Acceptable extraction accuracy and human verification process | Phase 7 |

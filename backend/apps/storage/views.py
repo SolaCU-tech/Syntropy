@@ -12,9 +12,10 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.exceptions import ErrorSerializer
+from apps.query.compiler import titles_readable
 from apps.tenancy.api import WorkspaceScopedAPIView
 from apps.tenancy.permissions import Action
-from apps.tenancy.resolver import WorkspacePermissionDenied
+from apps.tenancy.resolver import TableNotFound, WorkspacePermissionDenied
 
 from . import errors, flags
 from .filters import (
@@ -96,6 +97,10 @@ class _RecordView(StorageErrorMixin, WorkspaceScopedAPIView):
     @property
     def required_action(self) -> Action:  # type: ignore[override]
         return self._actions.get(self.request.method, Action.VIEW_WORKSPACE)
+
+    def initial(self, request: Request, *args, **kwargs) -> None:
+        super().initial(request, *args, **kwargs)
+        self.workspace_context.require_table(kwargs["table_id"])
 
     @property
     def store(self) -> JsonbRecordStore:
@@ -272,6 +277,7 @@ class TableSummaryView(StorageErrorMixin, WorkspaceScopedAPIView):
                 "last_updated": stats.get(t.id, {}).get("last_updated"),
             }
             for t in store.schema.ssd.tables
+            if self.workspace_context.can_see_table(t.id)
         ]
         return Response(TableSummarySerializer(body, many=True).data)
 
@@ -293,6 +299,10 @@ class LookupView(StorageErrorMixin, WorkspaceScopedAPIView):
     def get(self, request: Request, workspace_id: str, table_id: str) -> Response:
         store = get_record_store(self.workspace_context.workspace)
         table = store.schema.table(table_id)
+        # Names of linked records (a sale's customer) are visible to members of the linking
+        # table, so link pickers work; the records themselves stay hidden.
+        if table.id not in titles_readable(store.schema.ssd, self.workspace_context.allowed_tables):
+            raise TableNotFound()
         try:
             limit = int(request.query_params.get("limit", 50))
         except ValueError:

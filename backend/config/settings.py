@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "anymail",
     "allauth",
     "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
     "allauth.headless",
     "apps.accounts",
     "apps.core",
@@ -49,6 +51,7 @@ INSTALLED_APPS = [
     "apps.query",
     "apps.reports",
     "apps.insights",
+    "apps.audit",
 ]
 
 MIDDLEWARE = [
@@ -131,6 +134,13 @@ REST_FRAMEWORK = {
     "DATETIME_FORMAT": "iso-8601",
     # One error shape everywhere: code, plain-language message, field details.
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
+    # Rate limits per person (spec section 20): Ask calls the AI model; queries hit the
+    # database. Views opt in with throttle_scope.
+    "DEFAULT_THROTTLE_RATES": {
+        "ask": env("ASK_RATE", default="60/hour"),
+        "query": env("QUERY_RATE", default="600/hour"),
+        "invite": env("INVITE_RATE", default="30/hour"),
+    },
 }
 
 SPECTACULAR_SETTINGS = {
@@ -148,6 +158,9 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "HealthStatusEnum": [("ok", "ok"), ("degraded", "degraded")],
         "ServiceStatusEnum": [("ok", "ok"), ("unavailable", "unavailable")],
+        "RoleEnum": "apps.tenancy.models.Role",
+        "InviteRoleEnum": [("admin", "admin"), ("editor", "editor"), ("viewer", "viewer")],
+        "PeriodEnum": "apps.reports.serializers.PERIODS",
     },
 }
 
@@ -228,6 +241,7 @@ AI_RETRY_DELAY_FACTOR = env.float("AI_RETRY_DELAY_FACTOR", default=1.0)
 # The longest single wait before retrying an AI call, even if the provider asks for more.
 AI_MAX_RETRY_WAIT_SECONDS = env.float("AI_MAX_RETRY_WAIT_SECONDS", default=20.0)
 GENERATION_JOBS_PER_DAY = env.int("GENERATION_JOBS_PER_DAY", default=10)  # per workspace
+ASK_QUESTIONS_PER_DAY = env.int("ASK_QUESTIONS_PER_DAY", default=200)  # AI calls, per workspace
 
 # Cache: Redis when available (shared by web and workers, used for job-failure counts and
 # heartbeats), local memory otherwise.
@@ -269,7 +283,30 @@ HEADLESS_FRONTEND_URLS = {
     "account_reset_password": f"{FRONTEND_URL}/account/reset-password",
     "account_reset_password_from_key": f"{FRONTEND_URL}/account/reset-password/{{key}}",
     "account_signup": f"{FRONTEND_URL}/signup",
+    "socialaccount_login_error": f"{FRONTEND_URL}/account/provider/callback",
 }
+
+# Google sign-in (spec section 16). Off until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set
+# in .env; docs/google-sign-in.md has the setup. Google confirms the email address, so a Google
+# sign-in with the email of an existing account signs in to that account.
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
+GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", default="")
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        "APPS": (
+            [{"client_id": GOOGLE_CLIENT_ID, "secret": GOOGLE_CLIENT_SECRET}]
+            if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+            else []
+        ),
+        "SCOPE": ["profile", "email"],
+        "AUTH_PARAMS": {"access_type": "online", "prompt": "select_account"},
+        "EMAIL_AUTHENTICATION": True,
+    }
+}
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+SOCIALACCOUNT_EMAIL_VERIFICATION = "none"  # Google has already confirmed the address
+SOCIALACCOUNT_STORE_TOKENS = False
 
 # Email: one sending interface (apps.notifications), Celery jobs with retries. Locally the
 # SMTP backend points at Mailpit (http://localhost:8025); production uses Resend through

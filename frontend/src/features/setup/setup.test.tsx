@@ -51,7 +51,7 @@ function renderAt(path: string, element: ReactNode, { ws = workspace, inWorkspac
   return render(
     <QueryClientProvider client={client}>
       {inWorkspace ? (
-        <WorkspaceContext.Provider value={{ workspace: ws, ssd: null, schemaVersion: 0, offline: false }}>{routed}</WorkspaceContext.Provider>
+        <WorkspaceContext.Provider value={{ workspace: ws, ssd: null, schemaVersion: 0, offline: false, tables: [] }}>{routed}</WorkspaceContext.Provider>
       ) : (
         routed
       )}

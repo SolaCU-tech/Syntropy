@@ -55,3 +55,39 @@ export function errorsFor(response: AllauthResponse | null, param?: string): str
 export function isPending(response: AllauthResponse, flow: string): boolean {
   return response.status === 401 && !!response.data?.flows?.some((f) => f.id === flow && f.is_pending)
 }
+
+export type AuthProvider = { id: string; name: string }
+
+/** Sign-in providers the server has set up (Google only when its client is configured). */
+export async function authProviders(): Promise<AuthProvider[]> {
+  const response = await fetch(`${BASE}/config`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+  if (!response.ok) return []
+  const body = (await response.json()) as { data?: { socialaccount?: { providers?: AuthProvider[] } } }
+  return body.data?.socialaccount?.providers ?? []
+}
+
+/**
+ * Starts a provider sign-in. allauth answers with a redirect to the provider, so this is a real
+ * form post (a fetch can't follow it), and the provider sends the browser back to `callbackPath`.
+ */
+export async function startProviderSignIn(provider: string, callbackPath = '/account/provider/callback'): Promise<void> {
+  if (!csrfToken()) await api(paths.session)
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.action = `${BASE}/auth/provider/redirect`
+  const fields: Record<string, string> = {
+    provider,
+    process: 'login',
+    callback_url: `${window.location.origin}${callbackPath}`,
+    csrfmiddlewaretoken: csrfToken() ?? '',
+  }
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement('input')
+    input.type = 'hidden'
+    input.name = name
+    input.value = value
+    form.appendChild(input)
+  }
+  document.body.appendChild(form)
+  form.submit()
+}

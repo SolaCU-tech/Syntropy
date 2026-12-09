@@ -1,6 +1,6 @@
 import { CheckCircle2, Loader2, MailCheck } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { allauth, errorsFor, isPending, type AllauthResponse } from '@/api/allauth'
 import { isNetworkError } from '@/api/client'
@@ -11,6 +11,7 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import { useAuth } from './auth-context'
 import { AuthCard, FormError } from './AuthCard'
+import { GoogleButton } from './GoogleButton'
 
 const OFFLINE = 'You are offline. This needs a connection.'
 const linkClass = 'font-medium text-primary underline-offset-4 hover:underline'
@@ -59,6 +60,7 @@ export function SignupPage() {
   const nameErrors = errorsFor(result, 'first_name')
   return (
     <AuthCard title="Create your account. It takes a minute.">
+      <GoogleButton />
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="name">Your name</Label>
@@ -348,6 +350,29 @@ export function ResetPasswordPage() {
           </Link>
         )}
       </form>
+    </AuthCard>
+  )
+}
+
+/** Where Google sends people back (through the server). Signs in, or explains what went wrong. */
+export function ProviderCallbackPage() {
+  const [params] = useSearchParams()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const error = params.get('error')
+  useEffect(() => {
+    if (error) return
+    void queryClient.invalidateQueries({ queryKey: keys.session }).then(() => navigate('/', { replace: true }))
+  }, [error, queryClient, navigate])
+  if (!error) return <AuthCard title="Signing you in…">{null}</AuthCard>
+  return (
+    <AuthCard title="We couldn't sign you in with Google">
+      <p className="mb-4 text-text-secondary">
+        {error === 'cancelled' ? 'The sign-in was cancelled.' : 'Google sign-in did not finish. Try again, or use your email and password.'}
+      </p>
+      <Link to="/login" className={linkClass}>
+        Back to sign in
+      </Link>
     </AuthCard>
   )
 }
