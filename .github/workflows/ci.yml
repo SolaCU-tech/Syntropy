@@ -48,7 +48,13 @@ jobs:
       # The backup tests need a pg_dump/pg_restore of the server's version (16); the runner's
       # default client is newer and its dumps don't restore into 16.
       - name: PostgreSQL 16 client
-        run: sudo apt-get install -y --no-install-recommends postgresql-client-16
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-16
       - name: Lint
         run: ruff check .
       - name: Format
