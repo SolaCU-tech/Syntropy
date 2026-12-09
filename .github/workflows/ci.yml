@@ -116,6 +116,11 @@ jobs:
       DJANGO_DEBUG: "true"
       AI_PROVIDER: demo
       CI: "true"
+      # No MinIO or Redis in this job: uploads go to a local folder and jobs run inline.
+      UPLOAD_STORAGE: local
+      CELERY_TASK_ALWAYS_EAGER: "true"
+      # Every journey signs in from the same address; the default limit is 10 a minute.
+      LOGIN_RATE: 100/min
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

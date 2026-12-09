@@ -32,7 +32,7 @@ test('add a sales file and bring its rows in', async ({ page }) => {
 
   await expect(page.getByText('2 records added to Sales')).toBeVisible()
   await page.getByRole('link', { name: 'Imports' }).first().click()
-  await expect(page.getByText('2 added to Sales · 1 new linked records')).toBeVisible()
+  await expect(page.getByText('2 added to Sales · 1 new linked records').first()).toBeVisible()
 })
 
 test('build a custom report from the Reports page', async ({ page }) => {

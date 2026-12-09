@@ -180,6 +180,7 @@ REST_FRAMEWORK = {
     # database. Views opt in with throttle_scope.
     "DEFAULT_THROTTLE_RATES": {
         "ask": env("ASK_RATE", default="60/hour"),
+        "login": env("LOGIN_RATE", default="10/min"),
         "query": env("QUERY_RATE", default="600/hour"),
         "invite": env("INVITE_RATE", default="30/hour"),
     },
