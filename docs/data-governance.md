@@ -1,7 +1,6 @@
 # Data governance
 
-Status: **Recommended** (drafted 9 Dec 2026 for Phase 5 step 7). It becomes Agreed when Sola
-confirms it. Nothing here is legal advice: have a Nigerian data-protection lawyer check it before
+Status: **Agreed** (drafted 9 Dec 2026 for Phase 5 step 7; Sola approved it 9 Dec 2026). Nothing here is legal advice: have a Nigerian data-protection lawyer check it before
 public launch.
 
 Syntropy keeps other businesses' records. For those records, the business (workspace owner) is

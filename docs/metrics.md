@@ -1,7 +1,6 @@
 # Metrics and targets
 
-Status: **Recommended** (drafted 9 Dec 2026 for Phase 5 step 7). It becomes Agreed when Sola
-confirms it. Targets are for a typical shop (up to 10,000 sales) on the MVP host, measured at the
+Status: **Agreed** (drafted 9 Dec 2026 for Phase 5 step 7; Sola approved it 9 Dec 2026). Targets are for a typical shop (up to 10,000 sales) on the MVP host, measured at the
 server unless a line says otherwise. Revisit them after a month of real use.
 
 | Area | Target (p95 unless noted) | Measured so far |
