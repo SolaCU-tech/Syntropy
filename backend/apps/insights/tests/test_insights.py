@@ -177,10 +177,12 @@ def test_low_stock_and_concentration(store, shop):
     found = by_kind(detect(ctx(store)))
     (low,) = found["low_stock"]
     assert low.numbers["count"]["value"] == 2
+    # In stock is worked out (ADR-29): Product 2 was counted at 0 and has 2 sales since.
     assert low.sentence() == (
-        "2 products are at or below their reorder level. Product 2 has the least: 0 left."
+        "2 products are at or below their reorder level. Product 2 has 2 more sold than its "
+        "last stock count, so it needs a recount."
     )
-    assert low.link == {"table": "products", "ordering": "fld_product_stock_quantity"}
+    assert low.link == {"table": "products", "ordering": "fld_product_in_stock"}
     (share,) = found["concentration"]
     total = direct_sum(store, "2025-03-23", "2025-06-21")
     assert total == Decimal(39000)

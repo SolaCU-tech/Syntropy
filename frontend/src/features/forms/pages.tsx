@@ -8,7 +8,7 @@ import { useToast } from '@/components/toast-context'
 import { useRouteTable } from '@/features/tables/useTable'
 import { useSSD, useWorkspace } from '@/features/workspace/context'
 import { changedValues } from '@/lib/form-schema'
-import { recordTitle, singularLabel } from '@/lib/ssd'
+import { recordTitle, singularLabel, valuesForEdit } from '@/lib/ssd'
 
 import { RecordForm } from './RecordForm'
 import { saveRecord, type SaveOutcome } from './save'
@@ -112,10 +112,10 @@ export function EditRecordPage() {
           key={`${record.id}-${record.version}`}
           ssd={ssd}
           table={table}
-          initial={record.values}
+          initial={valuesForEdit(table, record.values)}
           onCancel={() => navigate(-1)}
           onSubmit={async (values) => {
-            const changes = changedValues(record.values, values)
+            const changes = changedValues(valuesForEdit(table, record.values), values)
             if (Object.keys(changes).length === 0) {
               navigate(`/w/${workspace.slug}/tables/${table.key}/${record.id}`)
               return

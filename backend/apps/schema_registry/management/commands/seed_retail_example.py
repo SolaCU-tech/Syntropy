@@ -4,6 +4,7 @@ from django.db import transaction
 
 from apps.schema_registry import registry
 from apps.schema_registry.examples import load_retail_ssd
+from apps.schema_registry.stock import track_stock
 from apps.tenancy.models import Membership, Role, Workspace
 from apps.tenancy.services import create_workspace
 
@@ -40,7 +41,13 @@ class Command(BaseCommand):
 
         if registry.get_active_version(workspace) is not None:
             _mark_active(workspace)
-            self.stdout.write(f"'{workspace.name}' already has a published schema; nothing to do.")
+            # Older copies of the example predate worked-out stock (ADR-29).
+            if track_stock(workspace, user=user):
+                self.stdout.write(f"Added worked-out stock to '{workspace.name}'.")
+            else:
+                self.stdout.write(
+                    f"'{workspace.name}' already has a published schema; nothing to do."
+                )
             return
 
         draft = registry.create_draft(workspace, load_retail_ssd(), created_by=user)

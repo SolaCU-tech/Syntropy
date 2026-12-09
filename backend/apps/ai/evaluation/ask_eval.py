@@ -102,7 +102,7 @@ QUESTIONS: list[dict[str, Any]] = [
         "q": "Which products are out of stock?",
         "gold": {
             "table": P,
-            "where": {"all": [{"field": "fld_product_stock_quantity", "op": "lte", "value": 0}]},
+            "where": {"all": [{"field": "fld_product_in_stock", "op": "lte", "value": 0}]},
             "select": [{"field": "fld_product_name"}],
         },
     },
@@ -241,7 +241,7 @@ QUESTIONS: list[dict[str, Any]] = [
         "q": "Which products have fewer than 10 in stock?",
         "gold": {
             "table": P,
-            "where": {"all": [{"field": "fld_product_stock_quantity", "op": "lt", "value": 10}]},
+            "where": {"all": [{"field": "fld_product_in_stock", "op": "lt", "value": 10}]},
             "select": [{"field": "fld_product_name"}],
         },
     },
@@ -403,6 +403,15 @@ def load_shop(store, actor) -> None:
                 actor=actor,
             )
         day += timedelta(days=1)
+    # Count the shelves after the sales, so "In stock" equals the counts above (ADR-29).
+    for product, (_name, _category, _price, stock, _level) in zip(products, PRODUCTS, strict=True):
+        store.update(
+            P,
+            product.id,
+            {"fld_product_stock_quantity": stock},
+            expected_version=product.version,
+            actor=actor,
+        )
 
 
 # --- Scoring -----------------------------------------------------------------------------

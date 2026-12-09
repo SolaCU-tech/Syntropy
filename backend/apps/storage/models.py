@@ -245,3 +245,31 @@ class RecordOrigin(models.Model):
 
     def __str__(self) -> str:
         return f"{self.table_id}/{self.record_id} from {self.source_file}"
+
+
+class BalanceAnchor(models.Model):
+    """When a record's starting number (such as a stock count) was last set (ADR-29).
+
+    A worked-out field counts only movements recorded after this moment; a record with no
+    anchor counts everything since it was created. Editing the starting number, or
+    importing the record, moves the anchor to now.
+    """
+
+    workspace = models.ForeignKey(
+        Workspace, on_delete=models.PROTECT, related_name="+", db_index=False
+    )
+    record_id = models.UUIDField()
+    # The starting field (``balance.start``), so one count can serve several balances.
+    field_id = models.CharField(max_length=ID_LENGTH)
+    set_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "balance_anchors"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace", "record_id", "field_id"], name="balance_anchor_one"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.record_id}.{self.field_id} counted at {self.set_at}"

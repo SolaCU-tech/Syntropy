@@ -475,6 +475,17 @@ def low_stock(ctx: Context) -> list[Finding]:
     if n == 1 and s.reorder is not None:
         level = "at or below its reorder level"
     numbers = {"count": text.count(n), "left": text.quantity(left)}
+    least = "{name} has the least: {left} left."
+    if left < 0:
+        # More sold than the last count: the count is out of date (ADR-29).
+        numbers = {"count": text.count(n), "over": text.quantity(-left)}
+        least = "{name} has {over} more sold than its last stock count, so it needs a recount."
+    looked_at = (
+        f"We work out what's in stock for every {thing} (its last stock count, less what was "
+        "sold since)"
+        if s.stock.balance is not None
+        else f"We look at the {s.stock.label.lower()} of every {thing}"
+    )
     ids = ",".join(sorted(i for i, _, _ in s.low))
     return [
         Finding(
@@ -484,14 +495,14 @@ def low_stock(ctx: Context) -> list[Finding]:
             title="Running low",
             template=(
                 f"{{count}} {text.plural(n, thing, things)} {text.plural(n, 'is', 'are')} {level}. "
-                f"{{name}} has the least: {{left}} left."
+                + least
             ),
             numbers=numbers,
             names={"name": name},
             headline="count",
             query=s.query,
             why=(
-                f"We look at the {s.stock.label.lower()} of every {thing}"
+                looked_at
                 + (
                     f" and compare it with its {s.reorder.label.lower()}."
                     if s.reorder is not None

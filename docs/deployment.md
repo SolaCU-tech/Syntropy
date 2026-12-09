@@ -98,6 +98,10 @@ Resend's `onboarding@resend.dev` only sends to your own address. Before inviting
 4. `python manage.py migrate` (no-op if the versions match), then start everything again.
 5. Note the incident in the log described in `docs/data-governance.md`.
 
+## One-off steps after upgrading
+
+- **Worked-out stock (ADR-29, December 2026).** Workspaces built before this change keep a typed-in stock number. Run `python manage.py add_stock_tracking` once after `migrate`: each workspace whose structure has a stock number and sales linked to its products gets a worked-out "In stock" field, as a new structure version. The stock numbers already typed in are taken as today's count, so earlier sales don't come off them again, and the Stock levels report moves to the new field. Running it again changes nothing. `seed_demo` and `seed_retail_example` do this for the example workspace by themselves.
+
 ## Before going live
 
 - `python manage.py check --deploy` shows only the two HSTS subdomain/preload notes, which are

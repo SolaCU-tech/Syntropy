@@ -37,6 +37,7 @@ from apps.schema_registry.ssd import (
 )
 from apps.tenancy.models import Workspace
 
+from . import balances
 from .errors import (
     DuplicateValue,
     ImportValidationError,
@@ -118,18 +119,30 @@ class JsonbRecordStore:
             versions.update(
                 SchemaVersion.objects.filter(pk__in=missing).values_list("pk", "number")
             )
+        computed = balances.balance_values(
+            self.schema.ssd, self.workspace.pk, table, [r.id for r in rows]
+        )
         return [
-            self._stored(table, row, links[row.id], versions[row.schema_version_id]) for row in rows
+            self._stored(
+                table, row, links[row.id], versions[row.schema_version_id], computed.get(row.id)
+            )
+            for row in rows
         ]
 
     @staticmethod
     def _stored(
-        table: Table, row: BusinessRecord, links: dict[str, str], schema_number: int
+        table: Table,
+        row: BusinessRecord,
+        links: dict[str, str],
+        schema_number: int,
+        computed: dict[str, Any] | None = None,
     ) -> StoredRecord:
         values = {
             f.id: links.get(f.id) if f.type == LogicalType.REFERENCE else row.data.get(f.id)
             for f in table.fields
         }
+        # Worked-out fields (ADR-29) are never stored; hydrate computes them.
+        values.update(computed or {})
         return StoredRecord(
             id=row.id,
             table_id=row.table_id,
@@ -186,7 +199,8 @@ class JsonbRecordStore:
         except IntegrityError as exc:
             raise self._translate(exc, cleaned) from None
         links = {f: str(t) for f, t in cleaned.links.items() if t is not None}
-        return self._stored(table, row, links, self.schema.version.number)
+        computed = balances.balance_values(self.schema.ssd, self.workspace.pk, table, [row.id])
+        return self._stored(table, row, links, self.schema.version.number, computed.get(row.id))
 
     def _audit(self, kind: str, verb: str, table, row, actor, data=None) -> None:
         title_field = next((f for f in table.fields if f.display_role == "title"), None)
@@ -258,6 +272,12 @@ class JsonbRecordStore:
             ).delete()
             self._claim_unique_values(table_id, changed_unique, [(row.id, data)])
         self._write_links(table, row.id, cleaned.links, replace=True)
+        # A stock count was given: only movements from now on change the worked-out stock.
+        # The edit form fills the count with the current worked-out number, so saving it
+        # untouched changes nothing, and typing a counted number starts again from it.
+        recounted = [f for f in balances.start_fields(table) if f in cleaned.scalars]
+        if recounted:
+            balances.set_anchors(self.workspace, recounted, [row.id])
 
         row.data = data
         row.version = row.version + 1
@@ -413,6 +433,12 @@ class JsonbRecordStore:
                     if t is not None
                 ]
                 RecordRelationship.objects.bulk_create(links, batch_size=IMPORT_BATCH_SIZE)
+                # Imported stock counts are counts as of now: movements in the same import
+                # are already reflected in them (ADR-29).
+                for (table, _cleaned), records in zip(validated, all_records, strict=True):
+                    balances.set_anchors(
+                        self.workspace, balances.start_fields(table), [r.id for r in records]
+                    )
         except IntegrityError as exc:
             name = _constraint_name(exc)
             if name == "business_records_pkey":

@@ -55,6 +55,9 @@ several keys.
 with a limit (10 unless a number is asked for). Group keys are "g0", "g1"; for a plain list \
 of records, put the fields in select and sort by "s0", "s1"...
 - A list of records (no measures) shows the fields in select; include the title field.
+- A field with "worked_out" (such as "In stock") is computed from other records and is \
+always current. For how many are in stock, left or on hand now, use it, not the count it \
+starts from.
 - "Sales", "sold", "bought" or "spent" without saying money or how many: don't ask. Give \
 both, money first: m0 = sum of the money total field, m1 = count. When the question is \
 about items or products ("sold best", "how many cartons"), the second measure is the sum of \
@@ -292,6 +295,8 @@ def structure(ssd: SSD) -> dict[str, Any]:
                 item["links_to"] = links[f.id]
             if f.description:
                 item["description"] = f.description[:200]
+            if f.balance is not None:
+                item["worked_out"] = True
             fields.append(item)
         entry: dict[str, Any] = {"id": t.id, "label": t.label, "fields": fields}
         if t.description:

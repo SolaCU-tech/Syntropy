@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from apps.schema_registry.ssd import make_machine_key, new_id
+from apps.schema_registry.stock import add_stock_tracking
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
@@ -318,6 +319,8 @@ class _Builder:
             "relationships": relationships,
             "source_mappings": mappings,
         }
+        # Stock on hand is worked out, never typed in (ADR-29).
+        self.assumptions.extend(add_stock_tracking(document))
         return BuildResult(document, plan, self.assumptions, self.flags)
 
     def _field(

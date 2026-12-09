@@ -1185,6 +1185,28 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["AuditEvent"][];
         };
+        /**
+         * Balance
+         * @description A worked-out number (ADR-29), such as stock on hand.
+         *
+         *     Its value is ``start`` (a number on the same record, such as the last stock count) plus
+         *     every ``add`` movement minus every ``subtract`` movement, counting only movement records
+         *     created after ``start`` was last set. Nobody types it in.
+         */
+        Balance: {
+            /** Start */
+            start: string;
+            /**
+             * Add
+             * @default []
+             */
+            add: components["schemas"]["Movement"][];
+            /**
+             * Subtract
+             * @default []
+             */
+            subtract: components["schemas"]["Movement"][];
+        };
         /** @enum {unknown} */
         BlankEnum: "";
         BusinessProfile: {
@@ -1351,6 +1373,8 @@ export interface components {
             display_role: components["schemas"]["DisplayRole"] | null;
             /** @default null */
             provenance: components["schemas"]["Provenance"] | null;
+            /** @default null */
+            balance: components["schemas"]["Balance"] | null;
         };
         GenerationJob: {
             /** Format: uuid */
@@ -1701,6 +1725,17 @@ export interface components {
         Members: {
             members: components["schemas"]["Member"][];
             invitations: components["schemas"]["Invitation"][];
+        };
+        /**
+         * Movement
+         * @description Records in another table that move a balance: each links here through ``via`` (a
+         *     reference field on that table) and moves it by ``amount`` (a number on that table).
+         */
+        Movement: {
+            /** Via */
+            via: string;
+            /** Amount */
+            amount: string;
         };
         Notification: {
             readonly id: number;

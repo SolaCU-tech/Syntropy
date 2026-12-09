@@ -134,6 +134,30 @@ class Provenance(_Model):
     note: Description | None = None
 
 
+MAX_BALANCE_MOVEMENTS = 10
+
+
+class Movement(_Model):
+    """Records in another table that move a balance: each links here through ``via`` (a
+    reference field on that table) and moves it by ``amount`` (a number on that table)."""
+
+    via: FieldId
+    amount: FieldId
+
+
+class Balance(_Model):
+    """A worked-out number (ADR-29), such as stock on hand.
+
+    Its value is ``start`` (a number on the same record, such as the last stock count) plus
+    every ``add`` movement minus every ``subtract`` movement, counting only movement records
+    created after ``start`` was last set. Nobody types it in.
+    """
+
+    start: FieldId
+    add: Annotated[list[Movement], Field(max_length=MAX_BALANCE_MOVEMENTS)] = []
+    subtract: Annotated[list[Movement], Field(max_length=MAX_BALANCE_MOVEMENTS)] = []
+
+
 class FieldDef(_Model):
     id: FieldId
     key: MachineKey
@@ -152,6 +176,8 @@ class FieldDef(_Model):
     options: Annotated[list[EnumOption], Field(max_length=MAX_ENUM_OPTIONS)] | None = None
     display_role: DisplayRole | None = None
     provenance: Provenance | None = None
+    # Set for a worked-out field (ADR-29); the SSD checks the fields it names.
+    balance: Balance | None = None
 
     @model_validator(mode="after")
     def _check_type_rules(self) -> "FieldDef":
@@ -222,7 +248,25 @@ class FieldDef(_Model):
             self._check_default(where)
 
         self._check_display_role(where)
+        if self.balance is not None:
+            self._check_balance(where)
         return self
+
+    def _check_balance(self, where: str) -> None:
+        if self.type not in (LogicalType.INTEGER, LogicalType.DECIMAL):
+            raise _error(
+                "invalid_balance", "{where}: a worked-out field must be a number", where=where
+            )
+        if self.required or self.unique or self.default is not None:
+            raise _error(
+                "invalid_balance",
+                "{where}: a worked-out field can't be required, unique or have a default",
+                where=where,
+            )
+        if not self.balance.add and not self.balance.subtract:  # type: ignore[union-attr]
+            raise _error(
+                "invalid_balance", "{where}: a worked-out field needs a movement", where=where
+            )
 
     def _check_default(self, where: str) -> None:
         value, t = self.default, self.type
@@ -393,6 +437,7 @@ class SSD(_Model):
         self._check_unique_table_keys()
         self._check_relationships(tables)
         self._check_mappings(tables)
+        self._check_balances(tables)
         return self
 
     def _check_unique_ids(self) -> None:
@@ -501,6 +546,54 @@ class SSD(_Model):
                     "Source mapping '{id}' points at a table or field that doesn't exist",
                     id=mapping.id,
                 )
+
+    def _check_balances(self, tables: dict[str, Table]) -> None:
+        numeric = (LogicalType.INTEGER, LogicalType.DECIMAL)
+        rels = {r.from_field: r for r in self.relationships}
+        for table in self.tables:
+            for field in table.fields:
+                balance = field.balance
+                if balance is None:
+                    continue
+                where = f"Field '{table.key}.{field.key}'"
+                start = table.field_by_id(balance.start)
+                if start is None or start.type not in numeric or start.balance is not None:
+                    raise _error(
+                        "invalid_balance",
+                        "{where}: the starting field must be a typed-in number on the same table",
+                        where=where,
+                    )
+                for move in [*balance.add, *balance.subtract]:
+                    rel = rels.get(move.via)
+                    source = tables.get(rel.from_table) if rel is not None else None
+                    amount = source.field_by_id(move.amount) if source is not None else None
+                    if (
+                        rel is None
+                        or rel.to_table != table.id
+                        or rel.to_field is not None
+                        or amount is None
+                        or amount.type not in numeric
+                        or amount.balance is not None
+                    ):
+                        raise _error(
+                            "invalid_balance",
+                            "{where}: each movement must be a typed-in number on a table "
+                            "that links here",
+                            where=where,
+                        )
+        for mapping in self.source_mappings:
+            table = tables[mapping.table]
+            field = table.field_by_id(mapping.field)
+            if field is not None and field.balance is not None:
+                raise _error(
+                    "invalid_balance",
+                    "Source mapping '{id}' points at a worked-out field",
+                    id=mapping.id,
+                )
+
+    def balance_fields(self) -> list[tuple[Table, FieldDef]]:
+        """Every worked-out field, with its table."""
+        return [(t, f) for t in self.tables for f in t.fields if f.balance is not None]
 
     # Lookups used by the registry and, later, the storage and query engines.
 

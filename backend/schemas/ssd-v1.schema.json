@@ -1,5 +1,39 @@
 {
   "$defs": {
+    "Balance": {
+      "additionalProperties": false,
+      "description": "A worked-out number (ADR-29), such as stock on hand.\n\nIts value is ``start`` (a number on the same record, such as the last stock count) plus\nevery ``add`` movement minus every ``subtract`` movement, counting only movement records\ncreated after ``start`` was last set. Nobody types it in.",
+      "properties": {
+        "add": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Movement"
+          },
+          "maxItems": 10,
+          "title": "Add",
+          "type": "array"
+        },
+        "start": {
+          "pattern": "^fld_[a-z0-9_]{3,48}$",
+          "title": "Start",
+          "type": "string"
+        },
+        "subtract": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Movement"
+          },
+          "maxItems": 10,
+          "title": "Subtract",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start"
+      ],
+      "title": "Balance",
+      "type": "object"
+    },
     "Cardinality": {
       "enum": [
         "many_to_one",
@@ -55,6 +89,17 @@
     "FieldDef": {
       "additionalProperties": false,
       "properties": {
+        "balance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Balance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "currency": {
           "anyOf": [
             {
@@ -258,6 +303,28 @@
       ],
       "title": "LogicalType",
       "type": "string"
+    },
+    "Movement": {
+      "additionalProperties": false,
+      "description": "Records in another table that move a balance: each links here through ``via`` (a\nreference field on that table) and moves it by ``amount`` (a number on that table).",
+      "properties": {
+        "amount": {
+          "pattern": "^fld_[a-z0-9_]{3,48}$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "via": {
+          "pattern": "^fld_[a-z0-9_]{3,48}$",
+          "title": "Via",
+          "type": "string"
+        }
+      },
+      "required": [
+        "via",
+        "amount"
+      ],
+      "title": "Movement",
+      "type": "object"
     },
     "Provenance": {
       "additionalProperties": false,

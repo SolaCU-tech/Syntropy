@@ -232,6 +232,42 @@ def test_build_repairs_and_flags_instead_of_trusting_the_model():
     assert {m.column for m in ssd.source_mappings} == {"Customer", "Amount", "Status"}
 
 
+def test_build_adds_worked_out_stock():
+    """ADR-29: a products table with a stock number, sold through Sales, gets In stock."""
+    proposal = Proposal.model_validate(
+        {
+            "business_summary": "A shop",
+            "confidence": 0.9,
+            "tables": [
+                {
+                    "label": "Products",
+                    "fields": [
+                        {"label": "Name", "kind": "text", "role": "title"},
+                        {"label": "Quantity in stock", "kind": "integer", "role": "quantity"},
+                    ],
+                },
+                {
+                    "label": "Sales",
+                    "fields": [
+                        {"label": "Date", "kind": "date", "role": "date"},
+                        {"label": "Product", "kind": "link", "links_to": "Products"},
+                        {"label": "Quantity", "kind": "integer", "role": "quantity"},
+                    ],
+                },
+            ],
+        }
+    )
+    built = build_ssd(proposal, [], currency="NGN")
+    ssd = parse_ssd(built.document)
+    products = ssd.tables[0]
+    labels = [f.label for f in products.fields]
+    assert labels == ["Name", "Stock count", "In stock"]
+    in_stock = products.fields[2]
+    assert in_stock.balance is not None and in_stock.balance.start == products.fields[1].id
+    (note,) = [a for a in built.assumptions if a["kind"] == "stock_tracking"]
+    assert "Added 'In stock' to Products" in note["message"]
+
+
 # --- Groq (testing provider) ----------------------------------------------------------------
 
 from apps.ai.providers.groq import GroqProvider  # noqa: E402

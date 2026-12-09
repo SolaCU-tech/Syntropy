@@ -157,6 +157,11 @@ def design_summary(document: dict[str, Any], plan: dict[str, dict[str, Any]]) ->
                         **({"role": f["display_role"]} if f.get("display_role") else {}),
                         **({"required": True} if f.get("required") else {}),
                         **(
+                            {"worked_out": "stock count + received - sold, not from a column"}
+                            if f.get("balance")
+                            else {}
+                        ),
+                        **(
                             {"options": [o["label"] for o in f["options"]]}
                             if f.get("options")
                             else {}

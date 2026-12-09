@@ -106,7 +106,8 @@ def _sheet(imp: DataImport) -> SheetData | None:
 
 
 def importable_fields(table: Table):
-    return [f for f in table.fields if f.type in IMPORTABLE]
+    # Worked-out fields such as In stock (ADR-29) are never filled from a file.
+    return [f for f in table.fields if f.type in IMPORTABLE and f.balance is None]
 
 
 def suggest_columns(ssd: SSD, table: Table, headers: list[str]) -> dict[str, str]:
