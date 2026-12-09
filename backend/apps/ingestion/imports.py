@@ -36,7 +36,7 @@ from apps.storage.store import get_record_store
 from apps.tenancy.models import Workspace
 
 from . import cells
-from .mapping import ASSUMED, MUST, Item, MappingResult, run_mapping
+from .mapping import ASSUMED, MUST, Item, MappingResult, link_key_fields, run_mapping
 from .models import DataImport, SourceFile
 from .profiling import SheetData
 from .uploads import delete_upload, load_source, store_upload
@@ -80,18 +80,19 @@ def _title(table: Table):
 
 
 def existing_names(workspace: Workspace, table: Table) -> dict[str, str]:
-    """{normalized title: "existing:<record id>"} for the records already in a table."""
-    title = _title(table)
-    if title is None:
+    """{normalized name or identifier: "existing:<record id>"} for the records already in a
+    table, so a link can name a record by its title or by a unique code, tag or number."""
+    fields = link_key_fields(table)
+    if not fields:
         return {}
     names: dict[str, str] = {}
     rows = BusinessRecord.objects.filter(workspace=workspace, table_id=table.id).values_list(
-        "id", f"data__{title.id}"
+        "id", *(f"data__{f.id}" for f in fields)
     )
-    for rid, name in rows.iterator(chunk_size=2000):
-        if name is None:
-            continue
-        names.setdefault(cells.normalize_key(str(name)), f"existing:{rid}")
+    for rid, *values in rows.iterator(chunk_size=2000):
+        for value in values:
+            if value is not None:
+                names.setdefault(cells.normalize_key(str(value)), f"existing:{rid}")
     return names
 
 
