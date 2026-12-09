@@ -1,0 +1,196 @@
+{
+  "title": "School register where siblings share a guardian phone",
+  "tests": "Database integrity across domains: the admission number is unique; the class is shared by many students; a guardian phone repeats for siblings, so it is not unique even though phones usually identify people.",
+  "business": {
+    "name": "Brightway Academy",
+    "business_type": "school",
+    "description": "Private secondary school. This is my student register with each student's class, fees and guardian's phone.",
+    "quick_facts": [
+      "I track customers"
+    ],
+    "currency": "NGN"
+  },
+  "workbook": {
+    "name": "school.xlsx",
+    "sheets": {
+      "Students": [
+        [
+          "Admission Number",
+          "Student name",
+          "Class",
+          "Guardian phone",
+          "Term fee"
+        ],
+        [
+          "BWA/2024/001",
+          "Tolu Bakare",
+          "JSS1 A",
+          "08051230001",
+          150000
+        ],
+        [
+          "BWA/2024/002",
+          "Seun Bakare",
+          "JSS3 B",
+          "08051230001",
+          165000
+        ],
+        [
+          "BWA/2024/003",
+          "Amina Yusuf",
+          "JSS1 A",
+          "08051230003",
+          150000
+        ],
+        [
+          "BWA/2024/004",
+          "David Okon",
+          "SS1 A",
+          "08051230004",
+          180000
+        ],
+        [
+          "BWA/2024/005",
+          "Grace Okon",
+          "JSS1 A",
+          "08051230004",
+          150000
+        ],
+        [
+          "BWA/2024/006",
+          "Peter Eze",
+          "JSS3 B",
+          "08051230006",
+          165000
+        ]
+      ]
+    }
+  },
+  "files": [
+    "school.xlsx"
+  ],
+  "expected": {
+    "tables": [
+      {
+        "label": "Students",
+        "aliases": [
+          "Pupils",
+          "Register"
+        ],
+        "fields": [
+          {
+            "label": "Admission Number",
+            "aliases": [
+              "Admission no",
+              "Student ID"
+            ],
+            "type": "text",
+            "unique": true
+          },
+          {
+            "label": "Name",
+            "aliases": [
+              "Student name"
+            ],
+            "type": "text"
+          },
+          {
+            "label": "Class",
+            "aliases": [],
+            "type": [
+              "text",
+              "enum"
+            ],
+            "unique": false
+          },
+          {
+            "label": "Guardian phone",
+            "aliases": [
+              "Parent phone"
+            ],
+            "type": "text",
+            "unique": false
+          },
+          {
+            "label": "Term fee",
+            "aliases": [
+              "Fee",
+              "School fees"
+            ],
+            "type": "decimal",
+            "unique": false
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "counts": {
+      "Students": 6
+    },
+    "totals": [
+      {
+        "table": "Students",
+        "field": "Term fee",
+        "value": "960000.00"
+      }
+    ],
+    "review_items": {}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A private secondary school's student register.",
+    "confidence": 0.9,
+    "assumptions": [],
+    "tables": [
+      {
+        "label": "Students",
+        "icon": "users",
+        "source_file": "school.xlsx",
+        "source_sheet": "Students",
+        "one_record_per": "row",
+        "fields": [
+          {
+            "label": "Admission Number",
+            "kind": "text",
+            "source_column": "Admission Number",
+            "required": true,
+            "unique": true,
+            "role": null
+          },
+          {
+            "label": "Student name",
+            "kind": "text",
+            "source_column": "Student name",
+            "required": true,
+            "unique": false,
+            "role": "title"
+          },
+          {
+            "label": "Class",
+            "kind": "text",
+            "source_column": "Class",
+            "required": false,
+            "unique": false,
+            "role": null
+          },
+          {
+            "label": "Guardian phone",
+            "kind": "text",
+            "source_column": "Guardian phone",
+            "required": false,
+            "unique": false,
+            "role": null
+          },
+          {
+            "label": "Term fee",
+            "kind": "money",
+            "source_column": "Term fee",
+            "required": false,
+            "unique": false,
+            "role": "money"
+          }
+        ]
+      }
+    ]
+  }
+}

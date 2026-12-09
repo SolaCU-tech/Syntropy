@@ -293,3 +293,77 @@ def test_a_required_value_that_cant_be_read_stops_activation(owner_client):
     assert "couldn't be saved, so nothing was imported" in job["activation_error"]
     assert "This field is required." in job["activation_error"]
     assert not BusinessRecord.objects.filter(workspace_id=ws).exists()
+
+
+def _unique_date_build(client):
+    """Case 01 with Sales' Date marked unique: the file repeats dates (13/01/2024 twice).
+
+    The builder normally refuses a unique mark on a column that repeats; it is switched off
+    here so the review's own safety net is what's tested."""
+    import copy
+    from unittest import mock
+
+    ws = onboard(client)
+    proposal = copy.deepcopy(case("01")["gold_proposal"])
+    sales = next(t for t in proposal["tables"] if t["label"] == "Sales")
+    next(f for f in sales["fields"] if f["label"] == "Date")["unique"] = True
+    with mock.patch(
+        "apps.ingestion.pipeline.column_repeats", return_value=(frozenset(), frozenset())
+    ):
+        generate(client, ws, proposal)
+    review = client.get(f"/api/workspaces/{ws}/review/").data
+    item = next(i for g in review["groups"] for i in g["items"] if i["kind"] == "unique_repeats")
+    return ws, review, item
+
+
+def decide(client, ws, item, choice):
+    response = client.post(
+        f"/api/workspaces/{ws}/review-items/resolve/",
+        {"decisions": [{"item": item["id"], "choice": choice}]},
+        format="json",
+    )
+    assert response.status_code == 200, response.data
+
+
+def test_repeats_in_a_unique_field_are_the_owners_decision(owner_client):
+    client, _user = owner_client
+    ws, review, item = _unique_date_build(client)
+    assert not review["can_activate"]  # must decide before activating
+    assert item["choices"] == ["keep_first", "allow_repeats"]
+    assert "should be different for every sale" in item["message"]
+    assert "(rows 2 and 3)" in item["message"]
+    assert f"would leave out {item['payload']['repeats']} of your" in item["message"]
+
+
+def test_keep_one_per_value_leaves_the_repeat_rows_out(owner_client):
+    client, _user = owner_client
+    ws, review, item = _unique_date_build(client)
+    sales = next(t for t in review["tables"] if t["label"] == "Sales")
+    decide(client, ws, item, "keep_first")
+    assert activate(client, ws).status_code == 202
+    job = latest_job(client, ws)
+    assert job["activation_status"] == "done", job["activation_error"]
+    saved = BusinessRecord.objects.filter(workspace_id=ws, table_id=sales["id"]).count()
+    assert saved == sales["records"] - item["payload"]["repeats"]
+
+
+def test_allow_repeats_keeps_every_row(owner_client):
+    client, _user = owner_client
+    ws, review, item = _unique_date_build(client)
+    sales = next(t for t in review["tables"] if t["label"] == "Sales")
+    decide(client, ws, item, "allow_repeats")
+    assert activate(client, ws).status_code == 202
+    job = latest_job(client, ws)
+    assert job["activation_status"] == "done", job["activation_error"]
+    saved = BusinessRecord.objects.filter(workspace_id=ws, table_id=sales["id"]).count()
+    assert saved == sales["records"]
+
+
+def test_a_refused_import_names_fields_not_ids():
+    job = GenerationJob()
+    exc = ImportValidationError(
+        {3: {"fld_399ded307943": ["Same value as row 0."]}}, table_id="tbl_unknown"
+    )
+    message = activation._explain(exc, job)
+    assert "fld_" not in message and "row 0" not in message
+    assert message.startswith("1 record in a table couldn't be saved")

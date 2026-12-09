@@ -155,6 +155,9 @@ class SourceSheet:
     file: str
     sheet: str
     headers: list[str]
+    # Columns whose values repeat in the file, and columns filled on every row with no repeats.
+    repeating: frozenset[str] = frozenset()
+    distinct: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -180,6 +183,21 @@ _TRANSFORMS = {
     "link": "link_lookup",
 }
 _ICON_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+_IDENTIFIER_WORDS = frozenset(
+    {
+        *("id", "code", "tag", "no", "num", "number", "ref", "reference", "sku", "serial"),
+        *("lot", "invoice", "receipt", "barcode", "account", "plate"),
+        *("email", "e-mail", "phone", "mobile", "tel", "telephone"),
+    }
+)
+
+
+def looks_like_identifier(header: str | None) -> bool:
+    """A column name that reads as an identifier: Asset_Tag, Order No, Customer Email."""
+    words = re.split(r"[\s._/#-]+|(?<=[a-z])(?=[A-Z])", header or "")
+    return any(w.casefold() in _IDENTIFIER_WORDS for w in words if w) or "#" in (header or "")
 
 
 def _norm(text: str | None) -> str:
@@ -323,6 +341,59 @@ class _Builder:
         self.assumptions.extend(add_stock_tracking(document))
         return BuildResult(document, plan, self.assumptions, self.flags)
 
+    def _unique(
+        self,
+        ptable: ProposedTable,
+        pfield: ProposedField,
+        source: SourceSheet | None,
+        column: str | None,
+    ) -> bool:
+        """The AI's unique mark, checked against the owner's file (database integrity first).
+
+        * An identifier-like column (code, tag, number, email, phone) keeps its unique rule
+          even when values repeat: that is a data problem the owner decides at review.
+        * A descriptive column (a place, category, role) whose values repeat is not unique;
+          the AI was wrong and the rule is dropped, shown under "What we assumed".
+        * An identifier-like column the AI left alone, filled on every row with no repeats,
+          is made unique, also shown under "What we assumed"."""
+        unique = bool(pfield.unique)
+        if (
+            not column
+            or source is None
+            or pfield.kind == "link"
+            or ptable.one_record_per == "distinct_title"
+        ):
+            return unique
+        identifier = looks_like_identifier(column) or looks_like_identifier(pfield.label)
+        if unique and column in source.repeating and not identifier:
+            self.assumptions.append(
+                {
+                    "kind": "type_choice",
+                    "table": ptable.label,
+                    "field": pfield.label,
+                    "message": f"Many {ptable.label.lower()} share the same {pfield.label}, "
+                    "so it doesn't have to be different for each one.",
+                }
+            )
+            return False
+        if (
+            not unique
+            and identifier
+            and column in source.distinct
+            and pfield.kind in ("text", "integer")
+        ):
+            self.assumptions.append(
+                {
+                    "kind": "type_choice",
+                    "table": ptable.label,
+                    "field": pfield.label,
+                    "message": f"Made {pfield.label} different for every record: it looks "
+                    "like an identifier and no value repeats in your file.",
+                }
+            )
+            return True
+        return unique
+
     def _field(
         self,
         ptable: ProposedTable,
@@ -348,6 +419,7 @@ class _Builder:
                         "It starts empty.",
                     }
                 )
+        unique = self._unique(ptable, pfield, source, column)
         key = make_machine_key(pfield.label, field_keys)
         field_keys.add(key)
         fdoc: dict[str, Any] = {
@@ -356,7 +428,7 @@ class _Builder:
             "label": pfield.label,
             "description": pfield.description,
             "required": bool(pfield.required),
-            "unique": bool(pfield.unique),
+            "unique": unique,
             "provenance": {
                 "origin": "ai",
                 "source_file": source.file if (source and column) else None,

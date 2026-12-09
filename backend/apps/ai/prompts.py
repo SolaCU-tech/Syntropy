@@ -41,6 +41,12 @@ from the market), leave it out and suggest it in assumptions.
 for measured quantities; date for dates; enum only for a short fixed list of statuses or \
 categories (give the options); link for a value naming a record in another table; text for \
 everything else, including phone numbers.
+- unique is true only for a true identifier that no two records can share: a code, \
+reference or tag number, an email, a phone number, or a person's or product's name. Think \
+about what the column means: places (branch, ward, depot, location, city), categories, \
+types, roles, classes, statuses, dates and amounts are shared by many records, so they are \
+never unique. If any value already repeats in the column (distinct is less than filled, or a \
+value appears twice in the samples or sample rows), it is not unique.
 - Mark exactly one text field per table with role "title" (the record's name). Use role \
 "quantity" for counts and "status" for an enum status.
 - Don't invent business facts or columns the data doesn't support. Do not add totals rows \

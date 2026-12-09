@@ -26,6 +26,7 @@ from apps.ai.providers import JsonRequest
 from apps.ai.qa import QA_JSON_SCHEMA, QAReport
 from apps.schema_registry.ssd import SSD, SSDValidationError, parse_ssd
 
+from . import cells
 from .mapping import ASSUMED, MUST, Item, MappingResult, SheetKey, run_mapping
 from .profiling import SheetData, profile_sheet
 
@@ -64,6 +65,36 @@ def _fp(*parts: str) -> str:
 
 def sheets_by_key(sources: list[SourceInput]) -> dict[SheetKey, SheetData]:
     return {(s.file, sheet.name): sheet for s in sources for sheet in s.sheets}
+
+
+def column_repeats(sheet: SheetData) -> tuple[frozenset[str], frozenset[str]]:
+    """(headers whose filled values repeat, headers filled on every row with no repeats).
+
+    The builder uses these to check the AI's unique marks against the owner's file."""
+    repeating, distinct = set(), set()
+    for i, header in enumerate(sheet.headers):
+        seen: set[str] = set()
+        blanks = 0
+        for value in sheet.column(i):
+            if cells.is_blank(value):
+                blanks += 1
+                continue
+            k = cells.normalize_key(value)
+            if k in seen:
+                repeating.add(header)
+                break
+            seen.add(k)
+        else:
+            if not blanks and len(seen) >= 2:
+                distinct.add(header)
+    return frozenset(repeating), frozenset(distinct)
+
+
+def _source_sheet(file: str, sheet: SheetData) -> SourceSheet:
+    repeating, distinct = column_repeats(sheet)
+    return SourceSheet(
+        file=file, sheet=sheet.name, headers=sheet.headers, repeating=repeating, distinct=distinct
+    )
 
 
 def build_payload(business: BusinessInput, sources: list[SourceInput]) -> dict[str, Any]:
@@ -111,12 +142,7 @@ def propose_and_check(
 
     built = build_ssd(
         proposal,
-        [
-            SourceSheet(file=s.file, sheet=sheet.name, headers=sheet.headers)
-            for s in sources
-            for sheet in s.sheets
-            if sheet.headers
-        ],
+        [_source_sheet(s.file, sheet) for s in sources for sheet in s.sheets if sheet.headers],
         currency=business.currency,
     )
     try:

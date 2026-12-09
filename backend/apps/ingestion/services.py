@@ -366,8 +366,13 @@ def refresh_mapping(
         sources = load_sources(job)
     decisions = decisions_for(job)
     document = registry.to_document(job.draft)
-    _ssd, result = map_and_collect(document, job.plan, sources, decisions)
-    items = [Item(**i) for i in job.base_items] + result.items
+    ssd, result = map_and_collect(document, job.plan, sources, decisions)
+    # The design says "no two the same" but the files repeat: the owner decides (a unique
+    # field would otherwise refuse those records at activation).
+    unique_items, relaxed = settle_repeated_unique(document, ssd, result, decisions)
+    if relaxed:
+        job.draft = registry.update_draft(job.draft, document)
+    items = [Item(**i) for i in job.base_items] + result.items + unique_items
     _sync_items(job, items)
     job.reconciliation = result.reconciliation
     job.table_counts = result.counts()
@@ -375,6 +380,135 @@ def refresh_mapping(
     job.rows_matched = result.rows_matched
     job.save(update_fields=["reconciliation", "table_counts", "rows_read", "rows_matched"])
     return result
+
+
+UNIQUE_CHOICES = ["keep_first", "allow_repeats"]
+
+
+def settle_repeated_unique(
+    document: dict[str, Any], ssd, result: MappingResult, decisions: dict[str, dict[str, Any]]
+) -> tuple[list[Item], bool]:
+    """Unique fields whose values repeat in the owner's files: the owner decides (must decide).
+
+    * ``keep_first``: one record per value. Later repeat rows are left out of ``result`` (links
+      to them go to the kept record, totals are adjusted) and listed in the item.
+    * ``allow_repeats``: the field stops being unique; ``document`` is changed.
+
+    Returns the items and whether ``document`` changed."""
+    from apps.storage.values import unique_key
+
+    items: list[Item] = []
+    changed = False
+    for table in ssd.tables:
+        staged = result.tables.get(table.id)
+        if staged is None:
+            continue
+        for f in table.fields:
+            if not f.unique or f.type == "reference":
+                continue
+            first_by_key: dict[str, str] = {}
+            repeats: list[tuple[str, str]] = []  # (repeat record key, kept record key)
+            for key, record in staged.records.items():
+                value = record.values.get(f.id)
+                if value is None:
+                    continue
+                vkey = unique_key(f, value)
+                if vkey in first_by_key:
+                    repeats.append((key, first_by_key[vkey]))
+                else:
+                    first_by_key[vkey] = key
+            if not repeats:
+                continue
+            fingerprint = f"unique_repeats|{f.id}"
+            choice = (decisions.get(fingerprint) or {}).get("choice")
+            example_key, kept_key = repeats[0]
+            value = staged.records[example_key].values.get(f.id)
+            rows = sorted(
+                {
+                    *staged.records[kept_key].source_rows[:1],
+                    *staged.records[example_key].source_rows[:1],
+                }
+            )
+            skipped_rows = sorted(r for k, _ in repeats for r in staged.records[k].source_rows)
+            where = f" (rows {rows[0]} and {rows[1]})" if len(rows) == 2 else ""
+            n = len(repeats)
+            total = len(staged.records)
+            one, many = _singular(table.label), table.label.lower()
+            # Many repeats mean the column isn't an identifier (a place, a category): the
+            # likely answer is to allow repeats, so it comes first and the message says so.
+            mostly_repeats = n * 4 >= total
+            advice = (
+                f" Most likely {f.label.lower()} is shared by many {many}, so allow repeats."
+                if mostly_repeats
+                else ""
+            )
+            choices = ["allow_repeats", "keep_first"] if mostly_repeats else list(UNIQUE_CHOICES)
+            items.append(
+                Item(
+                    fingerprint=fingerprint,
+                    kind="unique_repeats",
+                    severity=MUST,
+                    message=f"{f.label} should be different for every {one}, but "
+                    f"{n} row{'s' if n != 1 else ''} repeat a value, for example "
+                    f"'{value}'{where}. Keeping one {one} per {f.label.lower()} would leave "
+                    f"out {n} of your {total} {many}; allowing repeats keeps them all."
+                    f"{advice}",
+                    group_key=f"unique|{f.id}",
+                    table_id=table.id,
+                    field_id=f.id,
+                    choices=choices,
+                    payload={
+                        "table": table.label,
+                        "records": total,
+                        "field": f.label,
+                        "repeats": n,
+                        "skipped_rows": skipped_rows[:200],
+                    },
+                    settled=choice in UNIQUE_CHOICES,
+                )
+            )
+            if choice == "allow_repeats":
+                for tdoc in document["tables"]:
+                    for fdoc in tdoc["fields"]:
+                        if fdoc["id"] == f.id:
+                            fdoc["unique"] = False
+                changed = True
+            elif choice == "keep_first":
+                _drop_repeats(result, table.id, dict(repeats))
+    return items, changed
+
+
+def _singular(label: str) -> str:
+    word = label.strip().lower()
+    if word.endswith("ies"):
+        return word[:-3] + "y"
+    return word[:-1] if word.endswith("s") and not word.endswith("ss") else word
+
+
+def _drop_repeats(result: MappingResult, table_id: str, kept_for: dict[str, str]) -> None:
+    """Leave repeat records out; links to them point at the kept record; totals follow."""
+    from decimal import Decimal
+
+    staged = result.tables[table_id]
+    removed = {key: staged.records.pop(key) for key in kept_for if key in staged.records}
+    for other in result.tables.values():
+        for record in other.records.values():
+            for field_id, target in list(record.links.items()):
+                if target in kept_for:
+                    record.links[field_id] = kept_for[target]
+    for entry in result.reconciliation:
+        if entry.get("kind") != "total" or entry.get("table_id") != table_id:
+            continue
+        less = sum(
+            (Decimal(str(r.values.get(entry["field_id"]) or 0)) for r in removed.values()),
+            Decimal(0),
+        )
+        if less:
+            imported = Decimal(entry["imported"]) - less
+            entry["imported"] = format(imported.quantize(Decimal("0.01")), "f")
+            difference = imported - Decimal(entry["source"])
+            entry["difference"] = format(difference.quantize(Decimal("0.01")), "f")
+            entry["matches"] = difference == 0
 
 
 def _sync_items(job: GenerationJob, items: list[Item]) -> None:
@@ -545,7 +679,7 @@ def _apply_structure(job: GenerationJob, operations: list[dict[str, Any]]) -> No
         else:
             raise ValidationError({"operations": [f"Unknown change '{kind}'."]})
     try:
-        registry.update_draft(job.draft, document)
+        job.draft = registry.update_draft(job.draft, document)
     except SSDValidationError as exc:
         raise ValidationError({"operations": [e["message"] for e in exc.errors[:5]]}) from exc
     except registry.RegistryError as exc:
