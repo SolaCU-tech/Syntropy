@@ -1,0 +1,225 @@
+{
+  "title": "Clinic patient list with shared wards",
+  "tests": "Database integrity across domains: the patient number is an identifier and unique; the ward and doctor are shared by many patients, so not unique even though each is a short name.",
+  "business": {
+    "name": "St Luke's Family Clinic",
+    "business_type": "clinic",
+    "description": "Small clinic. I keep a list of admitted patients with their ward, doctor and phone.",
+    "quick_facts": [
+      "I track customers"
+    ],
+    "currency": "NGN"
+  },
+  "workbook": {
+    "name": "clinic.xlsx",
+    "sheets": {
+      "Patients": [
+        [
+          "Patient No",
+          "Full name",
+          "Ward",
+          "Doctor",
+          "Phone",
+          "Admitted on"
+        ],
+        [
+          "PT-1001",
+          "Chiamaka Obi",
+          "Maternity",
+          "Dr Adeyemi",
+          "08031110001",
+          {
+            "date": "2024-09-02"
+          }
+        ],
+        [
+          "PT-1002",
+          "Ibrahim Sule",
+          "General",
+          "Dr Okafor",
+          "08031110002",
+          {
+            "date": "2024-09-02"
+          }
+        ],
+        [
+          "PT-1003",
+          "Funke Ajayi",
+          "Maternity",
+          "Dr Adeyemi",
+          "08031110003",
+          {
+            "date": "2024-09-03"
+          }
+        ],
+        [
+          "PT-1004",
+          "Emeka Nwosu",
+          "Children",
+          "Dr Bello",
+          "08031110004",
+          {
+            "date": "2024-09-04"
+          }
+        ],
+        [
+          "PT-1005",
+          "Aisha Musa",
+          "General",
+          "Dr Okafor",
+          "08031110005",
+          {
+            "date": "2024-09-05"
+          }
+        ],
+        [
+          "PT-1006",
+          "Kunle Ade",
+          "General",
+          "Dr Bello",
+          "08031110006",
+          {
+            "date": "2024-09-05"
+          }
+        ]
+      ]
+    }
+  },
+  "files": [
+    "clinic.xlsx"
+  ],
+  "expected": {
+    "tables": [
+      {
+        "label": "Patients",
+        "aliases": [
+          "Admissions"
+        ],
+        "fields": [
+          {
+            "label": "Patient No",
+            "aliases": [
+              "Patient number",
+              "Patient ID"
+            ],
+            "type": "text",
+            "unique": true
+          },
+          {
+            "label": "Name",
+            "aliases": [
+              "Full name",
+              "Patient name"
+            ],
+            "type": "text"
+          },
+          {
+            "label": "Ward",
+            "aliases": [],
+            "type": [
+              "text",
+              "enum"
+            ],
+            "unique": false
+          },
+          {
+            "label": "Doctor",
+            "aliases": [],
+            "type": [
+              "text",
+              "enum"
+            ],
+            "unique": false
+          },
+          {
+            "label": "Phone",
+            "aliases": [
+              "Phone number"
+            ],
+            "type": "text"
+          },
+          {
+            "label": "Admitted on",
+            "aliases": [
+              "Admission date",
+              "Date admitted"
+            ],
+            "type": "date",
+            "unique": false
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "counts": {
+      "Patients": 6
+    },
+    "totals": [],
+    "review_items": {}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A small clinic tracking admitted patients.",
+    "confidence": 0.9,
+    "assumptions": [],
+    "tables": [
+      {
+        "label": "Patients",
+        "icon": "users",
+        "source_file": "clinic.xlsx",
+        "source_sheet": "Patients",
+        "one_record_per": "row",
+        "fields": [
+          {
+            "label": "Patient No",
+            "kind": "text",
+            "source_column": "Patient No",
+            "required": true,
+            "unique": true,
+            "role": null
+          },
+          {
+            "label": "Full name",
+            "kind": "text",
+            "source_column": "Full name",
+            "required": true,
+            "unique": false,
+            "role": "title"
+          },
+          {
+            "label": "Ward",
+            "kind": "text",
+            "source_column": "Ward",
+            "required": false,
+            "unique": false,
+            "role": null
+          },
+          {
+            "label": "Doctor",
+            "kind": "text",
+            "source_column": "Doctor",
+            "required": false,
+            "unique": false,
+            "role": null
+          },
+          {
+            "label": "Phone",
+            "kind": "text",
+            "source_column": "Phone",
+            "required": false,
+            "unique": false,
+            "role": null
+          },
+          {
+            "label": "Admitted on",
+            "kind": "date",
+            "source_column": "Admitted on",
+            "required": false,
+            "unique": false,
+            "role": "date"
+          }
+        ]
+      }
+    ]
+  }
+}

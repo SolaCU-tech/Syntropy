@@ -296,14 +296,21 @@ def test_a_required_value_that_cant_be_read_stops_activation(owner_client):
 
 
 def _unique_date_build(client):
-    """Case 01 with Sales' Date marked unique: the file repeats dates (13/01/2024 twice)."""
+    """Case 01 with Sales' Date marked unique: the file repeats dates (13/01/2024 twice).
+
+    The builder normally refuses a unique mark on a column that repeats; it is switched off
+    here so the review's own safety net is what's tested."""
     import copy
+    from unittest import mock
 
     ws = onboard(client)
     proposal = copy.deepcopy(case("01")["gold_proposal"])
     sales = next(t for t in proposal["tables"] if t["label"] == "Sales")
     next(f for f in sales["fields"] if f["label"] == "Date")["unique"] = True
-    generate(client, ws, proposal)
+    with mock.patch(
+        "apps.ingestion.pipeline.column_repeats", return_value=(frozenset(), frozenset())
+    ):
+        generate(client, ws, proposal)
     review = client.get(f"/api/workspaces/{ws}/review/").data
     item = next(i for g in review["groups"] for i in g["items"] if i["kind"] == "unique_repeats")
     return ws, review, item
@@ -325,6 +332,7 @@ def test_repeats_in_a_unique_field_are_the_owners_decision(owner_client):
     assert item["choices"] == ["keep_first", "allow_repeats"]
     assert "should be different for every sale" in item["message"]
     assert "(rows 2 and 3)" in item["message"]
+    assert f"would leave out {item['payload']['repeats']} of your" in item["message"]
 
 
 def test_keep_one_per_value_leaves_the_repeat_rows_out(owner_client):

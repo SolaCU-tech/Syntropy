@@ -224,13 +224,20 @@ def score_case(case, document, mapping, items) -> tuple[dict[str, float], list[s
                 notes.append(f"Missing field: {exp['label']}.{ef['label']}")
                 continue
             found += 1
-            if hit["type"] == ef["type"]:
-                right_type += 1
-            else:
+            types = ef["type"] if isinstance(ef["type"], list) else [ef["type"]]
+            if hit["type"] not in types:
                 notes.append(
                     f"Type of {exp['label']}.{ef['label']}: got {hit['type']}, "
-                    f"expected {ef['type']}"
+                    f"expected {' or '.join(types)}"
                 )
+            elif "unique" in ef and bool(hit.get("unique")) != ef["unique"]:
+                # Database integrity: identifiers unique, shared values (places, classes) not.
+                notes.append(
+                    f"Unique rule of {exp['label']}.{ef['label']}: got "
+                    f"{bool(hit.get('unique'))}, expected {ef['unique']}"
+                )
+            else:
+                right_type += 1
     field_score = round((found + right_type) / (2 * total), 3) if total else 1.0
 
     # Relationships: (from, to) pairs between matched tables.

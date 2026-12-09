@@ -432,22 +432,34 @@ def settle_repeated_unique(
             skipped_rows = sorted(r for k, _ in repeats for r in staged.records[k].source_rows)
             where = f" (rows {rows[0]} and {rows[1]})" if len(rows) == 2 else ""
             n = len(repeats)
+            total = len(staged.records)
+            one, many = _singular(table.label), table.label.lower()
+            # Many repeats mean the column isn't an identifier (a place, a category): the
+            # likely answer is to allow repeats, so it comes first and the message says so.
+            mostly_repeats = n * 4 >= total
+            advice = (
+                f" Most likely {f.label.lower()} is shared by many {many}, so allow repeats."
+                if mostly_repeats
+                else ""
+            )
+            choices = ["allow_repeats", "keep_first"] if mostly_repeats else list(UNIQUE_CHOICES)
             items.append(
                 Item(
                     fingerprint=fingerprint,
                     kind="unique_repeats",
                     severity=MUST,
-                    message=f"{f.label} should be different for every "
-                    f"{_singular(table.label)}, but {n} row{'s' if n != 1 else ''} repeat "
-                    f"a value, for example '{value}'{where}. Keep one "
-                    f"{_singular(table.label)} per {f.label.lower()} (the repeat rows are "
-                    "left out), or allow repeats?",
+                    message=f"{f.label} should be different for every {one}, but "
+                    f"{n} row{'s' if n != 1 else ''} repeat a value, for example "
+                    f"'{value}'{where}. Keeping one {one} per {f.label.lower()} would leave "
+                    f"out {n} of your {total} {many}; allowing repeats keeps them all."
+                    f"{advice}",
                     group_key=f"unique|{f.id}",
                     table_id=table.id,
                     field_id=f.id,
-                    choices=list(UNIQUE_CHOICES),
+                    choices=choices,
                     payload={
                         "table": table.label,
+                        "records": total,
                         "field": f.label,
                         "repeats": n,
                         "skipped_rows": skipped_rows[:200],
