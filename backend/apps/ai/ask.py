@@ -55,8 +55,14 @@ several keys.
 with a limit (10 unless a number is asked for). Group keys are "g0", "g1"; for a plain list \
 of records, put the fields in select and sort by "s0", "s1"...
 - A list of records (no measures) shows the fields in select; include the title field.
-- If the question could mean clearly different things (money or number of sales?), set \
-outcome "clarify" with a short question and 2 to 4 options, each a full rephrased question.
+- "Sales", "sold", "bought" or "spent" without saying money or how many: don't ask. Give \
+both, money first: m0 = sum of the money total field, m1 = count. When the question is \
+about items or products ("sold best", "how many cartons"), the second measure is the sum of \
+the quantity field instead. Order "best", "most" and "top" by m0 unless the owner asked \
+for a number of things.
+- Use outcome "clarify" only when the question could mean clearly different things that \
+both measures can't cover (which of two dates, which table). Give a short question and 2 to \
+4 options, each a full rephrased question.
 - If the structure has nothing that could answer it, set outcome "cannot_answer" and put \
 what they don't track in "missing" (e.g. "expenses"). Don't guess with unrelated fields.
 - interpretation: one plain sentence saying exactly what you will compute, in the owner's \
@@ -346,7 +352,9 @@ def translate(
             system=ASK_SYSTEM,
             prompt=ask_prompt(ssd, question, today, problem),
             schema=ASK_JSON_SCHEMA,
-            max_output_tokens=2048,
+            # Thinking models count their reasoning against this budget, so a small one cut
+            # answers off ("Who owes me the most?" in the first Gemini eval run).
+            max_output_tokens=8192,
             temperature=0.0,
         )
         answer = ask_json(request, AskContract, sink)
