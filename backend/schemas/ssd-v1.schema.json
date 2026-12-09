@@ -144,6 +144,19 @@
           "default": null,
           "title": "Description"
         },
+        "display_format": {
+          "anyOf": [
+            {
+              "const": "percent",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Format"
+        },
         "display_role": {
           "anyOf": [
             {

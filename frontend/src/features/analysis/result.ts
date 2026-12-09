@@ -4,7 +4,7 @@
  */
 import type { Period, QueryColumn, QueryResult } from '@/api/reports'
 import { OPERATORS, type Filter } from '@/features/tables/filters'
-import { formatDate, formatDateTime, formatDecimal, formatMoney } from '@/lib/format'
+import { formatDate, formatDateTime, formatDecimal, formatMoney, formatPercent } from '@/lib/format'
 import { tableById, type SSD } from '@/lib/ssd'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -42,8 +42,12 @@ export function formatCell(column: QueryColumn, value: unknown, ssd?: SSD): stri
     case 'count':
     case 'integer':
       return new Intl.NumberFormat('en-NG').format(Number(value))
-    case 'decimal':
+    case 'decimal': {
+      // A percent field (stored as a fraction) stays a percent through sums and averages.
+      const field = ssd && column.table_id ? tableById(ssd, column.table_id)?.fields.find((f) => f.id === column.field_id) : undefined
+      if (field?.display_format === 'percent') return formatPercent(String(value), column.scale ?? field.scale ?? 4)
       return formatDecimal(String(value), column.scale ?? 2)
+    }
     case 'period':
       return formatBucket(String(value), column.bucket)
     case 'date':

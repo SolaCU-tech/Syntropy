@@ -1377,6 +1377,11 @@ export interface components {
             balance: components["schemas"]["Balance"] | null;
             /** @default null */
             generated: components["schemas"]["Generated"] | null;
+            /**
+             * Display Format
+             * @default null
+             */
+            display_format: "percent" | null;
         };
         /**
          * Generated

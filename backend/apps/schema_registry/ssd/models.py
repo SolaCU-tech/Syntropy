@@ -194,6 +194,8 @@ class FieldDef(_Model):
     balance: Balance | None = None
     # Set for a record number the server gives (ADR-30).
     generated: Generated | None = None
+    # How a decimal is shown: "percent" shows a stored fraction (0.0133) as 1.33%.
+    display_format: Literal["percent"] | None = None
 
     @model_validator(mode="after")
     def _check_type_rules(self) -> "FieldDef":
@@ -268,6 +270,12 @@ class FieldDef(_Model):
             self._check_balance(where)
         if self.generated is not None:
             self._check_generated(where)
+        if self.display_format is not None and t != LogicalType.DECIMAL:
+            raise _error(
+                "constraint_not_allowed",
+                "{where}: a percent display only applies to decimal fields",
+                where=where,
+            )
         return self
 
     def _check_generated(self, where: str) -> None:

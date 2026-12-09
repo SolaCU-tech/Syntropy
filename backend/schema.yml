@@ -2796,6 +2796,13 @@ components:
           - $ref: '#/components/schemas/Generated'
           - type: 'null'
           default: null
+        display_format:
+          anyOf:
+          - const: percent
+            type: string
+          - type: 'null'
+          default: null
+          title: Display Format
       required:
       - id
       - key
