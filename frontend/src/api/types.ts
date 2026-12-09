@@ -208,7 +208,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description Owners and admins rename the workspace or change its time zone (section 15). */
+        patch: operations["workspaces_partial_update"];
         trace?: never;
     };
     "/api/workspaces/{workspace_id}/activate/": {
@@ -1481,6 +1482,10 @@ export interface components {
         PatchedSourceFileUpdateRequest: {
             excluded_sheets?: string[];
         };
+        PatchedWorkspaceUpdateRequest: {
+            name?: string;
+            timezone?: string;
+        };
         Period: {
             name: string;
             /** Format: date */
@@ -2506,6 +2511,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"];
+                };
+            };
+        };
+    };
+    workspaces_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedWorkspaceUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedWorkspaceUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedWorkspaceUpdateRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

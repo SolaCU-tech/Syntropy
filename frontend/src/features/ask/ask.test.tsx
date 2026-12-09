@@ -63,7 +63,7 @@ function renderAsk(path = '/w/ades-provisions/ask') {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
-        <WorkspaceContext.Provider value={{ workspace, ssd: retailSSD, schemaVersion: 1, offline: false }}>
+        <WorkspaceContext.Provider value={{ workspace, ssd: retailSSD, schemaVersion: 1, offline: false, tables: retailSSD.tables }}>
           <Routes>
             <Route path="/w/:slug/ask" element={<AskPage />} />
           </Routes>

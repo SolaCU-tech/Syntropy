@@ -67,7 +67,7 @@ function renderAt(path: string) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
-        <WorkspaceContext.Provider value={{ workspace, ssd: retailSSD, schemaVersion: 1, offline: false }}>
+        <WorkspaceContext.Provider value={{ workspace, ssd: retailSSD, schemaVersion: 1, offline: false, tables: retailSSD.tables }}>
           <Routes>
             <Route path="/w/:slug/reports" element={<ReportsIndex />} />
             <Route path="/w/:slug/reports/:reportId" element={<ReportPage />} />

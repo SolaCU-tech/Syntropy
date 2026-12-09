@@ -102,12 +102,12 @@ function Sidebar({ base, onNavigate }: { base: string; onNavigate?: () => void }
 }
 
 export function AppShell() {
-  const { workspace, ssd } = useWorkspace()
+  const { workspace, tables } = useWorkspace()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const base = `/w/${workspace.slug}`
-  const firstTable = ssd?.tables[0]
+  const firstTable = tables[0]
 
   return (
     <div className="flex min-h-dvh">

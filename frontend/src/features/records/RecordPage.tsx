@@ -7,6 +7,7 @@ import { useLocalRecord, useRecords } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, EmptyState } from '@/components/ui/field'
 import { useToast } from '@/components/toast-context'
+import { RecordHistory } from '@/features/activity/ActivityPage'
 import { NotCachedError } from '@/features/sync/cache'
 import { useSyncState } from '@/features/sync/state'
 import { useRouteTable } from '@/features/tables/useTable'
@@ -22,7 +23,7 @@ export function RecordPage() {
   const ssd = useSSD()
   const table = useRouteTable()
   const { recordId = '' } = useParams()
-  const { workspace } = useWorkspace()
+  const { workspace, tables } = useWorkspace()
   const { record, server, ops } = useLocalRecord(workspace.id, table?.id ?? '', recordId)
 
   if (!table) return <EmptyState title="We couldn't find that table" />
@@ -117,9 +118,13 @@ export function RecordPage() {
       </Card>
 
       {!record.createdHere &&
-        ssdIncoming(ssd, table).map((rel) => (
+        ssdIncoming(ssd, table)
+          .filter((rel) => tables.some((t) => t.id === rel.from_table))
+          .map((rel) => (
           <LinkedRecords key={rel.id} ssd={ssd} rel={rel} recordId={record.id} parentTitle={recordTitle(table, record.values)} canAdd={canEdit} />
         ))}
+
+      {record.server && <RecordHistory recordId={record.id} />}
     </div>
   )
 }

@@ -30,6 +30,24 @@ class WorkspaceSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class WorkspaceUpdateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=120, required=False)
+    timezone = serializers.CharField(max_length=64, required=False)
+
+    def validate_name(self, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Give the workspace a name.")
+        return value
+
+    def validate_timezone(self, value: str) -> str:
+        from zoneinfo import available_timezones
+
+        if value not in available_timezones():
+            raise serializers.ValidationError("Choose a time zone from the list.")
+        return value
+
+
 class WorkspaceCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120)
     organization_name = serializers.CharField(max_length=120, required=False)

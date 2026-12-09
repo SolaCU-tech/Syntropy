@@ -163,3 +163,18 @@ def test_member_list_is_for_managers(workspace, owner, add_member, client_for):
     assert [m["role"] for m in body["members"]] == ["owner", "viewer"]
     assert body["members"][0]["is_you"] is True
     assert client_for(viewer).get(ws(workspace, "members/")).status_code == 403
+
+
+def test_owners_and_admins_rename_the_workspace(workspace, owner, add_member, client_for):
+    url = ws(workspace)
+    changed = client_for(owner).patch(
+        url, {"name": "  Ade Stores ", "timezone": "Europe/London"}, format="json"
+    )
+    assert changed.status_code == 200, changed.data
+    assert (changed.data["name"], changed.data["timezone"]) == ("Ade Stores", "Europe/London")
+    event = AuditEvent.objects.get(kind="settings_changed")
+    assert event.summary == "Changed the workspace name and time zone"
+    assert client_for(owner).patch(url, {"timezone": "Mars/Base"}, format="json").status_code == 400
+    assert (
+        client_for(add_member("editor")).patch(url, {"name": "X"}, format="json").status_code == 403
+    )

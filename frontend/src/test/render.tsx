@@ -28,7 +28,7 @@ export function renderInWorkspace(ui: ReactNode, { lookups = {} as Record<string
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <WorkspaceContext.Provider value={{ workspace, ssd: retailSSD, schemaVersion: 1, offline: false }}>{ui}</WorkspaceContext.Provider>
+        <WorkspaceContext.Provider value={{ workspace, ssd: retailSSD, schemaVersion: 1, offline: false, tables: retailSSD.tables }}>{ui}</WorkspaceContext.Provider>
       </MemoryRouter>
     </QueryClientProvider>,
   )

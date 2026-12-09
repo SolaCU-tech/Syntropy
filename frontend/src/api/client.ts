@@ -101,6 +101,7 @@ export const paths = {
   login: '/api/auth/login/',
   logout: '/api/auth/logout/',
   workspaces: '/api/workspaces/',
+  workspace: (ws: string) => `/api/workspaces/${ws}/`,
   schema: (ws: string) => `/api/workspaces/${ws}/schema/`,
   tables: (ws: string) => `/api/workspaces/${ws}/tables/`,
   records: (ws: string, table: string) => `/api/workspaces/${ws}/tables/${table}/records/`,

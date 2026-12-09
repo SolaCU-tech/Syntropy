@@ -36,7 +36,7 @@ function renderCard(role: Workspace['role'] = 'owner') {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <WorkspaceContext.Provider value={{ workspace: { ...workspace, role }, ssd: retailSSD, schemaVersion: 1, offline: false }}>
+        <WorkspaceContext.Provider value={{ workspace: { ...workspace, role }, ssd: retailSSD, schemaVersion: 1, offline: false, tables: retailSSD.tables }}>
           <InsightCard insight={card} />
         </WorkspaceContext.Provider>
       </MemoryRouter>

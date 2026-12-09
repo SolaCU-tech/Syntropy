@@ -283,6 +283,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/Workspace'
           description: ''
+    patch:
+      operationId: workspaces_partial_update
+      description: Owners and admins rename the workspace or change its time zone
+        (section 15).
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkspaceUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkspaceUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkspaceUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+          description: ''
   /api/workspaces/{workspace_id}/activate/:
     post:
       operationId: workspace_activate
@@ -3122,6 +3155,17 @@ components:
             type: string
             minLength: 1
           maxItems: 100
+    PatchedWorkspaceUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
     Period:
       type: object
       properties:

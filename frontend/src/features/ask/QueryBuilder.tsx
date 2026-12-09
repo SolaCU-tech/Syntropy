@@ -23,8 +23,19 @@ const BUCKETS = ['day', 'week', 'month', 'quarter', 'year']
  * The visual query builder (spec section 19): table, then what to count or add up, what to
  * break it down by, filters and a date range. It edits the same query AST Ask produces.
  */
-export function QueryBuilder({ ssd, value, onChange }: { ssd: SSD; value: Ast; onChange: (ast: Ast) => void }) {
-  const base = tableById(ssd, value.table) ?? ssd.tables[0]
+export function QueryBuilder({
+  ssd,
+  tables = ssd.tables,
+  value,
+  onChange,
+}: {
+  ssd: SSD
+  /** The tables the member may ask about (spec section 5). */
+  tables?: SSD['tables']
+  value: Ast
+  onChange: (ast: Ast) => void
+}) {
+  const base = tableById(ssd, value.table) ?? tables[0]
   const choices = fieldChoices(ssd, base)
   const numeric = choices.filter((c) => isNumeric(c.field))
   const dates = base.fields.filter((f) => f.type === 'date' || f.type === 'datetime')
@@ -59,7 +70,7 @@ export function QueryBuilder({ ssd, value, onChange }: { ssd: SSD; value: Ast; o
             value={base.id}
             onChange={(e) => onChange({ table: e.target.value, measures: [{ agg: 'count' }] })}
           >
-            {ssd.tables.map((t) => (
+            {tables.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
               </option>

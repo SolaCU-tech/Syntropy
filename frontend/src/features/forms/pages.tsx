@@ -15,13 +15,12 @@ import { saveRecord, type SaveOutcome } from './save'
 
 /** Forms index: the default form for every table (custom forms come later). */
 export function FormsIndex() {
-  const ssd = useSSD()
-  const { workspace } = useWorkspace()
+  const { workspace, tables } = useWorkspace()
   return (
     <>
       <PageHeader title="Forms" description="Quick entry for your records. They work offline too." />
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {ssd.tables.map((table) => (
+        {tables.map((table) => (
           <li key={table.id}>
             <Link to={`/w/${workspace.slug}/forms/${table.key}`}>
               <Card className="flex items-center gap-3 p-4 hover:shadow-md">
