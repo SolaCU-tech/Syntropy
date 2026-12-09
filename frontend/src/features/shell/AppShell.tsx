@@ -12,11 +12,13 @@ import {
   Table2,
   ChartColumn,
   Upload,
+  ChevronsUpDown,
   type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 
+import { useWorkspaces } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { SyncPill } from '@/features/sync/SyncPill'
@@ -76,9 +78,7 @@ function Sidebar({ base, onNavigate }: { base: string; onNavigate?: () => void }
     <div className="flex h-full flex-col gap-4 bg-brand px-3 py-4 text-on-brand">
       <div className="px-3">
         <p className="text-lg font-semibold text-champagne-on-brand">Syntropy</p>
-        <p className="truncate text-xs text-on-brand/70" title={workspace.name}>
-          {workspace.name}
-        </p>
+        <WorkspaceSwitcher current={workspace.slug} name={workspace.name} onNavigate={onNavigate} />
       </div>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto">
         {groups.map((group, i) => (
@@ -97,6 +97,52 @@ function Sidebar({ base, onNavigate }: { base: string; onNavigate?: () => void }
           ))}
         </div>
       </nav>
+    </div>
+  )
+}
+
+/** The business name opens a list of your businesses, plus "New business" (onboarding). */
+export function WorkspaceSwitcher({ current, name, onNavigate }: { current: string; name: string; onNavigate?: () => void }) {
+  const { user } = useAuth()
+  const workspaces = useWorkspaces(user?.id)
+  const [open, setOpen] = useState(false)
+  const close = () => {
+    setOpen(false)
+    onNavigate?.()
+  }
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((o) => !o)}
+        className="-mx-1 flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-on-brand/70 hover:bg-white/10 hover:text-on-brand"
+        title="Switch business"
+      >
+        <span className="truncate">{name}</span>
+        <ChevronsUpDown className="size-3 shrink-0" aria-hidden="true" />
+      </button>
+      {open && (
+        <div role="menu" aria-label="Your businesses" className="absolute top-full left-0 z-30 mt-1 w-56 rounded-md border bg-surface p-1 text-sm text-ink shadow-lg">
+          {(workspaces.data ?? []).map((w) => (
+            <Link
+              key={w.slug}
+              role="menuitem"
+              to={`/w/${w.slug}/home`}
+              onClick={close}
+              aria-current={w.slug === current ? 'true' : undefined}
+              className={cn('flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-accent', w.slug === current && 'font-medium')}
+            >
+              <span className="truncate">{w.name}</span>
+              {w.status === 'setup' && <span className="text-xs text-text-muted">Setting up</span>}
+            </Link>
+          ))}
+          <Link role="menuitem" to="/start" onClick={close} className="mt-1 flex items-center gap-2 rounded border-t px-2 py-1.5 text-primary hover:bg-accent">
+            <Plus className="size-4" aria-hidden="true" /> New business
+          </Link>
+        </div>
+      )}
     </div>
   )
 }
