@@ -18,6 +18,7 @@ from rest_framework.exceptions import ValidationError
 from apps.ai.client import BudgetExceeded, UsageSink
 from apps.ai.providers import BadOutput, ProviderError, RateLimited
 from apps.schema_registry import registry
+from apps.schema_registry.record_numbers import add_record_number, needs_record_number
 from apps.schema_registry.ssd import SSDValidationError, make_machine_key
 from apps.schema_registry.ssd.models import LogicalType
 from apps.tenancy.models import Workspace
@@ -382,7 +383,7 @@ def refresh_mapping(
     return result
 
 
-UNIQUE_CHOICES = ["keep_first", "allow_repeats"]
+UNIQUE_CHOICES = ["keep_first", "allow_repeats", "add_record_number"]
 
 
 def settle_repeated_unique(
@@ -393,6 +394,8 @@ def settle_repeated_unique(
     * ``keep_first``: one record per value. Later repeat rows are left out of ``result`` (links
       to them go to the kept record, totals are adjusted) and listed in the item.
     * ``allow_repeats``: the field stops being unique; ``document`` is changed.
+    * ``add_record_number`` (only when nothing else in the table is unique): as
+      ``allow_repeats``, plus a record number the server gives (ADR-30).
 
     Returns the items and whether ``document`` changed."""
     from apps.storage.values import unique_key
@@ -442,7 +445,17 @@ def settle_repeated_unique(
                 if mostly_repeats
                 else ""
             )
-            choices = ["allow_repeats", "keep_first"] if mostly_repeats else list(UNIQUE_CHOICES)
+            choices = (
+                ["allow_repeats", "keep_first"]
+                if mostly_repeats
+                else ["keep_first", "allow_repeats"]
+            )
+            # ADR-30 (Sola's rule): offer a record number only when nothing else in the table
+            # is unique, so the records can still be told apart once repeats are allowed.
+            alone = not any(o.unique for o in table.fields if o.id != f.id)
+            numbering = f" Or keep them all and give each {one} its own number." if alone else ""
+            if alone:
+                choices.insert(1, "add_record_number")
             items.append(
                 Item(
                     fingerprint=fingerprint,
@@ -452,7 +465,7 @@ def settle_repeated_unique(
                     f"{n} row{'s' if n != 1 else ''} repeat a value, for example "
                     f"'{value}'{where}. Keeping one {one} per {f.label.lower()} would leave "
                     f"out {n} of your {total} {many}; allowing repeats keeps them all."
-                    f"{advice}",
+                    f"{numbering}{advice}",
                     group_key=f"unique|{f.id}",
                     table_id=table.id,
                     field_id=f.id,
@@ -467,11 +480,13 @@ def settle_repeated_unique(
                     settled=choice in UNIQUE_CHOICES,
                 )
             )
-            if choice == "allow_repeats":
-                for tdoc in document["tables"]:
-                    for fdoc in tdoc["fields"]:
-                        if fdoc["id"] == f.id:
-                            fdoc["unique"] = False
+            if choice in ("allow_repeats", "add_record_number"):
+                tdoc = next(t for t in document["tables"] if t["id"] == table.id)
+                for fdoc in tdoc["fields"]:
+                    if fdoc["id"] == f.id:
+                        fdoc["unique"] = False
+                if choice == "add_record_number" and needs_record_number(tdoc):
+                    add_record_number(document, tdoc)
                 changed = True
             elif choice == "keep_first":
                 _drop_repeats(result, table.id, dict(repeats))

@@ -125,7 +125,7 @@ export function formSchema(table: Table) {
   return z.record(z.string(), z.unknown()).transform((input, ctx) => {
     const output: Values = {}
     for (const field of table.fields) {
-      if (field.balance) continue // worked out by the server (ADR-29)
+      if (field.balance || field.generated) continue // filled by the server (ADR-29, ADR-30)
       const result = cleanField(field, input[field.id])
       if ('error' in result) {
         ctx.addIssue({ code: 'custom', message: result.error, path: [field.id] })

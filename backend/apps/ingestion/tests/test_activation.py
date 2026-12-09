@@ -329,7 +329,8 @@ def test_repeats_in_a_unique_field_are_the_owners_decision(owner_client):
     client, _user = owner_client
     ws, review, item = _unique_date_build(client)
     assert not review["can_activate"]  # must decide before activating
-    assert item["choices"] == ["keep_first", "allow_repeats"]
+    # Nothing else in Sales is unique, so a record number is offered (ADR-30).
+    assert item["choices"] == ["keep_first", "add_record_number", "allow_repeats"]
     assert "should be different for every sale" in item["message"]
     assert "(rows 2 and 3)" in item["message"]
     assert f"would leave out {item['payload']['repeats']} of your" in item["message"]
@@ -367,3 +368,17 @@ def test_a_refused_import_names_fields_not_ids():
     message = activation._explain(exc, job)
     assert "fld_" not in message and "row 0" not in message
     assert message.startswith("1 record in a table couldn't be saved")
+
+
+def test_a_record_number_keeps_every_row_and_numbers_them(owner_client):
+    client, _user = owner_client
+    ws, review, item = _unique_date_build(client)
+    sales = next(t for t in review["tables"] if t["label"] == "Sales")
+    decide(client, ws, item, "add_record_number")
+    assert activate(client, ws).status_code == 202
+    job = latest_job(client, ws)
+    assert job["activation_status"] == "done", job["activation_error"]
+    records = BusinessRecord.objects.filter(workspace_id=ws, table_id=sales["id"])
+    assert records.count() == sales["records"]
+    numbers = sorted(v for r in records for v in r.data.values() if str(v).startswith("SAL-"))
+    assert numbers == [f"SAL-{i:03d}" for i in range(1, sales["records"] + 1)]

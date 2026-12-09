@@ -273,3 +273,28 @@ class BalanceAnchor(models.Model):
 
     def __str__(self) -> str:
         return f"{self.record_id}.{self.field_id} counted at {self.set_at}"
+
+
+class GeneratedNumber(models.Model):
+    """The last record number given for a generated field (ADR-30), such as 7 for TLR-007.
+
+    It only counts up, inside the saving transaction, so numbers are never reused and two
+    people saving at once never get the same one (the unique registry backs this up)."""
+
+    workspace = models.ForeignKey(
+        Workspace, on_delete=models.PROTECT, related_name="+", db_index=False
+    )
+    table_id = models.CharField(max_length=ID_LENGTH)
+    field_id = models.CharField(max_length=ID_LENGTH)
+    last = models.BigIntegerField()
+
+    class Meta:
+        db_table = "generated_numbers"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace", "table_id", "field_id"], name="generated_number_one"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.table_id}.{self.field_id} at {self.last}"

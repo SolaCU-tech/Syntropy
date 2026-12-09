@@ -87,3 +87,15 @@ describe('form values', () => {
     })
   })
 })
+
+describe('record numbers (ADR-30)', () => {
+  it('are left to the server: a typed value is dropped', () => {
+    const customers = table(CUSTOMERS)
+    const number = { id: 'fld_customer_number', key: 'customer_id', label: 'Customer ID', type: 'text', unique: true, required: false, generated: { prefix: 'CST', width: 3 } } as FieldDef
+    const withNumber = { ...customers, fields: [number, ...customers.fields] }
+    const result = formSchema(withNumber).safeParse({ fld_customer_number: 'CST-999', fld_customer_name: 'Ada' })
+    expect(result.success).toBe(true)
+    expect(result.data).not.toHaveProperty('fld_customer_number')
+    expect(result.data).toHaveProperty('fld_customer_name', 'Ada')
+  })
+})

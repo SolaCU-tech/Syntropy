@@ -69,6 +69,7 @@ const CHOICES: Record<string, string> = {
   month_first: 'Month first',
   keep_first: 'Keep one per value (leave the repeats out)',
   allow_repeats: 'Allow repeats',
+  add_record_number: 'Keep them all and give each its own number',
 }
 
 /** A plain-language button label for a choice; dates show how the first example reads. */
