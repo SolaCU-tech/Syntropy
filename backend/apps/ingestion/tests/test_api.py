@@ -338,9 +338,19 @@ def test_provider_failure_is_a_retryable_failure(owner_client):
     job = client.get(f"/api/workspaces/{ws}/generation-jobs/").data
     assert job["status"] == "failed"
     assert job["error_code"] == "provider_error"
-    assert "try again" in job["error_message"].lower()
+    assert "settings need a look" in job["error_message"]
     stages = {s["key"]: s["state"] for s in job["stages"]}
     assert stages["reading"] == "done" and stages["understanding"] == "failed"
+
+
+def test_failure_messages_say_busy_or_out_of_quota():
+    from apps.ai.providers import RateLimited
+    from apps.ingestion.services import provider_message
+
+    assert "busy right now" in provider_message(
+        ProviderError("Gemini answered HTTP 503: overloaded", retryable=True)
+    )
+    assert "usage limit" in provider_message(RateLimited("Gemini rate limit: quota"))
 
 
 def test_one_build_at_a_time_and_daily_limit(owner_client, settings):
