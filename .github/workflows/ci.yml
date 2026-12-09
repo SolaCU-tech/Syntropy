@@ -88,7 +88,7 @@ jobs:
         run: npm run build
 
   e2e:
-    name: End-to-end (offline sync journeys)
+    name: End-to-end (demo and offline sync journeys)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -104,6 +104,7 @@ jobs:
     env:
       DATABASE_URL: postgres://syntropy:syntropy@localhost:5432/syntropy
       DJANGO_DEBUG: "true"
+      AI_PROVIDER: demo
       CI: "true"
     steps:
       - uses: actions/checkout@v4
@@ -165,3 +166,44 @@ jobs:
       - name: Show service logs on failure
         if: failure()
         run: docker compose logs
+
+  image:
+    name: Production image (builds, serves the app, backs up and restores)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: syntropy
+          POSTGRES_USER: syntropy
+          POSTGRES_PASSWORD: syntropy
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U syntropy -d syntropy"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -f backend/Dockerfile.prod -t syntropy:ci .
+      - name: Deploy checks, migrate, backup and restore check
+        run: |
+          docker run --rm --network host \
+            -e DJANGO_SECRET_KEY=ci-only-secret-key-that-is-long-enough-for-the-deploy-check-0123456789 \
+            -e DJANGO_ALLOWED_HOSTS=localhost \
+            -e DATABASE_URL=postgres://syntropy:syntropy@localhost:5432/syntropy \
+            -e UPLOAD_STORAGE=local \
+            syntropy:ci sh -c "python manage.py check --deploy --fail-level ERROR \
+              && python manage.py migrate --verbosity 0 \
+              && python manage.py backup_db && python manage.py restore_check"
+      - name: Serves the app and the API from one origin
+        run: |
+          docker run -d --name web --network host \
+            -e DJANGO_SECRET_KEY=ci-only-secret-key-that-is-long-enough-for-the-deploy-check-0123456789 \
+            -e DJANGO_ALLOWED_HOSTS=localhost \
+            -e DATABASE_URL=postgres://syntropy:syntropy@localhost:5432/syntropy \
+            -e SECURE_SSL_REDIRECT=false \
+            syntropy:ci
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/api/health/ && break; sleep 2; done
+          curl -sf http://localhost:8000/w/demo/home | grep -q '<div id="root">'
+          curl -sfI http://localhost:8000/sw.js | grep -qi 'cache-control: no-cache'
+          docker logs web | tail -20

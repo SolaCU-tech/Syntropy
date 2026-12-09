@@ -23,6 +23,11 @@ STANDARD_SCHEDULES = [
         "every_seconds": 15 * 60,
     },
     {
+        "name": "Nightly database backup",
+        "task": "syntropy.ops.backup",
+        "crontab": {"minute": "30", "hour": "0"},
+    },
+    {
         "name": "Nightly insight refresh",
         "task": "syntropy.insights.refresh_all",
         "crontab": {"minute": "0", "hour": "1"},

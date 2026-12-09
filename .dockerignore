@@ -1,0 +1,14 @@
+# Build context for backend/Dockerfile.prod (built from the repository root).
+.git
+**/node_modules
+**/.venv
+**/.env
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+backend/staticfiles
+backend/uploads
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+docs
