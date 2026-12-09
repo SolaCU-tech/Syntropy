@@ -18,6 +18,7 @@ export const workspace = {
   currency: 'NGN',
   organization_name: 'Ade',
   role: 'owner',
+  table_access: null,
   created_at: '2026-11-26T10:00:00Z',
 } as Workspace
 
