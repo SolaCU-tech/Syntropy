@@ -351,6 +351,9 @@ def test_failure_messages_say_busy_or_out_of_quota():
         ProviderError("Gemini answered HTTP 503: overloaded", retryable=True)
     )
     assert "usage limit" in provider_message(RateLimited("Gemini rate limit: quota"))
+    from apps.ai.providers import Truncated
+
+    assert "incomplete answer" in provider_message(Truncated("cut off"))
 
 
 def test_one_build_at_a_time_and_daily_limit(owner_client, settings):

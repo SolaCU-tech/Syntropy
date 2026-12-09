@@ -143,6 +143,24 @@ def test_ask_json_retries_bad_output_then_records_usage(workspace):
 
 
 @pytest.mark.django_db
+def test_a_cut_off_answer_is_retried_with_more_room(workspace):
+    from apps.ai.providers import Truncated
+
+    sizes = []
+
+    def respond(request):
+        sizes.append(request.max_output_tokens)
+        if len(sizes) == 1:
+            raise Truncated("Gemini's answer was cut off (too long).")
+        return {"verdict": "accept", "confidence": 0.9}
+
+    with override_provider(FakeProvider(respond)):
+        report = ask_json(REQUEST, QAReport, UsageSink(workspace=workspace))
+    assert report.verdict == "accept"
+    assert sizes == [REQUEST.max_output_tokens, REQUEST.max_output_tokens * 2]
+
+
+@pytest.mark.django_db
 def test_ask_json_gives_up_on_permanent_errors(workspace):
     def refuse(request):
         raise ProviderRefused("blocked")

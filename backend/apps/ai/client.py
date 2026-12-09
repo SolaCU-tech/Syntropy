@@ -8,7 +8,7 @@ cost. Model output is never trusted: if it doesn't validate after one retry, the
 
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from django.conf import settings
@@ -16,11 +16,20 @@ from django.db.models import Sum
 from pydantic import BaseModel, ValidationError
 
 from .pricing import cost_usd
-from .providers import BadOutput, JsonRequest, ProviderError, RateLimited, get_provider
+from .providers import (
+    BadOutput,
+    JsonRequest,
+    ProviderError,
+    RateLimited,
+    Truncated,
+    get_provider,
+)
 
 logger = logging.getLogger("syntropy.ai")
 
 MAX_ATTEMPTS = 3
+# A cut-off answer is retried with twice the output room, up to this (Gemini Flash allows 65,536).
+MAX_OUTPUT_TOKENS_CEILING = 65_536
 # Rate limits (HTTP 429) get extra attempts on top, each waiting as long as the provider asks.
 RATE_LIMIT_RETRIES = 4
 
@@ -142,6 +151,17 @@ def ask_json[T: BaseModel](request: JsonRequest, contract: type[T], sink: UsageS
                 # Gemini usually says how long; without a hint, back off 2, 4, 8, 16 seconds.
                 wait = exc.retry_after + 0.5 if exc.retry_after is not None else 2**rate_limited
                 sink.wait(min(wait, settings.AI_MAX_RETRY_WAIT_SECONDS))
+                continue
+            if (
+                isinstance(exc, Truncated)
+                and attempt < MAX_ATTEMPTS
+                and request.max_output_tokens < MAX_OUTPUT_TOKENS_CEILING
+            ):
+                # Cut off: ask again with more room for the answer (and the model's thinking).
+                request = replace(
+                    request,
+                    max_output_tokens=min(request.max_output_tokens * 2, MAX_OUTPUT_TOKENS_CEILING),
+                )
                 continue
             if not exc.retryable or attempt == MAX_ATTEMPTS:
                 raise
