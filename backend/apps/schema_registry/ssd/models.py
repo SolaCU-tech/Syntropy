@@ -158,6 +158,20 @@ class Balance(_Model):
     subtract: Annotated[list[Movement], Field(max_length=MAX_BALANCE_MOVEMENTS)] = []
 
 
+class Generated(_Model):
+    """A record number the server gives each new record, such as TLR-001 (ADR-30).
+
+    Numbers count up per field, are never reused (not even after a delete), and are given
+    when a record is saved on the server (an offline record gets its number when it syncs).
+    Nobody types them in."""
+
+    prefix: Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9]{0,7}$")]
+    width: Annotated[int, Field(ge=1, le=9)] = 3
+
+    def format(self, number: int) -> str:
+        return f"{self.prefix}-{number:0{self.width}d}"
+
+
 class FieldDef(_Model):
     id: FieldId
     key: MachineKey
@@ -178,6 +192,8 @@ class FieldDef(_Model):
     provenance: Provenance | None = None
     # Set for a worked-out field (ADR-29); the SSD checks the fields it names.
     balance: Balance | None = None
+    # Set for a record number the server gives (ADR-30).
+    generated: Generated | None = None
 
     @model_validator(mode="after")
     def _check_type_rules(self) -> "FieldDef":
@@ -250,7 +266,21 @@ class FieldDef(_Model):
         self._check_display_role(where)
         if self.balance is not None:
             self._check_balance(where)
+        if self.generated is not None:
+            self._check_generated(where)
         return self
+
+    def _check_generated(self, where: str) -> None:
+        if self.type != LogicalType.TEXT or not self.unique:
+            raise _error(
+                "invalid_generated", "{where}: a record number must be unique text", where=where
+            )
+        if self.required or self.default is not None or self.balance is not None:
+            raise _error(
+                "invalid_generated",
+                "{where}: a record number can't be required, worked out or have a default",
+                where=where,
+            )
 
     def _check_balance(self, where: str) -> None:
         if self.type not in (LogicalType.INTEGER, LogicalType.DECIMAL):

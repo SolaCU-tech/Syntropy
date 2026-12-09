@@ -1375,6 +1375,25 @@ export interface components {
             provenance: components["schemas"]["Provenance"] | null;
             /** @default null */
             balance: components["schemas"]["Balance"] | null;
+            /** @default null */
+            generated: components["schemas"]["Generated"] | null;
+        };
+        /**
+         * Generated
+         * @description A record number the server gives each new record, such as TLR-001 (ADR-30).
+         *
+         *     Numbers count up per field, are never reused (not even after a delete), and are given
+         *     when a record is saved on the server (an offline record gets its number when it syncs).
+         *     Nobody types them in.
+         */
+        Generated: {
+            /** Prefix */
+            prefix: string;
+            /**
+             * Width
+             * @default 3
+             */
+            width: number;
         };
         GenerationJob: {
             /** Format: uuid */

@@ -15,6 +15,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from apps.schema_registry.record_numbers import add_record_number, needs_record_number
 from apps.schema_registry.ssd import make_machine_key, new_id
 from apps.schema_registry.stock import add_stock_tracking
 
@@ -316,6 +317,20 @@ class _Builder:
                 del by_label[_norm(ptable.label)]
                 continue
             self._ensure_title(tdoc, ptable)
+            tables_doc_so_far = {"tables": [*tables_doc, tdoc]}
+            if needs_record_number(tdoc):
+                field = add_record_number(tables_doc_so_far, tdoc)
+                self.assumptions.append(
+                    {
+                        "kind": "record_number",
+                        "table": ptable.label,
+                        "field": field["label"],
+                        "message": f"Nothing in {ptable.label} is different for every record, "
+                        f"so each gets a {field['label']} "
+                        f"({field['generated']['prefix']}-001, "
+                        f"{field['generated']['prefix']}-002, ...).",
+                    }
+                )
             mode = ptable.one_record_per
             if mode == "distinct_title" and not any(
                 f.get("display_role") == "title" for f in tdoc["fields"]

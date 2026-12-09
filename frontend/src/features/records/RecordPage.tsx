@@ -103,6 +103,9 @@ export function RecordPage() {
               <dt className="text-text-secondary">{field.label}</dt>
               <dd className="sm:col-span-2">
                 <FieldValue field={field} value={record.values[field.id]} ssd={ssd} />
+                {field.generated && record.values[field.id] == null && (
+                  <p className="text-xs text-text-muted">Given when this {singularLabel(table).toLowerCase()} is saved online.</p>
+                )}
                 {field.balance && (
                   <p className="mt-0.5 text-xs text-text-muted">Worked out from the last stock count and what's been recorded since.</p>
                 )}

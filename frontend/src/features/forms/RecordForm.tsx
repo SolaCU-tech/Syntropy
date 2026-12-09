@@ -77,8 +77,8 @@ export function RecordForm({
       noValidate className="flex flex-col gap-5" aria-label={`${singularLabel(table)} form`}>
       <div className={cn('grid gap-5', !compact && 'sm:grid-cols-2')}>
         {table.fields
-          // Worked-out fields such as In stock are never typed in (ADR-29).
-          .filter((field) => !field.balance)
+          // Worked-out fields (In stock) and record numbers (TLR-001) are never typed in.
+          .filter((field) => !field.balance && !field.generated)
           .map((field) => (
             <FieldInput
               key={field.id}

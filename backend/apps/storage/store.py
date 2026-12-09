@@ -182,6 +182,7 @@ class JsonbRecordStore:
         data = {k: v for k, v in cleaned.scalars.items() if v is not None}
         try:
             with transaction.atomic():
+                self._number(table, [data])
                 row = BusinessRecord(
                     workspace=self.workspace,
                     table_id=table_id,
@@ -201,6 +202,25 @@ class JsonbRecordStore:
         links = {f: str(t) for f, t in cleaned.links.items() if t is not None}
         computed = balances.balance_values(self.schema.ssd, self.workspace.pk, table, [row.id])
         return self._stored(table, row, links, self.schema.version.number, computed.get(row.id))
+
+    def _number(self, table: Table, datas: list[dict[str, Any]]) -> None:
+        """Give each new record its record numbers (ADR-30), in order. Call inside the saving
+        transaction: the counter row stays locked until it commits, and rolls back with it."""
+        for f in table.fields:
+            if f.generated is None or not datas:
+                continue
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "INSERT INTO generated_numbers (workspace_id, table_id, field_id, last) "
+                    "VALUES (%s, %s, %s, %s) ON CONFLICT (workspace_id, table_id, field_id) "
+                    "DO UPDATE SET last = generated_numbers.last + EXCLUDED.last "
+                    "RETURNING last",
+                    [self.workspace.pk, table.id, f.id, len(datas)],
+                )
+                last = cursor.fetchone()[0]
+            first = last - len(datas) + 1
+            for i, data in enumerate(datas):
+                data[f.id] = f.generated.format(first + i)
 
     def _audit(self, kind: str, verb: str, table, row, actor, data=None) -> None:
         title_field = next((f for f in table.fields if f.display_role == "title"), None)
@@ -397,17 +417,22 @@ class JsonbRecordStore:
             with transaction.atomic():
                 all_records: list[list[BusinessRecord]] = []
                 for (table, cleaned_rows), ids in zip(validated, planned_ids, strict=True):
+                    datas = [
+                        {k: v for k, v in cleaned.scalars.items() if v is not None}
+                        for cleaned in cleaned_rows
+                    ]
+                    self._number(table, datas)
                     records = [
                         BusinessRecord(
                             id=ids[i],
                             workspace=self.workspace,
                             table_id=table.id,
                             schema_version=self.schema.version,
-                            data={k: v for k, v in cleaned.scalars.items() if v is not None},
+                            data=data,
                             created_by=actor,
                             updated_by=actor,
                         )
-                        for i, cleaned in enumerate(cleaned_rows)
+                        for i, data in enumerate(datas)
                     ]
                     BusinessRecord.objects.bulk_create(records, batch_size=IMPORT_BATCH_SIZE)
                     all_records.append(records)

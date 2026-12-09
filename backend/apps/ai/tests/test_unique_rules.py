@@ -170,3 +170,17 @@ def _build_domain(headers, rows, unique):
 def test_unique_rules_in_any_business(domain, ai_says_unique):
     headers, rows, expected = DOMAINS[domain]
     assert _build_domain(headers, rows, ai_says_unique) == expected
+
+
+def test_a_table_with_its_own_identifier_gets_no_record_number():
+    fields, assumptions = _build({})  # Staff Email becomes unique: it identifies a tailor
+    assert "Tailor ID" not in fields
+    assert not any(a["kind"] == "record_number" for a in assumptions)
+
+
+def test_a_table_with_nothing_unique_gets_a_record_number():
+    rows = [r[:2] + ["SM-01", "same@example.com"] + r[4:] for r in ROWS]  # nothing distinct
+    fields, assumptions = _build({}, rows)
+    assert fields["Tailor ID"] is True
+    (note,) = [a for a in assumptions if a["kind"] == "record_number"]
+    assert "TLR-001, TLR-002" in note["message"]

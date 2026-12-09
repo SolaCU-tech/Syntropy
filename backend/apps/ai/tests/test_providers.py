@@ -279,9 +279,9 @@ def test_build_adds_worked_out_stock():
     ssd = parse_ssd(built.document)
     products = ssd.tables[0]
     labels = [f.label for f in products.fields]
-    assert labels == ["Name", "Stock count", "In stock"]
-    in_stock = products.fields[2]
-    assert in_stock.balance is not None and in_stock.balance.start == products.fields[1].id
+    assert labels == ["Product ID", "Name", "Stock count", "In stock"]  # ID: nothing unique
+    in_stock = products.fields[3]
+    assert in_stock.balance is not None and in_stock.balance.start == products.fields[2].id
     (note,) = [a for a in built.assumptions if a["kind"] == "stock_tracking"]
     assert "Added 'In stock' to Products" in note["message"]
 

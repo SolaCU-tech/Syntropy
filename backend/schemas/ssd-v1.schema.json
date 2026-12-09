@@ -155,6 +155,17 @@
           ],
           "default": null
         },
+        "generated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Generated"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "id": {
           "pattern": "^fld_[a-z0-9_]{3,48}$",
           "title": "Id",
@@ -288,6 +299,29 @@
         "type"
       ],
       "title": "FieldDef",
+      "type": "object"
+    },
+    "Generated": {
+      "additionalProperties": false,
+      "description": "A record number the server gives each new record, such as TLR-001 (ADR-30).\n\nNumbers count up per field, are never reused (not even after a delete), and are given\nwhen a record is saved on the server (an offline record gets its number when it syncs).\nNobody types them in.",
+      "properties": {
+        "prefix": {
+          "pattern": "^[A-Z][A-Z0-9]{0,7}$",
+          "title": "Prefix",
+          "type": "string"
+        },
+        "width": {
+          "default": 3,
+          "maximum": 9,
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "prefix"
+      ],
+      "title": "Generated",
       "type": "object"
     },
     "LogicalType": {
