@@ -1,4 +1,4 @@
-import { BarChart3, Pin, PinOff } from 'lucide-react'
+import { BarChart3, Pin, PinOff, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { useReports, useUpdateReport, type Report } from '@/api/reports'
@@ -32,7 +32,19 @@ export function ReportsIndex() {
   const base = `/w/${workspace.slug}`
   return (
     <div>
-      <PageHeader title="Reports" description="Answers you come back to. They always use your latest records." />
+      <PageHeader
+        title="Reports"
+        description="Answers you come back to. They always use your latest records."
+        actions={
+          canSaveReports(workspace.role) && (
+            <Button asChild>
+              <Link to={`${base}/reports/new`}>
+                <Plus /> New report
+              </Link>
+            </Button>
+          )
+        }
+      />
       {reports.isPending ? (
         <p className="text-text-secondary">Loading reports…</p>
       ) : reports.error ? (

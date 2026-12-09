@@ -59,7 +59,13 @@ class ImportFailed(Exception):
 
 
 def require_active(workspace: Workspace) -> None:
-    if workspace.status != Workspace.Status.ACTIVE:
+    """Imports need a published structure: an activated workspace (or the seeded example)."""
+    from apps.schema_registry import registry
+
+    if (
+        workspace.status == Workspace.Status.ARCHIVED
+        or registry.get_active_version(workspace) is None
+    ):
         raise ValidationError(
             {"non_field": ["Finish setting up your workspace before adding more files."]}
         )

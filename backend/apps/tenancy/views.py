@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import F
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -74,10 +75,13 @@ class WorkspaceDetailView(WorkspaceScopedAPIView):
             if getattr(workspace, k) != v
         }
         if changed:
-            for key, (_, new) in changed.items():
-                setattr(workspace, key, new)
-            workspace.save(update_fields=list(changed))
-            labels = {"name": "name", "timezone": "time zone"}
+            with transaction.atomic():
+                for key, (_, new) in changed.items():
+                    setattr(workspace, key, new)
+                workspace.save(update_fields=list(changed))
+                if "currency" in changed:
+                    _switch_currency(workspace, changed["currency"][1], request.user)
+            labels = {"name": "name", "timezone": "time zone", "currency": "currency"}
             record(
                 workspace,
                 "settings_changed",
@@ -86,3 +90,23 @@ class WorkspaceDetailView(WorkspaceScopedAPIView):
                 data={"changed": changed},
             )
         return Response(self.body())
+
+
+def _switch_currency(workspace: Workspace, currency: str, user) -> None:
+    """Show money in another currency: every money field of the published structure gets
+    the new code, as a new structure version. Amounts are not converted."""
+    from apps.schema_registry import registry
+
+    version = registry.get_active_version(workspace)
+    if version is None:
+        return  # still in setup: the build uses the workspace's currency
+    document = registry.to_document(version)
+    touched = False
+    for table in document.get("tables", []):
+        for field in table.get("fields", []):
+            if field.get("currency") and field["currency"] != currency:
+                field["currency"] = currency
+                touched = True
+    if touched:
+        draft = registry.create_draft(workspace, document, created_by=user)
+        registry.publish(draft, published_by=user)

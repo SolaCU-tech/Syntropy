@@ -66,6 +66,23 @@ function renderWith(ui: React.ReactNode, ws: Partial<Workspace> = {}) {
 afterEach(() => vi.restoreAllMocks())
 
 describe('Settings', () => {
+  it('changes the workspace currency', async () => {
+    const user = userEvent.setup()
+    let sent: unknown
+    mockApi({
+      [`GET ${base}/members/`]: () => members,
+      [`GET ${base}/ai-usage/`]: () => usage,
+      [`PATCH ${base}/`]: (init) => {
+        sent = JSON.parse(String(init?.body))
+        return { ...workspace, currency: 'GHS' }
+      },
+    })
+    renderWith(<SettingsPage />)
+    await user.selectOptions(screen.getByLabelText('Currency'), 'GHS')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(sent).toEqual({ name: workspace.name, timezone: 'Africa/Lagos', currency: 'GHS' }))
+  })
+
   it('lists members with their tables and invites an editor to some tables', async () => {
     const user = userEvent.setup()
     let sent: unknown

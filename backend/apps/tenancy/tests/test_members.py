@@ -178,3 +178,23 @@ def test_owners_and_admins_rename_the_workspace(workspace, owner, add_member, cl
     assert (
         client_for(add_member("editor")).patch(url, {"name": "X"}, format="json").status_code == 403
     )
+
+
+def test_changing_the_currency_updates_every_money_field(workspace, owner, store, client_for):
+    from apps.schema_registry import registry
+
+    before = registry.get_active_version(workspace)
+    changed = client_for(owner).patch(ws(workspace), {"currency": "GHS"}, format="json")
+    assert changed.status_code == 200, changed.data
+    assert changed.data["currency"] == "GHS"
+    after = registry.get_active_version(workspace)
+    assert after.number == before.number + 1
+    ssd = registry.to_ssd(after)
+    money = [f for t in ssd.tables for f in t.fields if f.currency]
+    assert money and all(f.currency == "GHS" for f in money)
+    assert "currency" in AuditEvent.objects.filter(kind="settings_changed").last().summary
+    bad = client_for(owner).patch(ws(workspace), {"currency": "ABC"}, format="json")
+    assert bad.status_code == 400
+    # The same currency again changes nothing.
+    client_for(owner).patch(ws(workspace), {"currency": "GHS"}, format="json")
+    assert registry.get_active_version(workspace).number == after.number

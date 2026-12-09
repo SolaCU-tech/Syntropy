@@ -201,13 +201,15 @@ def test_import_files_dont_show_in_onboarding(api, active):
     assert api.get(f"/api/workspaces/{active.id}/source-files/").data == []
 
 
-def test_only_owner_and_admin_import_and_only_when_active(
-    workspace, store, owner, add_member, client_for
+def test_only_owner_and_admin_import_and_only_with_a_structure(
+    workspace, owner, add_member, client_for, published_ssd
 ):
+    from apps.schema_registry import registry
+
     api = client_for(owner)
     response = add_file(api, workspace, "c.csv", "Name\nAda\n")
-    assert response.status_code == 400  # still in setup
-    Workspace.objects.filter(pk=workspace.pk).update(status=Workspace.Status.ACTIVE)
+    assert response.status_code == 400  # nothing published yet
+    registry.publish(registry.create_draft(workspace, published_ssd), published_by=owner)
     for role in ("editor", "viewer"):
         member = client_for(add_member(role))
         assert add_file(member, workspace, "c.csv", "Name\nAda\n").status_code == 403

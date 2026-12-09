@@ -12,6 +12,8 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { Home } from '@/features/home/Home'
 import { SetupCard } from '@/features/setup/SetupCard'
 import { ComingLater } from '@/features/shell/ComingLater'
+import { ImportPage } from '@/features/imports/ImportPage'
+import { ImportsPage } from '@/features/imports/ImportsPage'
 import { NotCachedError } from '@/features/sync/cache'
 import { useWorkspace } from '@/features/workspace/context'
 import { FullPageSpinner, WorkspaceLayout } from '@/features/workspace/WorkspaceLayout'
@@ -34,6 +36,8 @@ const ReviewPage = lazy(() => import('@/features/setup/ReviewPage').then((m) => 
 const AskPage = lazy(() => import('@/features/ask/AskPage').then((m) => ({ default: m.AskPage })))
 const ReportsIndex = lazy(() => import('@/features/reports/ReportsIndex').then((m) => ({ default: m.ReportsIndex })))
 const ReportPage = lazy(() => import('@/features/reports/ReportPage').then((m) => ({ default: m.ReportPage })))
+const NewReportPage = lazy(() => import('@/features/reports/ReportBuilder').then((m) => ({ default: m.NewReportPage })))
+const EditReportPage = lazy(() => import('@/features/reports/ReportBuilder').then((m) => ({ default: m.EditReportPage })))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const ActivityPage = lazy(() => import('@/features/activity/ActivityPage').then((m) => ({ default: m.ActivityPage })))
 const InvitePage = lazy(() => import('@/features/settings/InvitePage').then((m) => ({ default: m.InvitePage })))
@@ -83,13 +87,13 @@ function FirstWorkspace() {
   return <Navigate to="/start" replace />
 }
 
-/** Setting up from files lives in onboarding; adding files to an active workspace comes later. */
+/** Setting up from files lives in onboarding; once the workspace is active, more files come in here. */
 function Imports() {
   const { ssd } = useWorkspace()
   if (!ssd) {
     return <SetupCard />
   }
-  return <ComingLater title="Imports" phase={5} what="Add more spreadsheets to your workspace and bring their rows into your tables." />
+  return <ImportsPage />
 }
 
 const later = (title: string, phase: number, what: string) => <ComingLater title={title} phase={phase} what={what} />
@@ -159,11 +163,14 @@ const routes: RouteObject[] = [
               { path: 'sync', element: <WaitingToSync /> },
               { path: 'ask', element: <AskPage /> },
               { path: 'reports', element: <ReportsIndex /> },
+              { path: 'reports/new', element: <NewReportPage /> },
               { path: 'reports/:reportId', element: <ReportPage /> },
+              { path: 'reports/:reportId/edit', element: <EditReportPage /> },
             ],
           },
           { path: 'suggestions', element: later('Suggestions', 6, 'Improvements to your structure suggested by Syntropy, for you to approve.') },
           { path: 'imports', element: <Imports /> },
+          { path: 'imports/:importId', element: <ImportPage /> },
           {
             element: (
               <Suspense fallback={null}>

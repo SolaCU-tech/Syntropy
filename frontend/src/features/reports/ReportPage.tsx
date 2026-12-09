@@ -1,13 +1,15 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { PERIOD_LABELS, useReport, useRunReport } from '@/api/reports'
+import { Button } from '@/components/ui/button'
 import { EmptyState, Label, PageHeader, Select } from '@/components/ui/field'
 import type { QueryAst, Ref } from '@/features/analysis/result'
 import { Kpis, ResultView } from '@/features/analysis/ResultView'
 import { useWorkspace } from '@/features/workspace/context'
 import { formatDate } from '@/lib/format'
+import { canSaveReports } from '@/lib/roles'
 
 import { PinButton } from './ReportsIndex'
 
@@ -46,7 +48,20 @@ export function ReportPage() {
         <PageHeader
           title={report.data?.title ?? 'Report'}
           description={report.data?.description}
-          actions={report.data && <PinButton report={report.data} />}
+          actions={
+            report.data && (
+              <>
+                {canSaveReports(workspace.role) && (
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to={`${base}/reports/${report.data.id}/edit`}>
+                      <Pencil /> Change
+                    </Link>
+                  </Button>
+                )}
+                <PinButton report={report.data} />
+              </>
+            )
+          }
         />
       </div>
 

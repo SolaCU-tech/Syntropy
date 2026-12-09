@@ -1,4 +1,5 @@
 import { Loader2, Mail, Trash2, UserPlus } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { ApiError, isNetworkError } from '@/api/client'
@@ -15,6 +16,7 @@ import {
   type Invitation,
   type InviteRequest,
   type Member,
+  type WorkspaceChange,
 } from '@/api/team'
 import { useToast } from '@/components/toast-context'
 import { Button } from '@/components/ui/button'
@@ -77,6 +79,17 @@ export function SettingsPage() {
   )
 }
 
+const CURRENCIES: [string, string][] = [
+  ['NGN', 'Naira (₦)'],
+  ['GHS', 'Cedi (GH₵)'],
+  ['KES', 'Kenyan shilling (KSh)'],
+  ['ZAR', 'Rand (R)'],
+  ['XOF', 'CFA franc (CFA)'],
+  ['USD', 'US dollar ($)'],
+  ['GBP', 'Pound (£)'],
+  ['EUR', 'Euro (€)'],
+]
+
 const ZONES = ['Africa/Lagos', 'Africa/Accra', 'Africa/Nairobi', 'Africa/Johannesburg', 'Africa/Cairo', 'Europe/London', 'America/New_York']
 
 function WorkspaceSection({ manager }: { manager: boolean }) {
@@ -85,12 +98,25 @@ function WorkspaceSection({ manager }: { manager: boolean }) {
   const toast = useToast()
   const [name, setName] = useState(workspace.name)
   const [zone, setZone] = useState(workspace.timezone)
+  const [currency, setCurrency] = useState(workspace.currency)
+  const client = useQueryClient()
   const zones = ZONES.includes(workspace.timezone) ? ZONES : [workspace.timezone, ...ZONES]
-  const dirty = name.trim() !== workspace.name || zone !== workspace.timezone
+  const currencies = CURRENCIES.some(([c]) => c === workspace.currency) ? CURRENCIES : [[workspace.currency, workspace.currency] as [string, string], ...CURRENCIES]
+  const dirty = name.trim() !== workspace.name || zone !== workspace.timezone || currency !== workspace.currency
 
   function save(event: FormEvent) {
     event.preventDefault()
-    update.mutate({ name: name.trim(), timezone: zone }, { onSuccess: () => toast('Workspace saved') })
+    const currencyChanged = currency !== workspace.currency
+    update.mutate(
+      { name: name.trim(), timezone: zone, ...(currencyChanged ? { currency: currency as WorkspaceChange['currency'] } : {}) },
+      {
+        onSuccess: () => {
+          toast('Workspace saved')
+          // Money fields now carry the new currency: reload the structure and everything shown with it.
+          if (currencyChanged) void client.invalidateQueries({ predicate: (q) => q.queryKey.includes(workspace.id) })
+        },
+      },
+    )
   }
 
   return (
@@ -112,7 +138,17 @@ function WorkspaceSection({ manager }: { manager: boolean }) {
             </Select>
             <p className="text-xs text-text-muted">"Today" and "this month" in reports and Ask follow this.</p>
           </div>
-          <p className="text-sm text-text-secondary">Currency: {workspace.currency}</p>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ws-currency">Currency</Label>
+            <Select id="ws-currency" value={currency} disabled={!manager} onChange={(e) => setCurrency(e.target.value)}>
+              {currencies.map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+            <p className="text-xs text-text-muted">Changes the currency every amount is shown in. Amounts aren't converted.</p>
+          </div>
           {manager && (
             <div className="flex items-center justify-end gap-3 sm:col-start-2">
               {problem(update.error) && (

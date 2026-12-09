@@ -2548,6 +2548,26 @@ components:
       - filled
       - name
       - samples
+    CurrencyEnum:
+      enum:
+      - NGN
+      - GHS
+      - KES
+      - ZAR
+      - XOF
+      - USD
+      - GBP
+      - EUR
+      type: string
+      description: |-
+        * `NGN` - NGN
+        * `GHS` - GHS
+        * `KES` - KES
+        * `ZAR` - ZAR
+        * `XOF` - XOF
+        * `USD` - USD
+        * `GBP` - GBP
+        * `EUR` - EUR
     DaysEnum:
       enum:
       - 1
@@ -3067,7 +3087,7 @@ components:
         kind:
           type: string
         severity:
-          type: string
+          $ref: '#/components/schemas/SeverityEnum'
         group_key:
           type: string
         message:
@@ -3860,6 +3880,8 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
     Period:
       type: object
       properties:

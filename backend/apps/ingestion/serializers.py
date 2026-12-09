@@ -349,7 +349,7 @@ class ImportItemSerializer(serializers.Serializer):
 
     id = serializers.CharField()
     kind = serializers.CharField()
-    severity = serializers.CharField()
+    severity = serializers.ChoiceField(choices=ReviewItem.Severity.choices)
     group_key = serializers.CharField(allow_blank=True)
     message = serializers.CharField()
     table_id = serializers.CharField(allow_blank=True)

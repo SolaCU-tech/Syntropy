@@ -84,6 +84,10 @@ function csrfToken(): string | undefined {
 
 /** Multipart upload; api() only sends JSON. */
 export async function uploadFile(ws: string, file: File): Promise<SourceFile> {
+  return postFile<SourceFile>(setupPaths.files(ws), file)
+}
+
+export async function postFile<T>(url: string, file: File): Promise<T> {
   const form = new FormData()
   form.append('file', file)
   const headers: Record<string, string> = { Accept: 'application/json' }
@@ -91,13 +95,13 @@ export async function uploadFile(ws: string, file: File): Promise<SourceFile> {
   if (token) headers['X-CSRFToken'] = token
   let response: Response
   try {
-    response = await fetch(setupPaths.files(ws), { method: 'POST', body: form, headers, credentials: 'same-origin' })
+    response = await fetch(url, { method: 'POST', body: form, headers, credentials: 'same-origin' })
   } catch (error) {
     throw new NetworkError(error)
   }
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>
   if (!response.ok) throw new ApiError(response.status, data)
-  return data as SourceFile
+  return data as T
 }
 
 export function useUpload(ws: string) {
