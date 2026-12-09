@@ -67,6 +67,8 @@ const CHOICES: Record<string, string> = {
   undo: 'Undo',
   day_first: 'Day first',
   month_first: 'Month first',
+  keep_first: 'Keep one per value (leave the repeats out)',
+  allow_repeats: 'Allow repeats',
 }
 
 /** A plain-language button label for a choice; dates show how the first example reads. */
