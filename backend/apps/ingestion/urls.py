@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import import_views, views
 
 ws = "workspaces/<uuid:workspace_id>/"
 
@@ -28,4 +28,16 @@ urlpatterns = [
     path(f"{ws}review-items/resolve/", views.ReviewResolveView.as_view(), name="review-resolve"),
     path(f"{ws}activate/", views.ActivateView.as_view(), name="activate"),
     path(f"{ws}review/structure/", views.ReviewStructureView.as_view(), name="review-structure"),
+    path(f"{ws}imports/", import_views.ImportListView.as_view(), name="imports"),
+    path(f"{ws}imports/<uuid:import_id>/", import_views.ImportDetailView.as_view(), name="import"),
+    path(
+        f"{ws}imports/<uuid:import_id>/decisions/",
+        import_views.ImportDecideView.as_view(),
+        name="import-decide",
+    ),
+    path(
+        f"{ws}imports/<uuid:import_id>/run/",
+        import_views.ImportRunView.as_view(),
+        name="import-run",
+    ),
 ]

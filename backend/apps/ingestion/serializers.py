@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from apps.tenancy.serializers import WorkspaceSerializer
 
-from .models import BusinessProfile, GenerationJob, ReviewItem, SourceFile
+from .models import BusinessProfile, DataImport, GenerationJob, ReviewItem, SourceFile
 
 BUSINESS_TYPES = [
     "retail_shop",
@@ -339,3 +339,181 @@ class ReviewSerializer(serializers.Serializer):
     must_decide = serializers.IntegerField()
     can_activate = serializers.BooleanField()
     cost_usd = serializers.DecimalField(max_digits=12, decimal_places=6)
+
+
+# --- Imports after activation ---------------------------------------------------------------
+
+
+class ImportItemSerializer(serializers.Serializer):
+    """Same shape as a review item; ``id`` is the item's fingerprint."""
+
+    id = serializers.CharField()
+    kind = serializers.CharField()
+    severity = serializers.CharField()
+    group_key = serializers.CharField(allow_blank=True)
+    message = serializers.CharField()
+    table_id = serializers.CharField(allow_blank=True)
+    field_id = serializers.CharField(allow_blank=True)
+    source_file = serializers.CharField(allow_blank=True)
+    source_sheet = serializers.CharField(allow_blank=True)
+    source_row = serializers.IntegerField(allow_null=True)
+    choices = serializers.ListField(child=serializers.CharField())
+    payload = serializers.DictField()
+    undoable = serializers.BooleanField()
+    status = serializers.ChoiceField(choices=ReviewItem.Status.choices)
+    resolution = serializers.DictField(allow_null=True)
+
+
+class ImportGroupSerializer(serializers.Serializer):
+    kind = serializers.CharField()
+    group_key = serializers.CharField(allow_blank=True)
+    title = serializers.CharField()
+    severity = serializers.CharField()
+    open = serializers.IntegerField()
+    total = serializers.IntegerField()
+    choices = serializers.ListField(child=serializers.CharField())
+    items = ImportItemSerializer(many=True)
+
+
+class ImportCountsSerializer(serializers.Serializer):
+    rows = serializers.IntegerField(default=0)
+    ready = serializers.IntegerField(default=0)
+    skipped = serializers.IntegerField(default=0)
+    duplicates = serializers.IntegerField(default=0)
+    new_linked = serializers.IntegerField(default=0)
+    open = serializers.IntegerField(default=0)
+    missing_required = serializers.IntegerField(default=0)
+
+
+class ImportProblemSerializer(serializers.Serializer):
+    row = serializers.IntegerField(allow_null=True)
+    table = serializers.CharField()
+    message = serializers.CharField()
+
+
+class ImportReportSerializer(serializers.Serializer):
+    tables = serializers.DictField(child=serializers.IntegerField())
+    added = serializers.IntegerField()
+    new_linked = serializers.IntegerField()
+    duplicates = serializers.IntegerField()
+    skipped = serializers.IntegerField()
+    rows = serializers.IntegerField()
+    problems = ImportProblemSerializer(many=True)
+
+
+class ImportSummarySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    status = serializers.ChoiceField(choices=DataImport.Status.choices)
+    file_name = serializers.CharField()
+    sheet = serializers.CharField(allow_blank=True)
+    table_id = serializers.CharField(allow_blank=True)
+    table_label = serializers.SerializerMethodField()
+    counts = serializers.SerializerMethodField()
+    report = serializers.SerializerMethodField()
+    error = serializers.CharField(allow_blank=True)
+    created_by = serializers.SerializerMethodField()
+    created_at = serializers.DateTimeField()
+    finished_at = serializers.DateTimeField(allow_null=True)
+
+    def _ssd(self):
+        return self.context.get("ssd")
+
+    def get_table_label(self, obj: DataImport) -> str:
+        ssd = self._ssd()
+        table = ssd.table_by_id(obj.table_id) if ssd and obj.table_id else None
+        return table.label if table else ""
+
+    @extend_schema_field(ImportCountsSerializer)
+    def get_counts(self, obj: DataImport) -> dict:
+        return ImportCountsSerializer(obj.counts or {}).data
+
+    @extend_schema_field(ImportReportSerializer(allow_null=True))
+    def get_report(self, obj: DataImport) -> dict | None:
+        return ImportReportSerializer(obj.report).data if obj.report else None
+
+    def get_created_by(self, obj: DataImport) -> str:
+        user = obj.created_by
+        return (user.get_full_name() or user.get_username()) if user else ""
+
+
+class ImportSheetSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    row_count = serializers.IntegerField()
+
+
+class ImportColumnSerializer(serializers.Serializer):
+    header = serializers.CharField()
+    field_id = serializers.CharField(allow_blank=True)
+    samples = serializers.ListField(child=serializers.CharField())
+
+
+class ImportFieldSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()
+    type = serializers.CharField()
+    required = serializers.BooleanField()
+
+
+class ImportPreviewRowSerializer(serializers.Serializer):
+    row = serializers.IntegerField()
+    cells = serializers.ListField(child=serializers.CharField(allow_blank=True))
+    state = serializers.ChoiceField(choices=["ready", "check", "skip", "duplicate"])
+
+
+class ImportPreviewSerializer(serializers.Serializer):
+    columns = serializers.ListField(child=serializers.CharField(), default=list)
+    rows = ImportPreviewRowSerializer(many=True, default=list)
+
+
+class ImportTableChoiceSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()
+
+
+class ImportDetailSerializer(ImportSummarySerializer):
+    sheets = ImportSheetSerializer(many=True)
+    columns = ImportColumnSerializer(many=True, source="columns_detail")
+    fields = ImportFieldSerializer(many=True)
+    tables = ImportTableChoiceSerializer(many=True, source="table_choices")
+    missing_required = serializers.ListField(child=serializers.CharField())
+    groups = ImportGroupSerializer(many=True)
+    assumptions = ImportItemSerializer(many=True)
+    preview = ImportPreviewSerializer()
+    can_run = serializers.BooleanField()
+
+
+class SetupImportSerializer(serializers.Serializer):
+    files = serializers.ListField(child=serializers.CharField())
+    records = serializers.IntegerField()
+    at = serializers.DateTimeField()
+    by = serializers.CharField(allow_blank=True)
+
+
+class ImportListSerializer(serializers.Serializer):
+    imports = ImportSummarySerializer(many=True)
+    setup = SetupImportSerializer(allow_null=True)
+
+
+class ImportUpdateSerializer(serializers.Serializer):
+    sheet = serializers.CharField(max_length=255, required=False)
+    table_id = serializers.CharField(max_length=60, required=False)
+    columns = serializers.DictField(
+        child=serializers.CharField(max_length=60, allow_blank=True), required=False
+    )
+
+
+class ImportDecisionSerializer(serializers.Serializer):
+    item = serializers.CharField(max_length=300, required=False)
+    group = serializers.DictField(child=serializers.CharField(allow_blank=True), required=False)
+    choice = serializers.CharField(max_length=32)
+    value = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    option = serializers.CharField(max_length=63, required=False)
+
+    def validate(self, attrs):
+        if ("item" in attrs) == ("group" in attrs):
+            raise serializers.ValidationError("Give either an item or a group.")
+        return attrs
+
+
+class ImportDecideSerializer(serializers.Serializer):
+    decisions = ImportDecisionSerializer(many=True, min_length=1, max_length=1000)

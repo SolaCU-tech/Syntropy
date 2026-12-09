@@ -203,6 +203,8 @@ SPECTACULAR_SETTINGS = {
         "RoleEnum": "apps.tenancy.models.Role",
         "InviteRoleEnum": [("admin", "admin"), ("editor", "editor"), ("viewer", "viewer")],
         "PeriodEnum": "apps.reports.serializers.PERIODS",
+        "ImportStatusEnum": "apps.ingestion.models.IMPORT_STATUSES",
+        "ReviewItemStatusEnum": "apps.ingestion.models.REVIEW_ITEM_STATUSES",
     },
 }
 
@@ -264,7 +266,8 @@ BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=14)
 # the server (optional; see apps/ops/backups.py).
 PG_BIN_DIR = env.str("PG_BIN_DIR", default="")
 UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)  # 10 MB per file
-UPLOAD_MAX_FILES = env.int("UPLOAD_MAX_FILES", default=10)  # per workspace
+UPLOAD_MAX_FILES = env.int("UPLOAD_MAX_FILES", default=10)  # per workspace, at onboarding
+IMPORT_MAX_FILES = env.int("IMPORT_MAX_FILES", default=500)  # per workspace, from Imports
 
 # AI generation (Phase 4). The provider sits behind one interface (apps.ai.providers), so
 # swapping Gemini for another model is a setting. GEMINI_API_KEY lives only in backend/.env.

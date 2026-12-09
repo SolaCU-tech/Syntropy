@@ -49,7 +49,13 @@ def start_generation(workspace: Workspace, user) -> GenerationJob:
         raise ValidationError({"consent": ["Please agree to what we send to the AI first."]})
     if workspace.status != Workspace.Status.SETUP:
         raise ValidationError({"non_field": ["This workspace is already set up."]})
-    files = list(SourceFile.objects.filter(workspace=workspace, status=SourceFile.Status.READY))
+    files = list(
+        SourceFile.objects.filter(
+            workspace=workspace,
+            status=SourceFile.Status.READY,
+            purpose=SourceFile.Purpose.ONBOARDING,
+        )
+    )
     files = [f for f in files if f.included_sheets]
     if not files and not profile.no_files:
         raise ValidationError(

@@ -619,6 +619,231 @@ paths:
               schema:
                 $ref: '#/components/schemas/GenerationJob'
           description: ''
+  /api/workspaces/{workspace_id}/imports/:
+    get:
+      operationId: imports_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportList'
+          description: ''
+    post:
+      operationId: imports_create
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
+  /api/workspaces/{workspace_id}/imports/{import_id}/:
+    get:
+      operationId: imports_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
+    patch:
+      operationId: imports_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedImportUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
+    delete:
+      operationId: imports_delete
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/workspaces/{workspace_id}/imports/{import_id}/decisions/:
+    post:
+      operationId: imports_decide
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportDecideRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
+  /api/workspaces/{workspace_id}/imports/{import_id}/run/:
+    post:
+      operationId: imports_run
+      description: Queue the import. Returns at once; poll the import until ``done``
+        or ``failed``.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
   /api/workspaces/{workspace_id}/insights/:
     get:
       operationId: insights_list
@@ -2620,6 +2845,459 @@ components:
       description: |-
         * `ok` - ok
         * `degraded` - degraded
+    ImportColumn:
+      type: object
+      properties:
+        header:
+          type: string
+        field_id:
+          type: string
+        samples:
+          type: array
+          items:
+            type: string
+      required:
+      - field_id
+      - header
+      - samples
+    ImportCounts:
+      type: object
+      properties:
+        rows:
+          type: integer
+          default: 0
+        ready:
+          type: integer
+          default: 0
+        skipped:
+          type: integer
+          default: 0
+        duplicates:
+          type: integer
+          default: 0
+        new_linked:
+          type: integer
+          default: 0
+        open:
+          type: integer
+          default: 0
+        missing_required:
+          type: integer
+          default: 0
+    ImportDecideRequest:
+      type: object
+      properties:
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportDecisionRequest'
+      required:
+      - decisions
+    ImportDecisionRequest:
+      type: object
+      properties:
+        item:
+          type: string
+          minLength: 1
+          maxLength: 300
+        group:
+          type: object
+          additionalProperties:
+            type: string
+        choice:
+          type: string
+          minLength: 1
+          maxLength: 32
+        value:
+          type: string
+          maxLength: 500
+        option:
+          type: string
+          minLength: 1
+          maxLength: 63
+      required:
+      - choice
+    ImportDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ImportStatusEnum'
+        file_name:
+          type: string
+        sheet:
+          type: string
+        table_id:
+          type: string
+        table_label:
+          type: string
+          readOnly: true
+        counts:
+          allOf:
+          - $ref: '#/components/schemas/ImportCounts'
+          readOnly: true
+        report:
+          oneOf:
+          - $ref: '#/components/schemas/ImportReport'
+          - type: 'null'
+          readOnly: true
+        error:
+          type: string
+        created_by:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        sheets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportSheet'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportColumn'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportField'
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportTableChoice'
+        missing_required:
+          type: array
+          items:
+            type: string
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportGroup'
+        assumptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportItem'
+        preview:
+          $ref: '#/components/schemas/ImportPreview'
+        can_run:
+          type: boolean
+      required:
+      - assumptions
+      - can_run
+      - columns
+      - counts
+      - created_at
+      - created_by
+      - error
+      - fields
+      - file_name
+      - finished_at
+      - groups
+      - id
+      - missing_required
+      - preview
+      - report
+      - sheet
+      - sheets
+      - status
+      - table_id
+      - table_label
+      - tables
+    ImportField:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+        required:
+          type: boolean
+      required:
+      - id
+      - label
+      - required
+      - type
+    ImportGroup:
+      type: object
+      properties:
+        kind:
+          type: string
+        group_key:
+          type: string
+        title:
+          type: string
+        severity:
+          type: string
+        open:
+          type: integer
+        total:
+          type: integer
+        choices:
+          type: array
+          items:
+            type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportItem'
+      required:
+      - choices
+      - group_key
+      - items
+      - kind
+      - open
+      - severity
+      - title
+      - total
+    ImportItem:
+      type: object
+      description: Same shape as a review item; ``id`` is the item's fingerprint.
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        severity:
+          type: string
+        group_key:
+          type: string
+        message:
+          type: string
+        table_id:
+          type: string
+        field_id:
+          type: string
+        source_file:
+          type: string
+        source_sheet:
+          type: string
+        source_row:
+          type:
+          - integer
+          - 'null'
+        choices:
+          type: array
+          items:
+            type: string
+        payload:
+          type: object
+          additionalProperties: {}
+        undoable:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/ReviewItemStatusEnum'
+        resolution:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+      required:
+      - choices
+      - field_id
+      - group_key
+      - id
+      - kind
+      - message
+      - payload
+      - resolution
+      - severity
+      - source_file
+      - source_row
+      - source_sheet
+      - status
+      - table_id
+      - undoable
+    ImportList:
+      type: object
+      properties:
+        imports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportSummary'
+        setup:
+          oneOf:
+          - $ref: '#/components/schemas/SetupImport'
+          - type: 'null'
+      required:
+      - imports
+      - setup
+    ImportPreview:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportPreviewRow'
+    ImportPreviewRow:
+      type: object
+      properties:
+        row:
+          type: integer
+        cells:
+          type: array
+          items:
+            type: string
+        state:
+          $ref: '#/components/schemas/ImportPreviewRowStateEnum'
+      required:
+      - cells
+      - row
+      - state
+    ImportPreviewRowStateEnum:
+      enum:
+      - ready
+      - check
+      - skip
+      - duplicate
+      type: string
+      description: |-
+        * `ready` - ready
+        * `check` - check
+        * `skip` - skip
+        * `duplicate` - duplicate
+    ImportProblem:
+      type: object
+      properties:
+        row:
+          type:
+          - integer
+          - 'null'
+        table:
+          type: string
+        message:
+          type: string
+      required:
+      - message
+      - row
+      - table
+    ImportReport:
+      type: object
+      properties:
+        tables:
+          type: object
+          additionalProperties:
+            type: integer
+        added:
+          type: integer
+        new_linked:
+          type: integer
+        duplicates:
+          type: integer
+        skipped:
+          type: integer
+        rows:
+          type: integer
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportProblem'
+      required:
+      - added
+      - duplicates
+      - new_linked
+      - problems
+      - rows
+      - skipped
+      - tables
+    ImportSheet:
+      type: object
+      properties:
+        name:
+          type: string
+        row_count:
+          type: integer
+      required:
+      - name
+      - row_count
+    ImportStatusEnum:
+      enum:
+      - draft
+      - queued
+      - running
+      - done
+      - failed
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `queued` - Queued
+        * `running` - Importing
+        * `done` - Done
+        * `failed` - Failed
+    ImportSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ImportStatusEnum'
+        file_name:
+          type: string
+        sheet:
+          type: string
+        table_id:
+          type: string
+        table_label:
+          type: string
+          readOnly: true
+        counts:
+          allOf:
+          - $ref: '#/components/schemas/ImportCounts'
+          readOnly: true
+        report:
+          oneOf:
+          - $ref: '#/components/schemas/ImportReport'
+          - type: 'null'
+          readOnly: true
+        error:
+          type: string
+        created_by:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - counts
+      - created_at
+      - created_by
+      - error
+      - file_name
+      - finished_at
+      - id
+      - report
+      - sheet
+      - status
+      - table_id
+      - table_label
+    ImportTableChoice:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+      required:
+      - id
+      - label
     Insight:
       type: object
       properties:
@@ -3092,6 +3770,22 @@ components:
         consent:
           type: boolean
           writeOnly: true
+    PatchedImportUpdateRequest:
+      type: object
+      properties:
+        sheet:
+          type: string
+          minLength: 1
+          maxLength: 255
+        table_id:
+          type: string
+          minLength: 1
+          maxLength: 60
+        columns:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 60
     PatchedMemberUpdateRequest:
       type: object
       properties:
@@ -4183,6 +4877,25 @@ components:
       required:
       - authenticated
       - user
+    SetupImport:
+      type: object
+      properties:
+        files:
+          type: array
+          items:
+            type: string
+        records:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+      required:
+      - at
+      - by
+      - files
+      - records
     SeverityEnum:
       enum:
       - must_decide
@@ -4345,7 +5058,7 @@ components:
         label:
           type: string
         state:
-          $ref: '#/components/schemas/StateEnum'
+          $ref: '#/components/schemas/StageStateEnum'
         message:
           type: string
       required:
@@ -4367,7 +5080,7 @@ components:
         * `checking` - Checking the design
         * `matching` - Matching your records
         * `ready` - Ready for your review
-    StateEnum:
+    StageStateEnum:
       enum:
       - waiting
       - running
