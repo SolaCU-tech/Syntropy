@@ -5,6 +5,7 @@ from .views import (
     RecordCheckView,
     RecordDetailView,
     RecordListView,
+    RecordPreviewView,
     TableSummaryView,
 )
 
@@ -19,6 +20,11 @@ urlpatterns = [
         "workspaces/<uuid:workspace_id>/tables/<str:table_id>/records/",
         RecordListView.as_view(),
         name="record-list",
+    ),
+    path(
+        "workspaces/<uuid:workspace_id>/tables/<str:table_id>/records/preview/",
+        RecordPreviewView.as_view(),
+        name="record-preview",
     ),
     path(
         "workspaces/<uuid:workspace_id>/tables/<str:table_id>/records/<uuid:record_id>/",

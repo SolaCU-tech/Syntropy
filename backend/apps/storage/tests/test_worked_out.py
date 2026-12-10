@@ -434,3 +434,16 @@ def test_rules_read_in_plain_words():
         "Wholesale price of the product when Quantity is at least 10; "
         "otherwise Retail price of the product"
     )
+
+
+def test_the_form_preview_shows_worked_out_values(store, owner, workspace, product, client):
+    client.force_login(owner)
+    url = f"/api/workspaces/{workspace.id}/tables/{SALES}/records/preview/"
+    body = {"values": {"fld_sale_product": str(product.id), "fld_sale_quantity": 12}}
+    response = client.post(url, body, content_type="application/json")
+    assert response.status_code == 200, response.content
+    assert response.json()["values"] == {PRICE: "450.00", TOTAL: "5400.00"}
+    # Half-typed values are fine: what doesn't read yet is left out of the working.
+    body = {"values": {"fld_sale_product": str(product.id), "fld_sale_quantity": "1x"}}
+    response = client.post(url, body, content_type="application/json")
+    assert response.json()["values"] == {PRICE: "500.00", TOTAL: "0.00"}

@@ -196,3 +196,54 @@ def _show(value: Any) -> str:
     if isinstance(value, int | Decimal):
         return f"{value:,}"
     return str(value)
+
+
+def preview(workspace: Workspace, ssd: Any, table: Table, raw: dict[str, Any]) -> dict[str, Any]:
+    """What a form should show for a record being typed in: filled-in values and row formulas
+    worked out from what has been typed so far. Values that don't read yet are left out.
+    Totals across other records need the record saved first, so they are not previewed."""
+    from .computed import computed_values
+
+    current: dict[str, Any] = {}
+    for f in table.fields:
+        if f.id not in raw or raw[f.id] in (None, "") or f.computed:
+            continue
+        try:
+            value = canonicalize(f, raw[f.id])
+        except _Invalid:
+            continue
+        current[f.id] = str(value) if f.type == LogicalType.REFERENCE else value
+    shown: dict[str, Any] = {}
+    for fid, value in work_out(workspace, table, current).items():
+        if fid not in current:
+            current[fid] = value
+        shown[fid] = present(table.field_by_id(fid), value)  # type: ignore[arg-type]
+
+    rels = {r.from_field: r for r in ssd.relationships}
+    linked: dict[str, dict[str, Any]] = {}
+    for f in table.fields:
+        if f.type != LogicalType.REFERENCE or not current.get(f.id):
+            continue
+        target_table = ssd.table_by_id(rels[f.id].to_table)
+        row = BusinessRecord.objects.filter(workspace=workspace, id=current[f.id]).first()
+        if row is None or target_table is None:
+            continue
+        values = dict(row.data)
+        values.update(computed_values(ssd, workspace.pk, target_table, [row.id]).get(row.id, {}))
+        linked[f.id] = values
+
+    def lookup(ref: rule_lang.Ref) -> Any:
+        if ref.via is None:
+            return current.get(ref.field)
+        return linked.get(ref.via, {}).get(ref.field)
+
+    formulas = [f for f in table.fields if f.rule is not None and f.rule.kind == "formula"]
+    for _ in range(2):
+        for f in formulas:
+            own = [table.field_by_id(r.field) for r in rule_lang.refs(f.rule.expr) if r.via is None]  # type: ignore[union-attr]
+            if any(o is not None and o.computed and o.id not in shown for o in own):
+                continue
+            value = present(f, rule_lang.evaluate(f.rule.expr, lookup))  # type: ignore[union-attr,arg-type]
+            shown[f.id] = value
+            current[f.id] = value
+    return shown

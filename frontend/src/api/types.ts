@@ -1382,6 +1382,8 @@ export interface components {
              * @default null
              */
             display_format: "percent" | null;
+            /** @default null */
+            rule: components["schemas"]["Rule"] | null;
         };
         /**
          * Generated
@@ -1760,6 +1762,18 @@ export interface components {
             via: string;
             /** Amount */
             amount: string;
+            /**
+             * Then
+             * @default null
+             */
+            then: string | null;
+            /**
+             * Where
+             * @default null
+             */
+            where: {
+                [key: string]: unknown;
+            } | null;
         };
         Notification: {
             readonly id: number;
@@ -1783,8 +1797,6 @@ export interface components {
             workspace: components["schemas"]["Workspace"];
             profile: components["schemas"]["BusinessProfile"];
         };
-        /** @enum {string} */
-        OriginEnum: "manual" | "ai" | "import";
         /**
          * @description * `answer` - answer
          *     * `clarify` - clarify
@@ -1882,7 +1894,7 @@ export interface components {
              * Origin
              * @default manual
              */
-            origin: components["schemas"]["OriginEnum"];
+            origin: components["schemas"]["ProvenanceOriginEnum"];
             /**
              * Source File
              * @default null
@@ -1899,6 +1911,8 @@ export interface components {
              */
             note: string | null;
         };
+        /** @enum {string} */
+        ProvenanceOriginEnum: "manual" | "ai" | "import";
         QueryColumn: {
             /** @description g0.. for groups, m0.. for measures, s0.. fields. */
             key: string;
@@ -2239,6 +2253,65 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "admin" | "editor" | "viewer";
+        /**
+         * Rule
+         * @description How a worked-out field gets its value (ADR-32). The expression language is in
+         *     ``rules.py``; the SSD checks every field and link a rule names.
+         *
+         *     * ``fill``: worked out once, when the record is saved, from this record and the records
+         *       it links to (a unit price from the product, a tier chosen by a condition). The value
+         *       is then kept, so later price changes never move old records; people allowed to can
+         *       change it.
+         *     * ``formula``: worked out live from this record and the records it links to (a line
+         *       total). Never typed in.
+         *     * ``total``: worked out live across the records in another table that link here through
+         *       ``via`` (a product's units sold, a customer's lifetime spend), optionally only those
+         *       matching ``where``. Never typed in.
+         */
+        Rule: {
+            /** Kind */
+            kind: components["schemas"]["RuleKindEnum"];
+            /**
+             * Expr
+             * @default null
+             */
+            expr: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Via
+             * @default null
+             */
+            via: string | null;
+            /**
+             * Agg
+             * @default null
+             */
+            agg: ("sum" | "count" | "avg" | "min" | "max") | null;
+            /**
+             * Of
+             * @default null
+             */
+            of: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Where
+             * @default null
+             */
+            where: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Origin
+             * @default manual
+             */
+            origin: components["schemas"]["RuleOriginEnum"];
+        };
+        /** @enum {string} */
+        RuleKindEnum: "fill" | "formula" | "total";
+        /** @enum {string} */
+        RuleOriginEnum: "formula" | "data" | "ai" | "manual";
         RunRequestRequest: {
             period?: components["schemas"]["PeriodEnum"];
             /**

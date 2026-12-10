@@ -177,3 +177,57 @@ describe('a receipt with many items (ADR-31)', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 })
+
+describe('worked-out values (ADR-32)', () => {
+  function ruledSSD() {
+    const ssd = structuredClone(retailSSD)
+    const sales = ssd.tables.find((t) => t.id === SALES)!
+    for (const f of sales.fields) {
+      if (f.id === 'fld_sale_unit_price')
+        Object.assign(f, {
+          description: 'The price of the product',
+          rule: { kind: 'fill', expr: { field: 'fld_product_unit_price', via: 'fld_sale_product' }, origin: 'formula' },
+        })
+      if (f.id === 'fld_sale_total_amount')
+        Object.assign(f, {
+          required: false,
+          rule: { kind: 'formula', expr: { op: '*', args: [{ field: 'fld_sale_quantity' }, { field: 'fld_sale_unit_price' }] }, origin: 'formula' },
+        })
+    }
+    return ssd
+  }
+
+  it('fills the price in from the product and shows the total as it is typed', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ values: { fld_sale_unit_price: '45000.00', fld_sale_total_amount: '90000.00' } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const ssd = ruledSSD()
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    renderInWorkspace(<RecordForm ssd={ssd} table={ssd.tables.find((t) => t.id === SALES)!} onSubmit={onSubmit} />, {
+      lookups: { [PRODUCTS]: [{ id: RICE, title: 'Rice 50kg', version: 1 }], [CUSTOMERS]: [] },
+    })
+    const user = userEvent.setup()
+    expect(screen.queryByLabelText(/^Total/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('combobox', { name: /Product/ }))
+    await user.click(screen.getByRole('option', { name: 'Rice 50kg' }))
+    await user.type(screen.getByLabelText(/Quantity/), '2')
+
+    await waitFor(() => expect(screen.getByLabelText(/Unit price/)).toHaveValue('45000.00'))
+    expect(screen.getByText(/Filled in for you; you can change it/)).toBeInTheDocument()
+    const worked = screen.getByLabelText('Worked out')
+    expect(within(worked).getByText(/^Total/)).toBeInTheDocument()
+    const call = fetchMock.mock.calls.at(-1)!
+    expect(String(call[0])).toMatch(/records\/preview\/$/)
+
+    await user.selectOptions(screen.getByLabelText(/^Payment/), 'unpaid')
+    await user.click(screen.getByRole('button', { name: /Save/ }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    // The filled-in price is left for the server to work out; the total is never sent.
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('fld_sale_unit_price')
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('fld_sale_total_amount')
+  })
+})

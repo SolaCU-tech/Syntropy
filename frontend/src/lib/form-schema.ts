@@ -134,8 +134,10 @@ export function formSchema(table: Table) {
   return z.record(z.string(), z.unknown()).transform((input, ctx) => {
     const output: Values = {}
     for (const field of table.fields) {
-      if (field.balance || field.generated) continue // filled by the server (ADR-29, ADR-30)
-      const result = cleanField(field, input[field.id])
+      // Worked out or numbered by the server (ADR-29, ADR-30, ADR-32).
+      if (field.balance || field.generated || field.rule?.kind === 'formula' || field.rule?.kind === 'total') continue
+      // A filled-in value left blank is worked out by the server, so it isn't required here.
+      const result = cleanField(field.rule?.kind === 'fill' ? { ...field, required: false } : field, input[field.id])
       if ('error' in result) {
         ctx.addIssue({ code: 'custom', message: result.error, path: [field.id] })
       } else {
