@@ -2803,6 +2803,11 @@ components:
           - type: 'null'
           default: null
           title: Display Format
+        rule:
+          anyOf:
+          - $ref: '#/components/schemas/Rule'
+          - type: 'null'
+          default: null
       required:
       - id
       - key
@@ -3838,12 +3843,6 @@ components:
       required:
       - profile
       - workspace
-    OriginEnum:
-      enum:
-      - manual
-      - ai
-      - import
-      type: string
     OutcomeEnum:
       enum:
       - answer
@@ -4043,7 +4042,7 @@ components:
       properties:
         origin:
           allOf:
-          - $ref: '#/components/schemas/OriginEnum'
+          - $ref: '#/components/schemas/ProvenanceOriginEnum'
           default: manual
           title: Origin
         source_file:
@@ -4069,6 +4068,12 @@ components:
           title: Note
       title: Provenance
       type: object
+    ProvenanceOriginEnum:
+      enum:
+      - manual
+      - ai
+      - import
+      type: string
     QueryColumn:
       type: object
       properties:
@@ -4897,6 +4902,88 @@ components:
         * `admin` - Admin
         * `editor` - Editor
         * `viewer` - Viewer
+    Rule:
+      additionalProperties: false
+      description: |-
+        How a worked-out field gets its value (ADR-32). The expression language is in
+        ``rules.py``; the SSD checks every field and link a rule names.
+
+        * ``fill``: worked out once, when the record is saved, from this record and the records
+          it links to (a unit price from the product, a tier chosen by a condition). The value
+          is then kept, so later price changes never move old records; people allowed to can
+          change it.
+        * ``formula``: worked out live from this record and the records it links to (a line
+          total). Never typed in.
+        * ``total``: worked out live across the records in another table that link here through
+          ``via`` (a product's units sold, a customer's lifetime spend), optionally only those
+          matching ``where``. Never typed in.
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/RuleKindEnum'
+          title: Kind
+        expr:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Expr
+        via:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Via
+        agg:
+          anyOf:
+          - enum:
+            - sum
+            - count
+            - avg
+            - min
+            - max
+            type: string
+          - type: 'null'
+          default: null
+          title: Agg
+        of:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Of
+        where:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Where
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/RuleOriginEnum'
+          default: manual
+          title: Origin
+      required:
+      - kind
+      title: Rule
+      type: object
+    RuleKindEnum:
+      enum:
+      - fill
+      - formula
+      - total
+      type: string
+    RuleOriginEnum:
+      enum:
+      - formula
+      - data
+      - ai
+      - manual
+      type: string
     RunRequestRequest:
       type: object
       properties:

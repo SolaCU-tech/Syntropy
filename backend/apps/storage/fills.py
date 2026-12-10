@@ -1,0 +1,198 @@
+"""Filled-in worked-out values (ADR-32 ``fill`` rules), worked out when a record is saved.
+
+A filled-in value comes from this record and the records it links to: a unit price from
+the product, a tier chosen by a condition. It is worked out when the record is created, and
+again whenever something it reads changes on this record (the product picked, the
+quantity), unless the person typed a value of their own. The value is then kept, so a later
+price change never moves old records.
+
+A typed value that differs from the worked-out one is a change by hand: owners and admins
+may always make one; editors only within the workspace's limit for numbers (ADR-32 default
+10%). Every change by hand is marked on the record ("Changed by hand") and in Activity.
+"""
+
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from apps.schema_registry.ssd import FieldDef, LogicalType, Table
+from apps.schema_registry.ssd import rules as rule_lang
+from apps.tenancy.models import Membership, Role, Workspace
+
+from .computed import present
+from .models import BusinessRecord
+from .values import _Invalid, canonicalize
+
+NUMERIC = (LogicalType.INTEGER, LogicalType.DECIMAL)
+
+
+@dataclass
+class Change:
+    """A filled-in value someone typed over."""
+
+    field: FieldDef
+    worked_out: Any
+    entered: Any
+
+    def reason(self) -> str:
+        return (
+            f"{self.field.label} changed by hand: worked out as {_show(self.worked_out)}, "
+            f"entered {_show(self.entered)}"
+        )
+
+
+@dataclass
+class FillResult:
+    values: dict[str, Any] = field(default_factory=dict)  # field ID -> stored value
+    changes: list[Change] = field(default_factory=list)
+    errors: dict[str, list[str]] = field(default_factory=dict)
+
+
+def fill_fields(table: Table) -> list[FieldDef]:
+    return [f for f in table.fields if f.rule is not None and f.rule.kind == "fill"]
+
+
+def inputs(f: FieldDef) -> set[str]:
+    """The fields of this record a fill rule reads (links count as their reference field)."""
+    found: set[str] = set()
+    for ref in rule_lang.refs(f.rule.expr):  # type: ignore[union-attr]
+        found.add(ref.via or ref.field)
+    return found
+
+
+def work_out(
+    workspace: Workspace,
+    table: Table,
+    current: dict[str, Any],
+    *,
+    linked_data: dict[UUID, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Every fill field of ``table`` worked out from ``current`` (field ID -> value; links
+    as record IDs). Linked records are read from the database unless given."""
+    fills = fill_fields(table)
+    if not fills:
+        return {}
+    wanted: set[UUID] = set()
+    for f in fills:
+        for ref in rule_lang.refs(f.rule.expr):  # type: ignore[union-attr]
+            target = current.get(ref.via) if ref.via else None
+            if target:
+                wanted.add(UUID(str(target)))
+    data = dict(linked_data or {})
+    missing = wanted - set(data)
+    if missing:
+        rows = BusinessRecord.objects.filter(workspace=workspace, id__in=missing).values_list(
+            "id", "data"
+        )
+        data.update(dict(rows))
+    values = dict(current)
+    result: dict[str, Any] = {}
+    # A fill may read another fill on the same record; two passes settle any order.
+    for _ in range(2):
+        for f in fills:
+
+            def lookup(ref: rule_lang.Ref) -> Any:
+                if ref.via is None:
+                    return values.get(ref.field)
+                target = values.get(ref.via)
+                if not target:
+                    return None
+                return data.get(UUID(str(target)), {}).get(ref.field)
+
+            value = _stored(f, rule_lang.evaluate(f.rule.expr, lookup))  # type: ignore[union-attr,arg-type]
+            result[f.id] = value
+            values[f.id] = value
+    return result
+
+
+def _stored(f: FieldDef, value: Any) -> Any:
+    shown = present(f, value)
+    if shown is None:
+        return None
+    try:
+        return canonicalize(f, shown)
+    except _Invalid:
+        return None
+
+
+def apply(
+    workspace: Workspace,
+    table: Table,
+    current: dict[str, Any],
+    *,
+    sent: set[str],
+    changed: set[str] | None,
+    actor=None,
+) -> FillResult:
+    """Fill in the values a save should get.
+
+    ``current`` is the record as it will be (scalars and links), ``sent`` the fields the
+    person sent, and ``changed`` the fields that changed (None when creating). A fill field
+    the person didn't send is filled in on create, and again when something it reads
+    changed; one they sent is kept, and checked as a change by hand.
+    """
+    result = FillResult()
+    fills = fill_fields(table)
+    if not fills:
+        return result
+    worked = work_out(workspace, table, current)
+    limit: Decimal | None = None
+    for f in fills:
+        value = worked.get(f.id)
+        if f.id not in sent or current.get(f.id) is None:
+            if (changed is None or inputs(f) & changed) and value is not None:
+                result.values[f.id] = value
+            continue
+        entered = current.get(f.id)
+        if value is None or entered is None or _same(f, value, entered):
+            continue
+        if limit is None:
+            limit = _limit(workspace, actor)
+        if f.type in NUMERIC and limit >= 0 and not _within(value, entered, limit):
+            result.errors.setdefault(f.id, []).append(
+                f"You can change this by up to {limit:,.0f}% from the worked-out "
+                f"{_show(value)}. Ask an owner or admin for a bigger change."
+            )
+            continue
+        result.changes.append(Change(f, value, entered))
+    return result
+
+
+def _limit(workspace: Workspace, actor) -> Decimal:
+    """The editor's limit in percent, or -1 for no limit (owners, admins, the system)."""
+    if actor is None:
+        return Decimal(-1)
+    role = (
+        Membership.objects.filter(workspace=workspace, user=actor)
+        .values_list("role", flat=True)
+        .first()
+    )
+    if role in (Role.OWNER, Role.ADMIN):
+        return Decimal(-1)
+    return Decimal(workspace.worked_out_change_limit)
+
+
+def _within(worked: Any, entered: Any, limit: Decimal) -> bool:
+    a, b = Decimal(str(worked)), Decimal(str(entered))
+    if a == 0:
+        return b == 0
+    return abs(b - a) / abs(a) * 100 <= limit
+
+
+def _same(f: FieldDef, a: Any, b: Any) -> bool:
+    if f.type in NUMERIC:
+        return Decimal(str(a)) == Decimal(str(b))
+    return str(a) == str(b)
+
+
+def _show(value: Any) -> str:
+    if isinstance(value, str):
+        try:
+            d = Decimal(value)
+        except ArithmeticError:
+            return value
+        return f"{d:,}"
+    if isinstance(value, int | Decimal):
+        return f"{value:,}"
+    return str(value)

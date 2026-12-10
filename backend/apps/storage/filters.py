@@ -34,7 +34,7 @@ from django.db.models.functions import Lower
 
 from apps.schema_registry.ssd import FieldDef, LogicalType, Table
 
-from .balances import balance_expression
+from .computed import computed_expression
 from .models import RecordRelationship
 from .schema import ActiveSchema
 from .values import _Invalid, canonicalize
@@ -154,8 +154,8 @@ def _condition(schema: ActiveSchema, table: Table, spec: Any, index: int) -> Q:
             return Q(Exists(links))
         return Q(Exists(links)) if op == "not_empty" else ~Q(Exists(links))
 
-    if field.balance is not None:
-        return _balance_condition(schema, field, op, spec, where)
+    if field.computed:
+        return _computed_condition(schema, field, op, spec, where)
 
     raw_text = KT(f"data__{field.id}")
     present = Q(**{"data__has_key": field.id})
@@ -187,18 +187,23 @@ def _condition(schema: ActiveSchema, table: Table, spec: Any, index: int) -> Q:
     return compared | ~present if op == "neq" else present & compared
 
 
-def _balance_condition(schema: ActiveSchema, field: FieldDef, op: str, spec: Any, where: str) -> Q:
-    """A worked-out field (ADR-29) always has a value; compare the computed number."""
-    if op == "is_empty":
-        return Q(pk__in=[])
-    if op == "not_empty":
-        return Q()
+def _computed_condition(schema: ActiveSchema, field: FieldDef, op: str, spec: Any, where: str) -> Q:
+    """A worked-out field (ADR-29, ADR-32): compare the value worked out in SQL."""
+    expr = computed_expression(schema.ssd, field)
+    if op in ("is_empty", "not_empty"):
+        empty = Q(_IsNull(expr))
+        return empty if op == "is_empty" else ~empty
     try:
         value = _clean_value(field, spec.get("value"))
     except _Invalid as exc:
         raise FilterError({where: [str(exc)]}) from None
     sql_op = {"eq": "=", "neq": "<>", "gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[op]
-    return Q(_Compare(balance_expression(schema.ssd, field), _literal(field, value), op=sql_op))
+    return Q(_Compare(expr, _literal(field, value), op=sql_op))
+
+
+class _IsNull(Func):
+    output_field = BooleanField()
+    template = "(%(expressions)s IS NULL)"
 
 
 class _Compare(Func):
@@ -252,8 +257,8 @@ def apply_ordering(
         field = table.field_by_id(name)
         if field is None or field.type == LogicalType.REFERENCE:
             raise FilterError({"ordering": ["Sort by a field of this table (not a link)."]})
-        if field.balance is not None and schema is not None:
-            expr = balance_expression(schema.ssd, field)
+        if field.computed and schema is not None:
+            expr = computed_expression(schema.ssd, field)
         else:
             expr = _typed(field, KT(f"data__{field.id}"))
     key = expr.desc(nulls_last=True) if descending else expr.asc(nulls_last=True)

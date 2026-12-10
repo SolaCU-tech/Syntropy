@@ -282,6 +282,17 @@
           "title": "Required",
           "type": "boolean"
         },
+        "rule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "scale": {
           "anyOf": [
             {
@@ -500,6 +511,108 @@
         "description"
       ],
       "title": "Relationship",
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "description": "How a worked-out field gets its value (ADR-32). The expression language is in\n``rules.py``; the SSD checks every field and link a rule names.\n\n* ``fill``: worked out once, when the record is saved, from this record and the records\n  it links to (a unit price from the product, a tier chosen by a condition). The value\n  is then kept, so later price changes never move old records; people allowed to can\n  change it.\n* ``formula``: worked out live from this record and the records it links to (a line\n  total). Never typed in.\n* ``total``: worked out live across the records in another table that link here through\n  ``via`` (a product's units sold, a customer's lifetime spend), optionally only those\n  matching ``where``. Never typed in.",
+      "properties": {
+        "agg": {
+          "anyOf": [
+            {
+              "enum": [
+                "sum",
+                "count",
+                "avg",
+                "min",
+                "max"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agg"
+        },
+        "expr": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expr"
+        },
+        "kind": {
+          "enum": [
+            "fill",
+            "formula",
+            "total"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "of": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Of"
+        },
+        "origin": {
+          "default": "manual",
+          "enum": [
+            "formula",
+            "data",
+            "ai",
+            "manual"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "via": {
+          "anyOf": [
+            {
+              "pattern": "^fld_[a-z0-9_]{3,48}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Via"
+        },
+        "where": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Where"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Rule",
       "type": "object"
     },
     "SourceMapping": {

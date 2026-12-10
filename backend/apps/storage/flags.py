@@ -51,3 +51,26 @@ def resolve_flags(workspace: Workspace, record_id: UUID, user) -> int:
         .filter(record_id=record_id)
         .update(resolved_at=timezone.now(), resolved_by=user)
     )
+
+
+def flag_changes(workspace: Workspace, table_id: str, record_id: UUID, reasons: list[str]) -> None:
+    """Mark filled-in values someone typed over (ADR-32): one open flag, reasons appended."""
+    if not reasons:
+        return
+    flag = (
+        open_flags(workspace)
+        .select_for_update()
+        .filter(record_id=record_id, kind=RecordFlag.Kind.CHANGED_BY_HAND)
+        .first()
+    )
+    if flag is None:
+        RecordFlag.objects.create(
+            workspace=workspace,
+            table_id=table_id,
+            record_id=record_id,
+            kind=RecordFlag.Kind.CHANGED_BY_HAND,
+            reasons=reasons,
+        )
+        return
+    flag.reasons = [*flag.reasons, *[r for r in reasons if r not in flag.reasons]][-20:]
+    flag.save(update_fields=["reasons"])
