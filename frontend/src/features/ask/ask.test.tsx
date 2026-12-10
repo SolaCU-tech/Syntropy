@@ -141,6 +141,17 @@ describe('Ask', () => {
     expect(await screen.findByRole('note')).toHaveTextContent(note)
   })
 
+  it('flags an answer where every record falls under (none)', async () => {
+    const blank = { ...answer, result: { ...answer.result!, rows: [{ g0: null, m0: '130000.00' }] } }
+    mockApi({
+      [`GET ${base}/ask/examples/`]: () => ({ examples: ['Who owes me the most?'] }),
+      [`POST ${base}/ask/`]: () => blank,
+    })
+    renderAsk()
+    await userEvent.click(await screen.findByRole('button', { name: 'Who owes me the most?' }))
+    expect(await screen.findByRole('note')).toHaveTextContent('"Product" is empty in your records')
+  })
+
   it('offers a choice when the question is ambiguous, and is honest when it cannot answer', async () => {
     let call = 0
     mockApi({
