@@ -52,10 +52,27 @@ def cell_value(text: Any) -> Decimal | str | None:
 class CheckResult:
     checked: int = 0
     mismatches: list[int] = field(default_factory=list)  # file row numbers
+    checked_rows: list[int] = field(default_factory=list)  # file row numbers
 
     @property
     def agrees(self) -> bool:
         return self.checked > 0 and not self.mismatches
+
+
+@dataclass(frozen=True)
+class RuleException:
+    """Rows a rule doesn't fit, all told apart by one value of another column (a status
+    "Cancelled", a type "Sample"), with the same value in the rule's column (0)."""
+
+    column: str  # the file column that tells them apart
+    value: str  # its value, as written in the file
+    result: Decimal | str  # what the rule's column holds on those rows
+    rows: int
+
+
+# A column that sorts rows into a few kinds (a status, a type, a flag), not a name or a code.
+MAX_KINDS = 20
+MIN_EXCEPTIONS = 2
 
 
 class _Sheet:
@@ -125,9 +142,58 @@ class RowChecker:
             except (KeyError, ArithmeticError):
                 return CheckResult()  # the rule reads something the file doesn't have
             result.checked += 1
+            result.checked_rows.append(numbers[n] if n < len(numbers) else n + 2)
             if not same(expected, actual):
                 result.mismatches.append(numbers[n] if n < len(numbers) else n + 2)
         return result
+
+    def exceptions(
+        self, rule: dict[str, Any], sheet: str, column: str, result: CheckResult
+    ) -> list[RuleException]:
+        """Every way to explain the rows ``rule`` doesn't fit by a single value of another
+        column: each such row has that value and the same value in ``column``, and no row
+        the rule fits has it. Only for a column of a few kinds that repeat, and at least
+        MIN_EXCEPTIONS rows, so a name or a one-off can't pass for a reason."""
+        if not result.mismatches or len(result.mismatches) < MIN_EXCEPTIONS:
+            return []
+        try:
+            own = self.sheet(sheet)
+            own.col(column)
+        except KeyError:
+            return []
+        numbers = own.source.row_numbers or [i + 2 for i in range(len(own.source.rows))]
+        by_number = dict(zip(numbers, own.source.rows, strict=False))
+        odd = [by_number[n] for n in result.mismatches if n in by_number]
+        missed = set(result.mismatches)
+        fits = [by_number[n] for n in result.checked_rows if n in by_number and n not in missed]
+        if len(odd) != len(result.mismatches) or not fits:
+            return []
+        held = {_key(own.value(r, column)) for r in odd}
+        if len(held) != 1:
+            return []  # those rows hold different values: nothing simple to say about them
+        result_value = own.value(odd[0], column)
+        reads = _all_columns(rule) | {_norm(column)}
+        found = []
+        for header in own.source.headers:
+            if _norm(header) in reads:
+                continue
+            i = own.col(header)
+            keys = {
+                _key(cell_value(r[i] if i < len(r) else ""))
+                for r in own.source.rows
+                if cell_value(r[i] if i < len(r) else "") is not None
+            }
+            if not 1 < len(keys) <= MAX_KINDS or len(keys) * 2 > len(own.source.rows):
+                continue
+            values = {_key(own.value(r, header)) for r in odd}
+            if len(values) != 1 or "" in values:
+                continue
+            value = values.pop()
+            if any(_key(own.value(r, header)) == value for r in fits):
+                continue
+            raw = str(odd[0][i]).strip()
+            found.append(RuleException(header, raw, result_value, len(odd)))  # type: ignore[arg-type]
+        return found
 
     def work_out(self, rule: dict[str, Any], sheet: _Sheet, row: list[str]) -> Any:
         if rule["kind"] == "total":
@@ -171,6 +237,22 @@ class RowChecker:
             "min": min(values),
             "max": max(values),
         }[rule["agg"]]
+
+
+def _all_columns(node: Any) -> set[str]:
+    """Every column of this row the rule reads."""
+    out: set[str] = set()
+    if isinstance(node, list):
+        for n in node:
+            out |= _all_columns(n)
+    elif isinstance(node, dict):
+        if "col" in node and "lookup" not in node:
+            out.add(_norm(node["col"]))
+        if isinstance(node.get("lookup"), dict) and node["lookup"].get("match"):
+            out.add(_norm(node["lookup"]["match"]))
+        for v in node.values():
+            out |= _all_columns(v)
+    return out
 
 
 def _arithmetic_columns(node: Any, inside: bool = False) -> set[str]:

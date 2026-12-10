@@ -410,3 +410,73 @@ def test_a_row_with_text_where_a_number_belongs_doesnt_contradict_a_rule():
 def test_false_written_as_a_function_is_an_exact_match():
     plain = translate("=VLOOKUP(C2,Products!A:B,2,FALSE)", CTX)
     assert translate("=VLOOKUP(C2,Products!A:B,2,FALSE())", CTX) == plain
+
+
+def _orders_build(rows):
+    """Orders with a status: Balance is Amount − Paid, except where a status says otherwise."""
+    headers = ["Order", "Amount", "Paid", "Balance", "Status", "Channel"]
+
+    def f(label, kind, column, **kw):
+        return {"label": label, "kind": kind, "source_column": column, **kw}
+
+    proposal = {
+        "abstain": False,
+        "business_summary": "Orders paid over time.",
+        "confidence": 0.9,
+        "assumptions": [],
+        "tables": [
+            {
+                "label": "Orders",
+                "source_file": "book.csv",
+                "source_sheet": "Orders",
+                "fields": [
+                    f("Order", "text", "Order", role="title", unique=True, required=True),
+                    f("Amount", "money", "Amount"),
+                    f("Paid", "money", "Paid"),
+                    f("Balance", "money", "Balance", worked_out="=[Amount]-[Paid]"),
+                    f("Status", "enum", "Status", options=["Open", "Done", "Void"]),
+                    f("Channel", "enum", "Channel", options=["Shop", "Web"]),
+                ],
+            }
+        ],
+    }
+    sources = [_sheet("Orders", headers, rows)]
+    return build_ssd(Proposal.model_validate(proposal), sources, currency="NGN")
+
+
+def _orders(void_balance="0", void_channel=("Web", "Shop")):
+    rows = [
+        [f"O{i}", "100", str(i * 10), str(100 - i * 10), ["Open", "Done"][i % 2], "Shop"]
+        for i in range(1, 7)
+    ]
+    rows += [
+        ["O7", "300", "0", void_balance, "Void", void_channel[0]],
+        ["O8", "250", "0", "0", "Void", void_channel[1]],
+    ]
+    return rows
+
+
+def test_rows_a_rule_misses_that_share_one_status_become_its_exception():
+    built = _orders_build(_orders())
+    rule = field(built.document, "Orders", "Balance")["rule"]
+    assert rule["origin"] == "data"
+    case = rule["expr"]["if"][0]
+    assert case["when"]["is"] == "in" and case["when"]["values"] == ["void"]
+    assert case["then"] == {"number": "0"}
+    assert not [f for f in built.flags if f.get("kind") == "rule_mismatch"]
+    message = next(a["message"] for a in built.assumptions if a["kind"] == "worked_out")
+    assert "the 2 where Status is Void hold 0" in message
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        _orders(void_balance="300"),  # one void order does follow the rule: one odd row left
+        [*_orders()[:7]],  # a single odd row could be anything
+        [*_orders()[:7], ["O8", "250", "0", "0", "Done", "Shop"]],  # two odd rows, no one reason
+    ],
+)
+def test_misses_no_single_value_explains_are_still_asked(rows):
+    built = _orders_build(rows)
+    assert "rule" not in field(built.document, "Orders", "Balance")
+    assert [f for f in built.flags if f.get("kind") == "rule_mismatch"]

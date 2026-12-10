@@ -13,6 +13,7 @@ rule can never break the design. Nothing here knows any business words.
 
 import copy
 import re
+from decimal import Decimal
 from typing import Any
 
 from apps.ingestion.formulas import Context, Untranslatable, translate, translate_named
@@ -313,6 +314,11 @@ def _one_ai(document, plan, sources, item, checker, currency):
 
     check = checker.check(rule, sheet, column)
     ssd_rule["origin"] = "data" if check.agrees else "ai"
+    excepted = _with_exception(resolver, table, sheet, column, rule, check, checker)
+    if excepted is not None:
+        rule, ssd_rule, check, exception = excepted
+    else:
+        exception = None
     if check.mismatches:
         installed = _install(document, table, field, ssd_rule, currency, keep=False)
         if installed is None:
@@ -343,7 +349,15 @@ def _one_ai(document, plan, sources, item, checker, currency):
     if installed is None:
         return None
     target, words = installed
-    if check.agrees:
+    if exception is not None:
+        named = resolver.fields_of(sheet, exception.column)
+        label = named[0][1]["label"] if named else exception.column
+        how = (
+            f"we checked it against your {check.checked} rows in {sheet}: all agree, "
+            f"and the {exception.rows} where {label} is {exception.value} "
+            f"hold {_shown(exception.result)}"
+        )
+    elif check.agrees:
         how = f"we checked it against your {check.checked} rows in {sheet} and all agree"
     else:
         how = "your file has no values to check it against yet, so this is the AI's reasoning"
@@ -360,6 +374,60 @@ def _one_ai(document, plan, sources, item, checker, currency):
             "message": f"{target['label']} in {table['label']} is worked out: {words} ({how}).",
         },
     )
+
+
+def _with_exception(resolver, table, sheet, column, rule, check, checker):
+    """A rule most rows fit, where the rows it doesn't fit are all one kind of row (every
+    cancelled waybill has 0 owed): the rule with that exception, when it then fits every
+    row. None when no single value of another column explains them all, or more than one
+    could (the owner decides, as before). Nothing here knows any business words."""
+    if rule["kind"] == "total" or not check.mismatches:
+        return None
+    found = checker.exceptions(rule, sheet, column, check)
+    if len(found) > 1:
+        # Prefer a column the design reads as a list of choices (a status, a type).
+        choices = [
+            e
+            for e in found
+            if any(f["type"] == "enum" for _t, f in resolver.fields_of(sheet, e.column))
+        ]
+        found = choices
+    if len(found) != 1:
+        return None
+    exception = found[0]
+    result = exception.result
+    then = {"number": format(result, "f")} if isinstance(result, Decimal) else {"text": result}
+    excepted = {
+        **rule,
+        "expr": {
+            "if": [
+                {
+                    "when": {
+                        "left": {"col": exception.column},
+                        "is": "eq",
+                        "right": {"text": exception.value},
+                    },
+                    "then": then,
+                }
+            ],
+            "else": rule["expr"],
+        },
+    }
+    again = checker.check(excepted, sheet, column)
+    if not again.agrees:
+        return None
+    try:
+        ssd_rule = _resolve(resolver, table, sheet, excepted)
+    except (Untranslatable, Unresolved):
+        return None
+    ssd_rule["origin"] = "data"
+    return excepted, ssd_rule, again, exception
+
+
+def _shown(value: Any) -> str:
+    if isinstance(value, Decimal):
+        return f"{value.normalize():,f}" if value == value.to_integral() else f"{value:,}"
+    return f"“{value}”"
 
 
 def _source_columns(resolver: _Resolver, table: dict[str, Any]) -> dict[str, str]:
