@@ -1,0 +1,254 @@
+{
+ "abstain": false,
+ "business_summary": "A community pharmacy selling medicines and health products over the counter, restocked by distributor deliveries.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Products",
+   "source_file": "Kemi_Care_Pharmacy_Stock_and_Sales.xlsx",
+   "source_sheet": "Products",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Product code",
+     "kind": "text",
+     "source_column": "Product_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Product name",
+     "kind": "text",
+     "source_column": "Product_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Category",
+     "kind": "text",
+     "source_column": "Category",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Unit price",
+     "kind": "money",
+     "source_column": "Unit_Price_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Cost price",
+     "kind": "money",
+     "source_column": "Cost_Price_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Reorder level",
+     "kind": "integer",
+     "source_column": "Reorder_Level",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Opening stock",
+     "kind": "integer",
+     "source_column": "Opening_Stock",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Qty received",
+     "kind": "integer",
+     "source_column": "Qty_Received",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Units sold",
+     "kind": "integer",
+     "source_column": "Units_Sold",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Stock on hand",
+     "kind": "integer",
+     "source_column": "Stock_On_Hand",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "pill"
+  },
+  {
+   "label": "Sales",
+   "source_file": "Kemi_Care_Pharmacy_Stock_and_Sales.xlsx",
+   "source_sheet": "Sales",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Sale ID",
+     "kind": "text",
+     "source_column": "Sale_ID",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Sale date",
+     "kind": "date",
+     "source_column": "Sale_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Product",
+     "kind": "link",
+     "source_column": "Product_Code",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "KCP-004",
+      "KCP-006",
+      "KCP-005",
+      "KCP-007",
+      "KCP-002",
+      "KCP-012"
+     ],
+     "links_to": "Products",
+     "link_sentence": "Each sale is of one product"
+    },
+    {
+     "label": "Qty",
+     "kind": "integer",
+     "source_column": "Qty",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Unit price",
+     "kind": "money",
+     "source_column": "Unit_Price_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Discount pct",
+     "kind": "decimal",
+     "source_column": "Discount_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Line total",
+     "kind": "money",
+     "source_column": "Line_Total_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Payment method",
+     "kind": "enum",
+     "source_column": "Payment_Method",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "HMO",
+      "Transfer",
+      "Cash",
+      "POS"
+     ]
+    },
+    {
+     "label": "Sale status",
+     "kind": "enum",
+     "source_column": "Sale_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Completed",
+      "Returned"
+     ]
+    }
+   ],
+   "icon": "receipt"
+  },
+  {
+   "label": "Deliveries",
+   "source_file": "Kemi_Care_Pharmacy_Stock_and_Sales.xlsx",
+   "source_sheet": "Deliveries",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Delivery ref",
+     "kind": "text",
+     "source_column": "Delivery_Ref",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Delivery date",
+     "kind": "date",
+     "source_column": "Delivery_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Supplier",
+     "kind": "enum",
+     "source_column": "Supplier",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "May & Baker Agent",
+      "Fidson Distributor",
+      "Emzor Depot Ikeja"
+     ]
+    },
+    {
+     "label": "Product",
+     "kind": "link",
+     "source_column": "Product_Code",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Products",
+     "link_sentence": "Each delivery brings one product"
+    },
+    {
+     "label": "Qty received",
+     "kind": "integer",
+     "source_column": "Qty_Received",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "truck"
+  }
+ ]
+}

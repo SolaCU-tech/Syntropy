@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from datetime import date
@@ -32,6 +33,9 @@ from rest_framework.test import APIClient
 from apps.ai.providers import FakeProvider, override_provider
 
 CASES_DIR = Path(__file__).resolve().parent / "cases"
+# Held-out cases (ADR-34): never used to tune prompts or code, not run in CI. They are
+# scored with ``run_golden --holdout`` at the end of each phase.
+HOLDOUT_DIR = Path(__file__).resolve().parent / "holdout"
 
 DEFAULT_QA = {"verdict": "accept", "confidence": 0.95, "summary": "Looks right.", "issues": []}
 
@@ -55,8 +59,8 @@ class Case:
         return {name: (self.dir / "files" / name).read_bytes() for name in self.files}
 
 
-def load_case(slug: str) -> Case:
-    path = CASES_DIR / slug
+def load_case(slug: str, *, holdout: bool = False) -> Case:
+    path = (HOLDOUT_DIR if holdout else CASES_DIR) / slug
     meta = json.loads((path / "case.json").read_text(encoding="utf-8"))
     qa_path = path / "qa.json"
     return Case(
@@ -72,8 +76,9 @@ def load_case(slug: str) -> Case:
     )
 
 
-def case_slugs() -> list[str]:
-    return sorted(p.parent.name for p in CASES_DIR.glob("*/case.json"))
+def case_slugs(*, holdout: bool = False) -> list[str]:
+    folder = HOLDOUT_DIR if holdout else CASES_DIR
+    return sorted(p.parent.name for p in folder.glob("*/case.json"))
 
 
 # --- The result ----------------------------------------------------------------------------
@@ -87,6 +92,12 @@ class Result:
     notes: list[str] = field(default_factory=list)
     # What the AI said in a live run, so it can be saved as the new recording.
     recorded: dict[str, Any] = field(default_factory=dict)
+    # The scorecard (ADR-34): how many questions the owner was asked, and how many values
+    # came out wrong without a question about them. See ``apps.golden.scorecard``.
+    score: dict[str, Any] = field(default_factory=dict)
+    # Fields the review asked about, and wrong values per field: (table, field) labels.
+    asked: set[tuple[str, str]] = field(default_factory=set)
+    wrong_values: dict[tuple[str, str], int] = field(default_factory=dict)
 
     def check(self, ok: bool, problem: str) -> bool:
         self.checks += 1
@@ -208,6 +219,7 @@ class Run:
             )
 
     def generate(self) -> dict[str, Any]:
+        started = time.monotonic()
         with ExitStack() as stack:
             if not self.live:
                 stack.enter_context(
@@ -216,6 +228,7 @@ class Run:
                     )
                 )
             self.api("post", "generation-jobs/", {}, status=201)
+        self.result.score["design_seconds"] = round(time.monotonic() - started, 1)
         job = self.api("get", "generation-jobs/")
         if self.live:
             from apps.ingestion.models import GenerationJob
@@ -245,4 +258,9 @@ def journey(case: Case, *, live: bool = False) -> Result:
         run = Run(case, live=live)
         run.onboard()
         checks.run_checks(run)
+        from .scorecard import finish_score, over_baseline
+
+        finish_score(run)
+        problem = over_baseline(run.result)
+        run.result.check(problem is None, problem or "")
         return run.result

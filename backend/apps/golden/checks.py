@@ -82,8 +82,14 @@ def review(run: Run) -> None:
             print("ASSUMED", i.kind, _item_place(i, labels, fields), i.message)
     decisions = []
     seen = Counter()
+    r.score["questions"] = len(items)
+    r.score["assumptions"] = (
+        job.review_items.filter(current=True).exclude(severity=MUST).exclude(kind__in=INFO_KINDS)
+    ).count()
+    r.score["unexpected_questions"] = 0
     for item in items:
         table, field = _item_place(item, labels, fields)
+        r.asked.add((_text(table), _text(field)))
         match = next(
             (
                 e
@@ -97,6 +103,7 @@ def review(run: Run) -> None:
         )
         where = f"{table}.{field}" if field else table
         if match is None:
+            r.score["unexpected_questions"] += 1
             r.check(
                 False,
                 f"Unexpected review question [{item.kind}] {where}: {item.message}"
@@ -111,6 +118,9 @@ def review(run: Run) -> None:
             if match and "value" in match:
                 decision["value"] = match["value"]
             decisions.append(decision)
+    r.score["missed_questions"] = sum(
+        1 for e in expected if not seen[id(e)] and not e.get("optional")
+    )
     for e in expected:
         r.check(
             seen[id(e)] > 0 or e.get("optional"),
@@ -333,6 +343,8 @@ class Workspace:
                 wrong += 1
                 if wrong <= 3:
                     r.check(False, f"{where} for {k!r}: expected {want!r}, got {shown}")
+        if wrong:
+            r.wrong_values[(_text(table.label), _text(f.label))] = wrong
         if wrong > 3:
             r.check(False, f"{where}: {wrong - 3} more records differ")
         elif not wrong:
@@ -460,6 +472,8 @@ class Workspace:
                 for k, v in s["values"].items()
                 if not _close(v, got.get(_text(k)))
             ]
+            if wrong:
+                self.r.wrong_values[(_text(table.label), _text(f.label))] = len(wrong)
             self.r.check(
                 not wrong,
                 f"{table.label}.{f.label}: {len(wrong)} records differ, e.g. "

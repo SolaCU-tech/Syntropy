@@ -24,6 +24,8 @@ from pathlib import Path
 from typing import Any
 
 CASES = Path(__file__).resolve().parent.parent / "cases"
+# Held-out cases (ADR-34): scored at the end of each phase, never used to tune anything.
+HOLDOUT = Path(__file__).resolve().parent.parent / "holdout"
 SAMPLES = 6  # sample values per column the design step sees (apps.ingestion.profiling)
 
 MONEY_WORDS = re.compile(

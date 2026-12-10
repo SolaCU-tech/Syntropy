@@ -1,0 +1,17 @@
+{
+ "title": "Held out: Kemi Care pharmacy (formulas, stock, returned sales)",
+ "notes": "Held out (ADR-34): never tune prompts or code on this case.",
+ "business": {
+  "name": "Kemi Care Pharmacy",
+  "business_type": "retail_shop",
+  "description": "A community pharmacy in Surulere. We sell medicines and health products over the counter, some paid by patients' HMOs, and restock from distributors every few days. Customers sometimes return items.",
+  "quick_facts": [
+   "I keep stock"
+  ],
+  "currency": "NGN"
+ },
+ "files": [
+  "Kemi_Care_Pharmacy_Stock_and_Sales.xlsx"
+ ],
+ "today": "2026-12-10"
+}

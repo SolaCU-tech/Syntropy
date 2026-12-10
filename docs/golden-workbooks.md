@@ -33,6 +33,37 @@ Each case checks:
 - Ask answers to a set of questions, and the starter reports;
 - adding a new record: its worked-out values, and the totals it changes elsewhere.
 
+## The scorecard (ADR-34)
+
+Every run also scores each case: the questions the owner was asked, the assumptions made,
+unexpected and missed questions, wrong values, **silent wrong values** (wrong values in a field
+the review never asked about), and the AI calls, cost and seconds the design took. Print it as
+a Markdown table:
+
+```
+python manage.py run_golden --scorecard
+```
+
+`apps/golden/scorecard.json` is the baseline. ADR-34 promises owners are asked fewer questions,
+not more, so a case that asks more questions than its baseline fails. After a change that
+rightly lowers a case's questions, save the new baseline with `--save-baseline`.
+
+## Held-out cases
+
+`apps/golden/holdout` holds workbooks that nothing is ever tuned on: a pharmacy (formulas, stock,
+returned sales) and a tailoring shop (CSV only, balances, customer totals by phone). They don't
+run in CI. Score them at the end of each ADR-34 phase:
+
+```
+python manage.py run_golden --holdout --scorecard
+python manage.py run_golden --holdout --live --scorecard
+```
+
+Their baseline on 11 Dec 2026 shows two real gaps, left as found: the pharmacy's In stock
+differs from the file's Stock on hand on all 12 products with no question (a silent wrong
+value), and the tailoring shop's cancelled orders turn the balance rule into a question
+because one cancelled order happens to fit the rule anyway.
+
 ## Running them
 
 All cases, replayed (what CI runs):

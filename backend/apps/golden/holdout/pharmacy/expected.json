@@ -1,0 +1,1307 @@
+{
+ "tables": {
+  "Products": {
+   "key": "Product name",
+   "records": {
+    "Paracetamol 500mg (x10)": {
+     "Product code": "KCP-001",
+     "Product name": "Paracetamol 500mg (x10)",
+     "Category": "Analgesic",
+     "Unit price": 350,
+     "Cost price": 220,
+     "Reorder level": 10,
+     "Opening stock": 84,
+     "Qty received": 0,
+     "Units sold": 11,
+     "Stock on hand": 73
+    },
+    "Ibuprofen 400mg (x10)": {
+     "Product code": "KCP-002",
+     "Product name": "Ibuprofen 400mg (x10)",
+     "Category": "Analgesic",
+     "Unit price": 600,
+     "Cost price": 390,
+     "Reorder level": 10,
+     "Opening stock": 48,
+     "Qty received": 0,
+     "Units sold": 18,
+     "Stock on hand": 30
+    },
+    "Amoxicillin 500mg (x21)": {
+     "Product code": "KCP-003",
+     "Product name": "Amoxicillin 500mg (x21)",
+     "Category": "Antibiotic",
+     "Unit price": 1800,
+     "Cost price": 1250,
+     "Reorder level": 15,
+     "Opening stock": 63,
+     "Qty received": 42,
+     "Units sold": 7,
+     "Stock on hand": 98
+    },
+    "Ciprofloxacin 500mg (x10)": {
+     "Product code": "KCP-004",
+     "Product name": "Ciprofloxacin 500mg (x10)",
+     "Category": "Antibiotic",
+     "Unit price": 2200,
+     "Cost price": 1500,
+     "Reorder level": 10,
+     "Opening stock": 54,
+     "Qty received": 0,
+     "Units sold": 6,
+     "Stock on hand": 48
+    },
+    "Artemether/Lumefantrine (x24)": {
+     "Product code": "KCP-005",
+     "Product name": "Artemether/Lumefantrine (x24)",
+     "Category": "Antimalarial",
+     "Unit price": 2500,
+     "Cost price": 1700,
+     "Reorder level": 20,
+     "Opening stock": 48,
+     "Qty received": 76,
+     "Units sold": 9,
+     "Stock on hand": 115
+    },
+    "Vitamin C 1000mg (x30)": {
+     "Product code": "KCP-006",
+     "Product name": "Vitamin C 1000mg (x30)",
+     "Category": "Vitamins",
+     "Unit price": 1500,
+     "Cost price": 900,
+     "Reorder level": 15,
+     "Opening stock": 51,
+     "Qty received": 54,
+     "Units sold": 12,
+     "Stock on hand": 93
+    },
+    "Multivitamin syrup 200ml": {
+     "Product code": "KCP-007",
+     "Product name": "Multivitamin syrup 200ml",
+     "Category": "Vitamins",
+     "Unit price": 2100,
+     "Cost price": 1400,
+     "Reorder level": 15,
+     "Opening stock": 46,
+     "Qty received": 54,
+     "Units sold": 16,
+     "Stock on hand": 84
+    },
+    "Cough syrup 100ml": {
+     "Product code": "KCP-008",
+     "Product name": "Cough syrup 100ml",
+     "Category": "Cough & Cold",
+     "Unit price": 1200,
+     "Cost price": 760,
+     "Reorder level": 20,
+     "Opening stock": 75,
+     "Qty received": 20,
+     "Units sold": 16,
+     "Stock on hand": 79
+    },
+    "Loratadine 10mg (x10)": {
+     "Product code": "KCP-009",
+     "Product name": "Loratadine 10mg (x10)",
+     "Category": "Cough & Cold",
+     "Unit price": 800,
+     "Cost price": 500,
+     "Reorder level": 20,
+     "Opening stock": 78,
+     "Qty received": 0,
+     "Units sold": 11,
+     "Stock on hand": 67
+    },
+    "ORS sachets (x5)": {
+     "Product code": "KCP-010",
+     "Product name": "ORS sachets (x5)",
+     "Category": "Rehydration",
+     "Unit price": 500,
+     "Cost price": 300,
+     "Reorder level": 15,
+     "Opening stock": 73,
+     "Qty received": 20,
+     "Units sold": 5,
+     "Stock on hand": 88
+    },
+    "Hand sanitizer 250ml": {
+     "Product code": "KCP-011",
+     "Product name": "Hand sanitizer 250ml",
+     "Category": "Hygiene",
+     "Unit price": 1100,
+     "Cost price": 650,
+     "Reorder level": 10,
+     "Opening stock": 70,
+     "Qty received": 20,
+     "Units sold": 11,
+     "Stock on hand": 79
+    },
+    "Metformin 500mg (x30)": {
+     "Product code": "KCP-012",
+     "Product name": "Metformin 500mg (x30)",
+     "Category": "Diabetes",
+     "Unit price": 1600,
+     "Cost price": 1050,
+     "Reorder level": 10,
+     "Opening stock": 85,
+     "Qty received": 12,
+     "Units sold": 14,
+     "Stock on hand": 83
+    }
+   },
+   "text": [
+    "Product code"
+   ],
+   "renamed": {
+    "Opening stock": "Stock count"
+   }
+  },
+  "Sales": {
+   "key": "Sale ID",
+   "records": {
+    "S-0001": {
+     "Sale ID": "S-0001",
+     "Sale date": "2026-12-08",
+     "Product": "KCP-004",
+     "Qty": 3,
+     "Unit price": 2200,
+     "Discount pct": 0.1,
+     "Line total": 5940,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0002": {
+     "Sale ID": "S-0002",
+     "Sale date": "2026-12-06",
+     "Product": "KCP-006",
+     "Qty": 1,
+     "Unit price": 1500,
+     "Discount pct": 0,
+     "Line total": 1500,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0003": {
+     "Sale ID": "S-0003",
+     "Sale date": "2026-12-04",
+     "Product": "KCP-005",
+     "Qty": 2,
+     "Unit price": 2500,
+     "Discount pct": 0,
+     "Line total": 5000,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0004": {
+     "Sale ID": "S-0004",
+     "Sale date": "2026-12-02",
+     "Product": "KCP-007",
+     "Qty": 2,
+     "Unit price": 2100,
+     "Discount pct": 0.05,
+     "Line total": 3990,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0005": {
+     "Sale ID": "S-0005",
+     "Sale date": "2026-11-30",
+     "Product": "KCP-002",
+     "Qty": 3,
+     "Unit price": 600,
+     "Discount pct": 0,
+     "Line total": 1800,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0006": {
+     "Sale ID": "S-0006",
+     "Sale date": "2026-11-28",
+     "Product": "KCP-002",
+     "Qty": 2,
+     "Unit price": 600,
+     "Discount pct": 0.1,
+     "Line total": 1080,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0007": {
+     "Sale ID": "S-0007",
+     "Sale date": "2026-11-26",
+     "Product": "KCP-005",
+     "Qty": 1,
+     "Unit price": 2500,
+     "Discount pct": 0,
+     "Line total": 2500,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0008": {
+     "Sale ID": "S-0008",
+     "Sale date": "2026-11-24",
+     "Product": "KCP-012",
+     "Qty": 2,
+     "Unit price": 1600,
+     "Discount pct": 0.1,
+     "Line total": 2880,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0009": {
+     "Sale ID": "S-0009",
+     "Sale date": "2026-11-22",
+     "Product": "KCP-008",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Discount pct": 0,
+     "Line total": 1200,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0010": {
+     "Sale ID": "S-0010",
+     "Sale date": "2026-11-20",
+     "Product": "KCP-006",
+     "Qty": 1,
+     "Unit price": 1500,
+     "Discount pct": 0,
+     "Line total": 1500,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0011": {
+     "Sale ID": "S-0011",
+     "Sale date": "2026-11-18",
+     "Product": "KCP-007",
+     "Qty": 2,
+     "Unit price": 2100,
+     "Discount pct": 0.1,
+     "Line total": 3780,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0012": {
+     "Sale ID": "S-0012",
+     "Sale date": "2026-11-16",
+     "Product": "KCP-010",
+     "Qty": 1,
+     "Unit price": 500,
+     "Discount pct": 0,
+     "Line total": 500,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0013": {
+     "Sale ID": "S-0013",
+     "Sale date": "2026-11-14",
+     "Product": "KCP-009",
+     "Qty": 1,
+     "Unit price": 800,
+     "Discount pct": 0.05,
+     "Line total": 760,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0014": {
+     "Sale ID": "S-0014",
+     "Sale date": "2026-11-12",
+     "Product": "KCP-009",
+     "Qty": 1,
+     "Unit price": 800,
+     "Discount pct": 0,
+     "Line total": 800,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0015": {
+     "Sale ID": "S-0015",
+     "Sale date": "2026-11-10",
+     "Product": "KCP-003",
+     "Qty": 1,
+     "Unit price": 1800,
+     "Discount pct": 0,
+     "Line total": 1800,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0016": {
+     "Sale ID": "S-0016",
+     "Sale date": "2026-11-08",
+     "Product": "KCP-004",
+     "Qty": 1,
+     "Unit price": 2200,
+     "Discount pct": 0.05,
+     "Line total": 2090,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0017": {
+     "Sale ID": "S-0017",
+     "Sale date": "2026-11-06",
+     "Product": "KCP-002",
+     "Qty": 2,
+     "Unit price": 600,
+     "Discount pct": 0.05,
+     "Line total": 1140,
+     "Payment method": "HMO",
+     "Sale status": "Returned"
+    },
+    "S-0018": {
+     "Sale ID": "S-0018",
+     "Sale date": "2026-11-04",
+     "Product": "KCP-002",
+     "Qty": 1,
+     "Unit price": 600,
+     "Discount pct": 0,
+     "Line total": 600,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0019": {
+     "Sale ID": "S-0019",
+     "Sale date": "2026-11-02",
+     "Product": "KCP-007",
+     "Qty": 1,
+     "Unit price": 2100,
+     "Discount pct": 0.05,
+     "Line total": 1995,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0020": {
+     "Sale ID": "S-0020",
+     "Sale date": "2026-12-09",
+     "Product": "KCP-009",
+     "Qty": 1,
+     "Unit price": 800,
+     "Discount pct": 0,
+     "Line total": 800,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0021": {
+     "Sale ID": "S-0021",
+     "Sale date": "2026-12-07",
+     "Product": "KCP-008",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Discount pct": 0,
+     "Line total": 1200,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0022": {
+     "Sale ID": "S-0022",
+     "Sale date": "2026-12-05",
+     "Product": "KCP-009",
+     "Qty": 2,
+     "Unit price": 800,
+     "Discount pct": 0,
+     "Line total": 1600,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0023": {
+     "Sale ID": "S-0023",
+     "Sale date": "2026-12-03",
+     "Product": "KCP-002",
+     "Qty": 2,
+     "Unit price": 600,
+     "Discount pct": 0.1,
+     "Line total": 1080,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0024": {
+     "Sale ID": "S-0024",
+     "Sale date": "2026-12-01",
+     "Product": "KCP-008",
+     "Qty": 2,
+     "Unit price": 1200,
+     "Discount pct": 0,
+     "Line total": 2400,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0025": {
+     "Sale ID": "S-0025",
+     "Sale date": "2026-11-29",
+     "Product": "KCP-004",
+     "Qty": 1,
+     "Unit price": 2200,
+     "Discount pct": 0.1,
+     "Line total": 1980,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0026": {
+     "Sale ID": "S-0026",
+     "Sale date": "2026-11-27",
+     "Product": "KCP-008",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Discount pct": 0,
+     "Line total": 1200,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0027": {
+     "Sale ID": "S-0027",
+     "Sale date": "2026-11-25",
+     "Product": "KCP-001",
+     "Qty": 2,
+     "Unit price": 350,
+     "Discount pct": 0.05,
+     "Line total": 665,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0028": {
+     "Sale ID": "S-0028",
+     "Sale date": "2026-11-23",
+     "Product": "KCP-001",
+     "Qty": 2,
+     "Unit price": 350,
+     "Discount pct": 0,
+     "Line total": 700,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0029": {
+     "Sale ID": "S-0029",
+     "Sale date": "2026-11-21",
+     "Product": "KCP-003",
+     "Qty": 1,
+     "Unit price": 1800,
+     "Discount pct": 0,
+     "Line total": 1800,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0030": {
+     "Sale ID": "S-0030",
+     "Sale date": "2026-11-19",
+     "Product": "KCP-002",
+     "Qty": 1,
+     "Unit price": 600,
+     "Discount pct": 0,
+     "Line total": 600,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0031": {
+     "Sale ID": "S-0031",
+     "Sale date": "2026-11-17",
+     "Product": "KCP-002",
+     "Qty": 1,
+     "Unit price": 600,
+     "Discount pct": 0.05,
+     "Line total": 570,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0032": {
+     "Sale ID": "S-0032",
+     "Sale date": "2026-11-15",
+     "Product": "KCP-012",
+     "Qty": 1,
+     "Unit price": 1600,
+     "Discount pct": 0,
+     "Line total": 1600,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0033": {
+     "Sale ID": "S-0033",
+     "Sale date": "2026-11-13",
+     "Product": "KCP-007",
+     "Qty": 1,
+     "Unit price": 2100,
+     "Discount pct": 0.1,
+     "Line total": 1890,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0034": {
+     "Sale ID": "S-0034",
+     "Sale date": "2026-11-11",
+     "Product": "KCP-011",
+     "Qty": 2,
+     "Unit price": 1100,
+     "Discount pct": 0,
+     "Line total": 2200,
+     "Payment method": "HMO",
+     "Sale status": "Returned"
+    },
+    "S-0035": {
+     "Sale ID": "S-0035",
+     "Sale date": "2026-11-09",
+     "Product": "KCP-006",
+     "Qty": 3,
+     "Unit price": 1500,
+     "Discount pct": 0,
+     "Line total": 4500,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0036": {
+     "Sale ID": "S-0036",
+     "Sale date": "2026-11-07",
+     "Product": "KCP-001",
+     "Qty": 2,
+     "Unit price": 350,
+     "Discount pct": 0,
+     "Line total": 700,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0037": {
+     "Sale ID": "S-0037",
+     "Sale date": "2026-11-05",
+     "Product": "KCP-007",
+     "Qty": 3,
+     "Unit price": 2100,
+     "Discount pct": 0,
+     "Line total": 6300,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0038": {
+     "Sale ID": "S-0038",
+     "Sale date": "2026-11-03",
+     "Product": "KCP-003",
+     "Qty": 1,
+     "Unit price": 1800,
+     "Discount pct": 0.05,
+     "Line total": 1710,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0039": {
+     "Sale ID": "S-0039",
+     "Sale date": "2026-11-01",
+     "Product": "KCP-004",
+     "Qty": 1,
+     "Unit price": 2200,
+     "Discount pct": 0,
+     "Line total": 2200,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0040": {
+     "Sale ID": "S-0040",
+     "Sale date": "2026-12-08",
+     "Product": "KCP-006",
+     "Qty": 1,
+     "Unit price": 1500,
+     "Discount pct": 0.1,
+     "Line total": 1350,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0041": {
+     "Sale ID": "S-0041",
+     "Sale date": "2026-12-06",
+     "Product": "KCP-009",
+     "Qty": 2,
+     "Unit price": 800,
+     "Discount pct": 0,
+     "Line total": 1600,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0042": {
+     "Sale ID": "S-0042",
+     "Sale date": "2026-12-04",
+     "Product": "KCP-001",
+     "Qty": 1,
+     "Unit price": 350,
+     "Discount pct": 0.1,
+     "Line total": 315,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0043": {
+     "Sale ID": "S-0043",
+     "Sale date": "2026-12-02",
+     "Product": "KCP-003",
+     "Qty": 2,
+     "Unit price": 1800,
+     "Discount pct": 0,
+     "Line total": 3600,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0044": {
+     "Sale ID": "S-0044",
+     "Sale date": "2026-11-30",
+     "Product": "KCP-005",
+     "Qty": 2,
+     "Unit price": 2500,
+     "Discount pct": 0,
+     "Line total": 5000,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0045": {
+     "Sale ID": "S-0045",
+     "Sale date": "2026-11-28",
+     "Product": "KCP-005",
+     "Qty": 1,
+     "Unit price": 2500,
+     "Discount pct": 0,
+     "Line total": 2500,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0046": {
+     "Sale ID": "S-0046",
+     "Sale date": "2026-11-26",
+     "Product": "KCP-006",
+     "Qty": 1,
+     "Unit price": 1500,
+     "Discount pct": 0,
+     "Line total": 1500,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0047": {
+     "Sale ID": "S-0047",
+     "Sale date": "2026-11-24",
+     "Product": "KCP-006",
+     "Qty": 1,
+     "Unit price": 1500,
+     "Discount pct": 0,
+     "Line total": 1500,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0048": {
+     "Sale ID": "S-0048",
+     "Sale date": "2026-11-22",
+     "Product": "KCP-005",
+     "Qty": 1,
+     "Unit price": 2500,
+     "Discount pct": 0,
+     "Line total": 2500,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0049": {
+     "Sale ID": "S-0049",
+     "Sale date": "2026-11-20",
+     "Product": "KCP-010",
+     "Qty": 1,
+     "Unit price": 500,
+     "Discount pct": 0,
+     "Line total": 500,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0050": {
+     "Sale ID": "S-0050",
+     "Sale date": "2026-11-18",
+     "Product": "KCP-001",
+     "Qty": 3,
+     "Unit price": 350,
+     "Discount pct": 0,
+     "Line total": 1050,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0051": {
+     "Sale ID": "S-0051",
+     "Sale date": "2026-11-16",
+     "Product": "KCP-009",
+     "Qty": 1,
+     "Unit price": 800,
+     "Discount pct": 0,
+     "Line total": 800,
+     "Payment method": "Cash",
+     "Sale status": "Returned"
+    },
+    "S-0052": {
+     "Sale ID": "S-0052",
+     "Sale date": "2026-11-14",
+     "Product": "KCP-002",
+     "Qty": 2,
+     "Unit price": 600,
+     "Discount pct": 0,
+     "Line total": 1200,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0053": {
+     "Sale ID": "S-0053",
+     "Sale date": "2026-11-12",
+     "Product": "KCP-009",
+     "Qty": 3,
+     "Unit price": 800,
+     "Discount pct": 0,
+     "Line total": 2400,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0054": {
+     "Sale ID": "S-0054",
+     "Sale date": "2026-11-10",
+     "Product": "KCP-006",
+     "Qty": 1,
+     "Unit price": 1500,
+     "Discount pct": 0,
+     "Line total": 1500,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0055": {
+     "Sale ID": "S-0055",
+     "Sale date": "2026-11-08",
+     "Product": "KCP-002",
+     "Qty": 2,
+     "Unit price": 600,
+     "Discount pct": 0,
+     "Line total": 1200,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0056": {
+     "Sale ID": "S-0056",
+     "Sale date": "2026-11-06",
+     "Product": "KCP-008",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Discount pct": 0.05,
+     "Line total": 1140,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0057": {
+     "Sale ID": "S-0057",
+     "Sale date": "2026-11-04",
+     "Product": "KCP-008",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Discount pct": 0,
+     "Line total": 1200,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0058": {
+     "Sale ID": "S-0058",
+     "Sale date": "2026-11-02",
+     "Product": "KCP-012",
+     "Qty": 2,
+     "Unit price": 1600,
+     "Discount pct": 0.1,
+     "Line total": 2880,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0059": {
+     "Sale ID": "S-0059",
+     "Sale date": "2026-12-09",
+     "Product": "KCP-006",
+     "Qty": 1,
+     "Unit price": 1500,
+     "Discount pct": 0,
+     "Line total": 1500,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0060": {
+     "Sale ID": "S-0060",
+     "Sale date": "2026-12-07",
+     "Product": "KCP-011",
+     "Qty": 1,
+     "Unit price": 1100,
+     "Discount pct": 0.05,
+     "Line total": 1045,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0061": {
+     "Sale ID": "S-0061",
+     "Sale date": "2026-12-05",
+     "Product": "KCP-011",
+     "Qty": 2,
+     "Unit price": 1100,
+     "Discount pct": 0,
+     "Line total": 2200,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0062": {
+     "Sale ID": "S-0062",
+     "Sale date": "2026-12-03",
+     "Product": "KCP-003",
+     "Qty": 2,
+     "Unit price": 1800,
+     "Discount pct": 0.1,
+     "Line total": 3240,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0063": {
+     "Sale ID": "S-0063",
+     "Sale date": "2026-12-01",
+     "Product": "KCP-009",
+     "Qty": 1,
+     "Unit price": 800,
+     "Discount pct": 0,
+     "Line total": 800,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0064": {
+     "Sale ID": "S-0064",
+     "Sale date": "2026-11-29",
+     "Product": "KCP-008",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Discount pct": 0,
+     "Line total": 1200,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0065": {
+     "Sale ID": "S-0065",
+     "Sale date": "2026-11-27",
+     "Product": "KCP-012",
+     "Qty": 3,
+     "Unit price": 1600,
+     "Discount pct": 0,
+     "Line total": 4800,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0066": {
+     "Sale ID": "S-0066",
+     "Sale date": "2026-11-25",
+     "Product": "KCP-012",
+     "Qty": 2,
+     "Unit price": 1600,
+     "Discount pct": 0,
+     "Line total": 3200,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0067": {
+     "Sale ID": "S-0067",
+     "Sale date": "2026-11-23",
+     "Product": "KCP-007",
+     "Qty": 3,
+     "Unit price": 2100,
+     "Discount pct": 0,
+     "Line total": 6300,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0068": {
+     "Sale ID": "S-0068",
+     "Sale date": "2026-11-21",
+     "Product": "KCP-010",
+     "Qty": 2,
+     "Unit price": 500,
+     "Discount pct": 0,
+     "Line total": 1000,
+     "Payment method": "Cash",
+     "Sale status": "Returned"
+    },
+    "S-0069": {
+     "Sale ID": "S-0069",
+     "Sale date": "2026-11-19",
+     "Product": "KCP-002",
+     "Qty": 3,
+     "Unit price": 600,
+     "Discount pct": 0,
+     "Line total": 1800,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0070": {
+     "Sale ID": "S-0070",
+     "Sale date": "2026-11-17",
+     "Product": "KCP-012",
+     "Qty": 2,
+     "Unit price": 1600,
+     "Discount pct": 0.05,
+     "Line total": 3040,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0071": {
+     "Sale ID": "S-0071",
+     "Sale date": "2026-11-15",
+     "Product": "KCP-011",
+     "Qty": 3,
+     "Unit price": 1100,
+     "Discount pct": 0,
+     "Line total": 3300,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0072": {
+     "Sale ID": "S-0072",
+     "Sale date": "2026-11-13",
+     "Product": "KCP-008",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Discount pct": 0,
+     "Line total": 1200,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0073": {
+     "Sale ID": "S-0073",
+     "Sale date": "2026-11-11",
+     "Product": "KCP-010",
+     "Qty": 3,
+     "Unit price": 500,
+     "Discount pct": 0,
+     "Line total": 1500,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0074": {
+     "Sale ID": "S-0074",
+     "Sale date": "2026-11-09",
+     "Product": "KCP-008",
+     "Qty": 3,
+     "Unit price": 1200,
+     "Discount pct": 0.1,
+     "Line total": 3240,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0075": {
+     "Sale ID": "S-0075",
+     "Sale date": "2026-11-07",
+     "Product": "KCP-007",
+     "Qty": 2,
+     "Unit price": 2100,
+     "Discount pct": 0,
+     "Line total": 4200,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0076": {
+     "Sale ID": "S-0076",
+     "Sale date": "2026-11-05",
+     "Product": "KCP-008",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Discount pct": 0,
+     "Line total": 1200,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0077": {
+     "Sale ID": "S-0077",
+     "Sale date": "2026-11-03",
+     "Product": "KCP-006",
+     "Qty": 2,
+     "Unit price": 1500,
+     "Discount pct": 0.05,
+     "Line total": 2850,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0078": {
+     "Sale ID": "S-0078",
+     "Sale date": "2026-11-01",
+     "Product": "KCP-005",
+     "Qty": 1,
+     "Unit price": 2500,
+     "Discount pct": 0,
+     "Line total": 2500,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0079": {
+     "Sale ID": "S-0079",
+     "Sale date": "2026-12-08",
+     "Product": "KCP-005",
+     "Qty": 1,
+     "Unit price": 2500,
+     "Discount pct": 0.05,
+     "Line total": 2375,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0080": {
+     "Sale ID": "S-0080",
+     "Sale date": "2026-12-06",
+     "Product": "KCP-002",
+     "Qty": 1,
+     "Unit price": 600,
+     "Discount pct": 0.1,
+     "Line total": 540,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0081": {
+     "Sale ID": "S-0081",
+     "Sale date": "2026-12-04",
+     "Product": "KCP-008",
+     "Qty": 3,
+     "Unit price": 1200,
+     "Discount pct": 0,
+     "Line total": 3600,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0082": {
+     "Sale ID": "S-0082",
+     "Sale date": "2026-12-02",
+     "Product": "KCP-011",
+     "Qty": 2,
+     "Unit price": 1100,
+     "Discount pct": 0.05,
+     "Line total": 2090,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0083": {
+     "Sale ID": "S-0083",
+     "Sale date": "2026-11-30",
+     "Product": "KCP-011",
+     "Qty": 1,
+     "Unit price": 1100,
+     "Discount pct": 0,
+     "Line total": 1100,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0084": {
+     "Sale ID": "S-0084",
+     "Sale date": "2026-11-28",
+     "Product": "KCP-007",
+     "Qty": 1,
+     "Unit price": 2100,
+     "Discount pct": 0.1,
+     "Line total": 1890,
+     "Payment method": "POS",
+     "Sale status": "Completed"
+    },
+    "S-0085": {
+     "Sale ID": "S-0085",
+     "Sale date": "2026-11-26",
+     "Product": "KCP-002",
+     "Qty": 3,
+     "Unit price": 600,
+     "Discount pct": 0,
+     "Line total": 1800,
+     "Payment method": "Transfer",
+     "Sale status": "Returned"
+    },
+    "S-0086": {
+     "Sale ID": "S-0086",
+     "Sale date": "2026-11-24",
+     "Product": "KCP-001",
+     "Qty": 1,
+     "Unit price": 350,
+     "Discount pct": 0,
+     "Line total": 350,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0087": {
+     "Sale ID": "S-0087",
+     "Sale date": "2026-11-22",
+     "Product": "KCP-012",
+     "Qty": 1,
+     "Unit price": 1600,
+     "Discount pct": 0,
+     "Line total": 1600,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    },
+    "S-0088": {
+     "Sale ID": "S-0088",
+     "Sale date": "2026-11-20",
+     "Product": "KCP-011",
+     "Qty": 2,
+     "Unit price": 1100,
+     "Discount pct": 0,
+     "Line total": 2200,
+     "Payment method": "Cash",
+     "Sale status": "Completed"
+    },
+    "S-0089": {
+     "Sale ID": "S-0089",
+     "Sale date": "2026-11-18",
+     "Product": "KCP-007",
+     "Qty": 1,
+     "Unit price": 2100,
+     "Discount pct": 0.1,
+     "Line total": 1890,
+     "Payment method": "Transfer",
+     "Sale status": "Completed"
+    },
+    "S-0090": {
+     "Sale ID": "S-0090",
+     "Sale date": "2026-11-16",
+     "Product": "KCP-012",
+     "Qty": 1,
+     "Unit price": 1600,
+     "Discount pct": 0,
+     "Line total": 1600,
+     "Payment method": "HMO",
+     "Sale status": "Completed"
+    }
+   },
+   "text": [
+    "Sale ID"
+   ]
+  },
+  "Deliveries": {
+   "key": "Delivery ref",
+   "records": {
+    "DLV-2601": {
+     "Delivery ref": "DLV-2601",
+     "Delivery date": "2026-11-03",
+     "Supplier": "May & Baker Agent",
+     "Product": "KCP-011",
+     "Qty received": 20
+    },
+    "DLV-2602": {
+     "Delivery ref": "DLV-2602",
+     "Delivery date": "2026-11-05",
+     "Supplier": "Fidson Distributor",
+     "Product": "KCP-005",
+     "Qty received": 20
+    },
+    "DLV-2603": {
+     "Delivery ref": "DLV-2603",
+     "Delivery date": "2026-11-07",
+     "Supplier": "May & Baker Agent",
+     "Product": "KCP-007",
+     "Qty received": 30
+    },
+    "DLV-2604": {
+     "Delivery ref": "DLV-2604",
+     "Delivery date": "2026-11-09",
+     "Supplier": "May & Baker Agent",
+     "Product": "KCP-007",
+     "Qty received": 24
+    },
+    "DLV-2605": {
+     "Delivery ref": "DLV-2605",
+     "Delivery date": "2026-11-11",
+     "Supplier": "May & Baker Agent",
+     "Product": "KCP-005",
+     "Qty received": 24
+    },
+    "DLV-2606": {
+     "Delivery ref": "DLV-2606",
+     "Delivery date": "2026-11-13",
+     "Supplier": "May & Baker Agent",
+     "Product": "KCP-012",
+     "Qty received": 12
+    },
+    "DLV-2607": {
+     "Delivery ref": "DLV-2607",
+     "Delivery date": "2026-11-15",
+     "Supplier": "Fidson Distributor",
+     "Product": "KCP-003",
+     "Qty received": 12
+    },
+    "DLV-2608": {
+     "Delivery ref": "DLV-2608",
+     "Delivery date": "2026-11-17",
+     "Supplier": "Fidson Distributor",
+     "Product": "KCP-005",
+     "Qty received": 12
+    },
+    "DLV-2609": {
+     "Delivery ref": "DLV-2609",
+     "Delivery date": "2026-11-19",
+     "Supplier": "Fidson Distributor",
+     "Product": "KCP-006",
+     "Qty received": 24
+    },
+    "DLV-2610": {
+     "Delivery ref": "DLV-2610",
+     "Delivery date": "2026-11-21",
+     "Supplier": "May & Baker Agent",
+     "Product": "KCP-006",
+     "Qty received": 30
+    },
+    "DLV-2611": {
+     "Delivery ref": "DLV-2611",
+     "Delivery date": "2026-11-23",
+     "Supplier": "Fidson Distributor",
+     "Product": "KCP-010",
+     "Qty received": 20
+    },
+    "DLV-2612": {
+     "Delivery ref": "DLV-2612",
+     "Delivery date": "2026-11-25",
+     "Supplier": "May & Baker Agent",
+     "Product": "KCP-008",
+     "Qty received": 20
+    },
+    "DLV-2613": {
+     "Delivery ref": "DLV-2613",
+     "Delivery date": "2026-11-27",
+     "Supplier": "Emzor Depot Ikeja",
+     "Product": "KCP-003",
+     "Qty received": 30
+    },
+    "DLV-2614": {
+     "Delivery ref": "DLV-2614",
+     "Delivery date": "2026-11-29",
+     "Supplier": "Emzor Depot Ikeja",
+     "Product": "KCP-005",
+     "Qty received": 20
+    }
+   },
+   "text": [
+    "Delivery ref"
+   ]
+  }
+ },
+ "review": {
+  "must": []
+ },
+ "totals": [
+  {
+   "table": "Sales",
+   "field": "Line total",
+   "value": "181435.00"
+  },
+  {
+   "table": "Sales",
+   "field": "Line total",
+   "where": {
+    "all": [
+     {
+      "field": "Sale status",
+      "op": "eq",
+      "value": "Completed"
+     }
+    ]
+   },
+   "value": "174495.00"
+  }
+ ],
+ "stock": [
+  {
+   "table": "Products",
+   "key": "Product code",
+   "values": {
+    "KCP-001": 73,
+    "KCP-002": 30,
+    "KCP-003": 98,
+    "KCP-004": 48,
+    "KCP-005": 115,
+    "KCP-006": 93,
+    "KCP-007": 84,
+    "KCP-008": 79,
+    "KCP-009": 67,
+    "KCP-010": 88,
+    "KCP-011": 79,
+    "KCP-012": 83
+   }
+  }
+ ]
+}
