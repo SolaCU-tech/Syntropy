@@ -21,6 +21,7 @@ import { FullPageSpinner, WorkspaceLayout } from '@/features/workspace/Workspace
 // Route-level code splitting keeps the first load light on low-end phones (spec section 12).
 const TablesIndex = lazy(() => import('@/features/tables/TablesIndex').then((m) => ({ default: m.TablesIndex })))
 const TableView = lazy(() => import('@/features/tables/TableView').then((m) => ({ default: m.TableView })))
+const RulesPage = lazy(() => import('@/features/tables/RulesPage').then((m) => ({ default: m.RulesPage })))
 const RecordPage = lazy(() => import('@/features/records/RecordPage').then((m) => ({ default: m.RecordPage })))
 const FormsIndex = lazy(() => import('@/features/forms/pages').then((m) => ({ default: m.FormsIndex })))
 const NewRecordPage = lazy(() => import('@/features/forms/pages').then((m) => ({ default: m.NewRecordPage })))
@@ -156,6 +157,7 @@ const routes: RouteObject[] = [
               { path: 'tables', element: <TablesIndex /> },
               { path: 'tables/:tableKey', element: <TableView /> },
               { path: 'tables/:tableKey/new', element: <NewRecordPage /> },
+              { path: 'tables/:tableKey/rules', element: <RulesPage /> },
               { path: 'tables/:tableKey/:recordId', element: <RecordPage /> },
               { path: 'tables/:tableKey/:recordId/edit', element: <EditRecordPage /> },
               { path: 'forms', element: <FormsIndex /> },

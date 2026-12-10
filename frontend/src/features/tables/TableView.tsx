@@ -5,7 +5,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, CircleAlert, CloudOff, Plus, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Calculator, ChevronLeft, ChevronRight, CircleAlert, CloudOff, Plus, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
@@ -20,6 +20,7 @@ import { NotCachedError } from '@/features/sync/cache'
 import { overlay } from '@/features/sync/local'
 import { useSSD, useWorkspace } from '@/features/workspace/context'
 import { isNumeric } from '@/lib/format'
+import { canManageMembers } from '@/lib/roles'
 import { recordTitle, singularLabel, titleField, type Values } from '@/lib/ssd'
 import { cn } from '@/lib/utils'
 
@@ -194,11 +195,20 @@ function TableViewInner() {
         }
         description={table.description ?? undefined}
         actions={
-          <Button asChild>
-            <Link to={`${base}/new`}>
-              <Plus /> New {singularLabel(table).toLowerCase()}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {canManageMembers(workspace.role) && (
+              <Button asChild variant="outline">
+                <Link to={`${base}/rules`}>
+                  <Calculator /> Worked-out values
+                </Link>
+              </Button>
+            )}
+            <Button asChild>
+              <Link to={`${base}/new`}>
+                <Plus /> New {singularLabel(table).toLowerCase()}
+              </Link>
+            </Button>
+          </div>
         }
       />
 
