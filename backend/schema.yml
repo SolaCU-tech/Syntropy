@@ -3775,6 +3775,20 @@ components:
           pattern: ^fld_[a-z0-9_]{3,48}$
           title: Amount
           type: string
+        then:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Then
+        where:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Where
       required:
       - via
       - amount

@@ -144,6 +144,21 @@ class Movement(_Model):
 
     via: FieldId
     amount: FieldId
+    # When the movement links to a record in between (a delivery links to a product, and
+    # the product to its inventory record): the reference field on that record (ADR-32).
+    then: FieldId | None = None
+    # Only movement records matching this condition count, such as leaving out cancelled
+    # and returned sales (a condition in the ADR-32 rule language, on the movement record).
+    where: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def _check_where(self) -> "Movement":
+        if self.where is not None:
+            try:
+                rule_lang.check_cond_shape(self.where)
+            except rule_lang.RuleShapeError as exc:
+                raise _error("invalid_balance", "Movement: {reason}", reason=str(exc)) from None
+        return self
 
 
 class Balance(_Model):
@@ -707,9 +722,21 @@ class SSD(_Model):
                     rel = rels.get(move.via)
                     source = tables.get(rel.from_table) if rel is not None else None
                     amount = source.field_by_id(move.amount) if source is not None else None
+                    arrives = rel.to_table if rel is not None else None
+                    if move.then is not None:
+                        hop = rels.get(move.then)
+                        ok = (
+                            rel is not None
+                            and hop is not None
+                            and hop.from_table == rel.to_table
+                            and hop.to_field is None
+                        )
+                        arrives = hop.to_table if ok else None  # type: ignore[union-attr]
+                    if move.where is not None and source is not None:
+                        _RuleChecker(self, tables, rels, where).cond(source, move.where, live=False)
                     if (
                         rel is None
-                        or rel.to_table != table.id
+                        or arrives != table.id
                         or rel.to_field is not None
                         or amount is None
                         or amount.type not in numeric

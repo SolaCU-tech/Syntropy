@@ -27,9 +27,22 @@ _PRODUCT = re.compile(
     r"product|item|stock|menu|good|drug|medicine|inventory|material|ingredient|part|sku|article"
 )
 _STOCK = re.compile(r"stock|on_hand|inventory|qty|quantity|units|available")
-_NOT_STOCK = re.compile(r"reorder|minimum|min_|low|price|cost|value|amount|level|alert")
+# Totals of movements are not a count of what is there now.
+_NOT_STOCK = re.compile(
+    r"reorder|minimum|min_|low|price|cost|value|amount|level|alert|threshold|target|plan"
+    r"|restock|sold|sale|receiv|order|accept|deliver|purchas|damag|expir|return|handled"
+)
+# Words that say "what is there now"; preferred among the candidates.
+_NOW = re.compile(r"current|on_hand|in_stock|available|shelf|balance|remaining|left")
 _AMOUNT = re.compile(r"quantity|qty|units|count|pieces|pcs|number|amount_sold|bags|cartons")
-_NOT_AMOUNT = re.compile(r"price|cost|total|paid|amount_paid|value|discount|tax")
+_NOT_AMOUNT = re.compile(
+    r"price|cost|total|paid|amount_paid|value|discount|tax|ordered|requested|damag|expir"
+    r"|reject|return|short|target|plan"
+)
+# Among amounts, what actually arrived beats what was asked for.
+_ARRIVED = re.compile(r"accept|receiv|deliver|good|net")
+# Status options that mean a record didn't happen: those records don't move stock.
+_UNDONE = re.compile(r"cancel|return|void|refund|reject|fail|declin|revers")
 _ADD = re.compile(r"purchase|restock|receiv|deliver|stock_in|supply|supplie|goods_in|intake|bought")
 _SUBTRACT = re.compile(r"sale|sold|order|invoice|transaction|receipt|issue|usage|used|dispatch")
 _CUSTOMER = re.compile(r"customer|client|buyer|debtor|patient|guest|member")
@@ -46,11 +59,12 @@ def _stock_field(table: dict[str, Any]) -> dict[str, Any] | None:
         for f in table["fields"]
         if f.get("type") in _NUMERIC
         and not f.get("balance")
+        and not f.get("rule")
         and f.get("display_role") != "money"
         and _STOCK.search(_words(f))
         and not _NOT_STOCK.search(_words(f))
     ]
-    candidates.sort(key=lambda f: f.get("display_role") != "quantity")
+    candidates.sort(key=lambda f: (not _NOW.search(_words(f)), f.get("display_role") != "quantity"))
     return candidates[0] if candidates else None
 
 
@@ -60,12 +74,27 @@ def _amount_field(table: dict[str, Any]) -> dict[str, Any] | None:
         for f in table["fields"]
         if f.get("type") in _NUMERIC
         and not f.get("balance")
+        and (f.get("rule") or {}).get("kind") not in ("formula", "total")
         and f.get("display_role") != "money"
         and (f.get("display_role") == "quantity" or _AMOUNT.search(_words(f)))
         and not _NOT_AMOUNT.search(_words(f))
     ]
-    candidates.sort(key=lambda f: f.get("display_role") != "quantity")
+    candidates.sort(
+        key=lambda f: (not _ARRIVED.search(_words(f)), f.get("display_role") != "quantity")
+    )
     return candidates[0] if candidates else None
+
+
+def _done_only(source: dict[str, Any]) -> dict[str, Any] | None:
+    """A condition leaving out records whose status says they didn't happen (cancelled,
+    returned), or None when the table has no such status."""
+    for f in source["fields"]:
+        if f.get("type") != "enum":
+            continue
+        undone = [o["key"] for o in f.get("options") or [] if _UNDONE.search(_words(o))]
+        if undone and len(undone) < len(f.get("options") or []):
+            return {"left": {"field": f["id"]}, "is": "not_in", "values": undone}
+    return None
 
 
 def _direction(doc: dict[str, Any], source: dict[str, Any]) -> str | None:
@@ -107,18 +136,32 @@ def add_stock_tracking(doc: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         moves: dict[str, list[dict[str, str]]] = {"add": [], "subtract": []}
         names: dict[str, list[str]] = {"add": [], "subtract": []}
-        for rel in doc.get("relationships", []):
-            source = tables.get(rel["from_table"])
-            if rel["to_table"] != table["id"] or rel.get("to_field") or source is None:
+        rels = doc.get("relationships", [])
+        # Movements link here directly, or through a record in between (a delivery links to
+        # a product, and the product to this inventory record).
+        routes = [(rel, None) for rel in rels if rel["to_table"] == table["id"]]
+        for hop in [r for r in rels if r["to_table"] == table["id"] and not r.get("to_field")]:
+            middle = tables.get(hop["from_table"])
+            if middle is None or _amount_field(middle) is not None and _direction(doc, middle):
                 continue
-            if source["id"] == table["id"]:
+            routes += [(rel, hop) for rel in rels if rel["to_table"] == hop["from_table"]]
+        for rel, hop in routes:
+            source = tables.get(rel["from_table"])
+            if rel.get("to_field") or source is None or source["id"] == table["id"]:
                 continue
             amount = _amount_field(source)
             direction = _direction(doc, source)
             if amount is None or direction is None:
                 continue
-            moves[direction].append({"via": rel["from_field"], "amount": amount["id"]})
-            names[direction].append(f"{amount['label'].lower()} in {source['label']}")
+            move: dict[str, Any] = {"via": rel["from_field"], "amount": amount["id"]}
+            if hop is not None:
+                move["then"] = hop["from_field"]
+            done = _done_only(source)
+            if done is not None:
+                move["where"] = done
+            moves[direction].append(move)
+            note = " (leaving out cancelled and returned ones)" if done else ""
+            names[direction].append(f"{amount['label'].lower()} in {source['label']}{note}")
         if not moves["subtract"]:
             continue
 

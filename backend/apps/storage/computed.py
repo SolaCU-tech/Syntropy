@@ -234,3 +234,8 @@ def computed_values(
         cursor.execute(query, [*params, workspace_id, table.id, [str(i) for i in record_ids]])
         rows = cursor.fetchall()
     return {row[0]: {f.id: present(f, row[i + 1]) for i, f in enumerate(fields)} for row in rows}
+
+
+def movement_condition(ssd: SSD, alias: str, table: Table, cond: dict) -> tuple[str, list[Any]]:
+    """A balance movement's condition (ADR-29 with ADR-32 filters) on the row ``alias``."""
+    return _Compiler(ssd).cond(alias, table, cond, 0)
