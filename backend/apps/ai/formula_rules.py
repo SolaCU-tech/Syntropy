@@ -520,8 +520,21 @@ def _fit(
             options.append({"key": key, "label": text[:120]})
         _retype(field, "enum", options=options)
         _rekey(expr, {o["label"]: o["key"] for o in options})
+    elif leaves and all(_is_text(leaf, document) for leaf in leaves):
+        # A copied name or code: the field holds text.
+        if field["type"] not in ("text", "enum") or field["type"] == "enum" and texts:
+            _retype(field, "text")
     elif field["type"] not in NUMERIC:
         _retype(field, "decimal")
+
+
+def _is_text(leaf: dict[str, Any], document: dict[str, Any] | None) -> bool:
+    if "text" in leaf:
+        return True
+    if "field" in leaf:
+        found = _field_in(document, leaf["field"])
+        return found is not None and found["type"] not in NUMERIC
+    return False
 
 
 def fit_rule(
