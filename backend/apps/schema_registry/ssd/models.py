@@ -426,9 +426,24 @@ class Relationship(_Model):
     optional: bool
     on_delete: DeletePolicy = DeletePolicy.RESTRICT
     description: Label  # a plain sentence: "Each sale belongs to one customer"
+    # The source records are the target's lines (ADR-31), such as the items on a receipt:
+    # entered and shown inside it, and deleted with it.
+    lines: bool = False
 
     @model_validator(mode="after")
     def _check_policy(self) -> "Relationship":
+        if self.lines and (
+            self.optional
+            or self.on_delete != DeletePolicy.CASCADE
+            or self.cardinality != Cardinality.MANY_TO_ONE
+            or self.to_field is not None
+        ):
+            raise _error(
+                "invalid_lines",
+                "Relationship '{id}': lines must be a required many-to-one link to the "
+                "record itself, deleted with it",
+                id=self.id,
+            )
         if self.on_delete == DeletePolicy.SET_NULL and not self.optional:
             raise _error(
                 "invalid_delete_policy",

@@ -1,0 +1,398 @@
+{
+  "title": "Orders where one order holds many products",
+  "tests": "Receipt-and-items design in any business (ADR-31): an order number repeats across product rows, so Orders (one per order number) and Order items (one per row) are split, the items are the order's lines, and the order number is unique.",
+  "business": {
+    "name": "BuildRight Materials",
+    "business_type": "building materials",
+    "description": "Building materials shop. Each order can have many products; I record every product line with the order number.",
+    "quick_facts": [
+      "I track sales",
+      "I track customers"
+    ],
+    "currency": "NGN"
+  },
+  "workbook": {
+    "name": "orders.xlsx",
+    "sheets": {
+      "Orders": [
+        [
+          "Order No",
+          "Date",
+          "Customer",
+          "Product",
+          "Qty",
+          "Unit price",
+          "Line total",
+          "Payment"
+        ],
+        [
+          "ORD-501",
+          {
+            "date": "2024-10-01"
+          },
+          "Okeke Builders",
+          "Dangote Cement 50kg",
+          20,
+          5800,
+          116000,
+          "Transfer"
+        ],
+        [
+          "ORD-501",
+          {
+            "date": "2024-10-01"
+          },
+          "Okeke Builders",
+          "Iron Rod 12mm",
+          15,
+          9500,
+          142500,
+          "Transfer"
+        ],
+        [
+          "ORD-502",
+          {
+            "date": "2024-10-02"
+          },
+          "Mrs Bello",
+          "PVC Pipe 4 inch",
+          4,
+          3200,
+          12800,
+          "Cash"
+        ],
+        [
+          "ORD-503",
+          {
+            "date": "2024-10-03"
+          },
+          "Okeke Builders",
+          "Dangote Cement 50kg",
+          10,
+          5800,
+          58000,
+          "Credit"
+        ],
+        [
+          "ORD-503",
+          {
+            "date": "2024-10-03"
+          },
+          "Okeke Builders",
+          "Roofing Nails (1kg)",
+          5,
+          1500,
+          7500,
+          "Credit"
+        ],
+        [
+          "ORD-503",
+          {
+            "date": "2024-10-03"
+          },
+          "Okeke Builders",
+          "PVC Pipe 4 inch",
+          6,
+          3200,
+          19200,
+          "Credit"
+        ]
+      ]
+    }
+  },
+  "files": [
+    "orders.xlsx"
+  ],
+  "expected": {
+    "tables": [
+      {
+        "label": "Orders",
+        "aliases": [
+          "Sales",
+          "Receipts"
+        ],
+        "fields": [
+          {
+            "label": "Order No",
+            "aliases": [
+              "Order number",
+              "Receipt number"
+            ],
+            "type": "text",
+            "unique": true
+          },
+          {
+            "label": "Date",
+            "aliases": [
+              "Order date"
+            ],
+            "type": "date"
+          },
+          {
+            "label": "Customer",
+            "aliases": [],
+            "type": "reference"
+          },
+          {
+            "label": "Payment",
+            "aliases": [
+              "Payment method"
+            ],
+            "type": [
+              "enum",
+              "text"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Order items",
+        "aliases": [
+          "Order lines",
+          "Sale items",
+          "Items"
+        ],
+        "fields": [
+          {
+            "label": "Order",
+            "aliases": [
+              "Order No",
+              "Order number"
+            ],
+            "type": "reference"
+          },
+          {
+            "label": "Product",
+            "aliases": [],
+            "type": "reference"
+          },
+          {
+            "label": "Qty",
+            "aliases": [
+              "Quantity"
+            ],
+            "type": "integer"
+          },
+          {
+            "label": "Unit price",
+            "aliases": [
+              "Price"
+            ],
+            "type": "decimal"
+          },
+          {
+            "label": "Line total",
+            "aliases": [
+              "Amount",
+              "Total"
+            ],
+            "type": "decimal"
+          }
+        ]
+      },
+      {
+        "label": "Customers",
+        "aliases": [
+          "Clients"
+        ],
+        "fields": [
+          {
+            "label": "Name",
+            "aliases": [
+              "Customer"
+            ],
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "label": "Products",
+        "aliases": [
+          "Items",
+          "Materials"
+        ],
+        "fields": [
+          {
+            "label": "Name",
+            "aliases": [
+              "Product"
+            ],
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "from": "Order items",
+        "to": "Orders",
+        "lines": true
+      },
+      {
+        "from": "Order items",
+        "to": "Products"
+      },
+      {
+        "from": "Orders",
+        "to": "Customers"
+      }
+    ],
+    "counts": {
+      "Orders": 3,
+      "Order items": 6,
+      "Customers": 2,
+      "Products": 4
+    },
+    "totals": [
+      {
+        "table": "Order items",
+        "field": "Line total",
+        "value": "356000.00"
+      }
+    ],
+    "review_items": {}
+  },
+  "gold_proposal": {
+    "abstain": false,
+    "business_summary": "A building materials shop whose orders hold many products.",
+    "confidence": 0.9,
+    "assumptions": [],
+    "tables": [
+      {
+        "label": "Customers",
+        "icon": "users",
+        "source_file": "orders.xlsx",
+        "source_sheet": "Orders",
+        "one_record_per": "distinct_title",
+        "fields": [
+          {
+            "label": "Name",
+            "kind": "text",
+            "source_column": "Customer",
+            "required": true,
+            "unique": false,
+            "role": "title"
+          }
+        ]
+      },
+      {
+        "label": "Products",
+        "icon": "package",
+        "source_file": "orders.xlsx",
+        "source_sheet": "Orders",
+        "one_record_per": "distinct_title",
+        "fields": [
+          {
+            "label": "Name",
+            "kind": "text",
+            "source_column": "Product",
+            "required": true,
+            "unique": false,
+            "role": "title"
+          }
+        ]
+      },
+      {
+        "label": "Orders",
+        "icon": "receipt",
+        "source_file": "orders.xlsx",
+        "source_sheet": "Orders",
+        "one_record_per": "distinct_title",
+        "fields": [
+          {
+            "label": "Order No",
+            "kind": "text",
+            "source_column": "Order No",
+            "required": true,
+            "unique": false,
+            "role": "title"
+          },
+          {
+            "label": "Date",
+            "kind": "date",
+            "source_column": "Date",
+            "required": true,
+            "unique": false,
+            "role": "date"
+          },
+          {
+            "label": "Customer",
+            "kind": "link",
+            "source_column": "Customer",
+            "required": false,
+            "unique": false,
+            "role": null,
+            "links_to": "Customers",
+            "link_sentence": "Each order belongs to one customer"
+          },
+          {
+            "label": "Payment",
+            "kind": "enum",
+            "source_column": "Payment",
+            "required": false,
+            "unique": false,
+            "role": "status",
+            "options": [
+              "Transfer",
+              "Cash",
+              "Credit"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Order items",
+        "icon": "list",
+        "source_file": "orders.xlsx",
+        "source_sheet": "Orders",
+        "one_record_per": "row",
+        "fields": [
+          {
+            "label": "Order",
+            "kind": "link",
+            "source_column": "Order No",
+            "required": true,
+            "unique": false,
+            "role": null,
+            "links_to": "Orders",
+            "link_sentence": "Each item is on one order"
+          },
+          {
+            "label": "Product",
+            "kind": "link",
+            "source_column": "Product",
+            "required": true,
+            "unique": false,
+            "role": null,
+            "links_to": "Products",
+            "link_sentence": "Each item is one product"
+          },
+          {
+            "label": "Qty",
+            "kind": "integer",
+            "source_column": "Qty",
+            "required": true,
+            "unique": false,
+            "role": "quantity"
+          },
+          {
+            "label": "Unit price",
+            "kind": "money",
+            "source_column": "Unit price",
+            "required": false,
+            "unique": false,
+            "role": "money"
+          },
+          {
+            "label": "Line total",
+            "kind": "money",
+            "source_column": "Line total",
+            "required": true,
+            "unique": false,
+            "role": "money"
+          }
+        ]
+      }
+    ]
+  }
+}

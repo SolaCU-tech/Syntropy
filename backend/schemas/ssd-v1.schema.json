@@ -459,6 +459,11 @@
           "title": "Id",
           "type": "string"
         },
+        "lines": {
+          "default": false,
+          "title": "Lines",
+          "type": "boolean"
+        },
         "on_delete": {
           "$ref": "#/$defs/DeletePolicy",
           "default": "restrict"

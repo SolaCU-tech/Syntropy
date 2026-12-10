@@ -4492,6 +4492,10 @@ components:
           minLength: 1
           title: Description
           type: string
+        lines:
+          default: false
+          title: Lines
+          type: boolean
       required:
       - id
       - from_table

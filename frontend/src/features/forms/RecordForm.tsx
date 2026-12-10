@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Check, Loader2, Plus, Search, X } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Controller, useForm, type Control, type FieldErrors } from 'react-hook-form'
 
@@ -10,7 +10,7 @@ import { useTitles } from '@/features/records/useTitles'
 import { useWorkspace } from '@/features/workspace/context'
 import { formSchema, toFormValues, type FormValues } from '@/lib/form-schema'
 import { todayISO } from '@/lib/format'
-import { countFields, relationshipFor, singularLabel, tableById, type FieldDef, type SSD, type Table, type Values } from '@/lib/ssd'
+import { countFields, lineRelationships, relationshipFor, singularLabel, tableById, type FieldDef, type Relationship, type SSD, type Table, type Values } from '@/lib/ssd'
 import { cn } from '@/lib/utils'
 
 import { saveRecord, type SaveOutcome } from './save'
@@ -36,7 +36,8 @@ export function RecordForm({
   initial?: Values
   /** Starting values for a new record, e.g. the customer when adding "New sale for Adaeze". */
   prefill?: Values
-  onSubmit: (values: Values) => Promise<unknown>
+  /** ``lines``: a new record's lines (a sale's items, ADR-31), one entry per lines table. */
+  onSubmit: (values: Values, lines?: LineValues[]) => Promise<unknown>
   submitLabel?: string
   onCancel?: () => void
   compact?: boolean
@@ -56,9 +57,27 @@ export function RecordForm({
   const form = useForm<FormValues, unknown, Values>({ resolver: zodResolver(formSchema(table)), defaultValues: defaults })
   const [formError, setFormError] = useState<string | null>(null)
 
+  // A new record's lines (a sale's items) are entered right here, as many as needed.
+  const lineRels = useMemo(() => (initial || compact ? [] : lineRelationships(ssd, table.id)), [ssd, table.id, initial, compact])
+  const [lineHandles] = useState(() => new Map<string, LineHandle>())
+
   const submit = form.handleSubmit(async (values) => {
     setFormError(null)
-    const outcome = (await onSubmit(values)) as SaveOutcome | undefined
+    const lines: LineValues[] = []
+    for (const rel of lineRels) {
+      const rows: Values[] = []
+      for (const [key, handle] of lineHandles) {
+        if (!key.startsWith(`${rel.id}:`) || handle.blank()) continue
+        const row = await handle.validate()
+        if (!row) {
+          setFormError(`Check the ${tableById(ssd, rel.from_table)?.label.toLowerCase() ?? 'items'} below.`)
+          return
+        }
+        rows.push(row)
+      }
+      lines.push({ rel, rows })
+    }
+    const outcome = (await onSubmit(values, lines)) as SaveOutcome | undefined
     if (outcome?.kind === 'invalid') {
       setFormError(outcome.message)
       for (const [fieldId, messages] of Object.entries(outcome.details)) {
@@ -96,6 +115,9 @@ export function RecordForm({
             />
           ))}
       </div>
+      {lineRels.map((rel) => (
+        <LinesEditor key={rel.id} ssd={ssd} rel={rel} handles={lineHandles} />
+      ))}
       {formError && (
         <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
           {formError}
@@ -112,6 +134,93 @@ export function RecordForm({
         )}
       </div>
     </form>
+  )
+}
+
+export type LineValues = { rel: Relationship; rows: Values[] }
+type LineHandle = { validate: () => Promise<Values | null>; blank: () => boolean }
+
+/** A sale's items (ADR-31): one small form per item, "Add another", and remove. */
+function LinesEditor({ ssd, rel, handles }: { ssd: SSD; rel: Relationship; handles: Map<string, LineHandle> }) {
+  const source = tableById(ssd, rel.from_table)
+  const [rows, setRows] = useState<number[]>([0])
+  if (!source) return null
+  // The link back to the sale is filled in on saving.
+  const lineTable: Table = { ...source, fields: source.fields.filter((f) => f.id !== rel.from_field) }
+  const label = singularLabel(source).toLowerCase()
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-lg border p-4">
+      <legend className="px-1 font-semibold">{source.label}</legend>
+      {rows.map((row, i) => (
+        <LineRow
+          key={row}
+          ssd={ssd}
+          table={lineTable}
+          number={i + 1}
+          label={label}
+          handleKey={`${rel.id}:${row}`}
+          handles={handles}
+          onRemove={rows.length > 1 ? () => setRows((r) => r.filter((x) => x !== row)) : undefined}
+        />
+      ))}
+      <div>
+        <Button type="button" variant="outline" size="sm" onClick={() => setRows((r) => [...r, Math.max(...r, -1) + 1])}>
+          <Plus /> Add another {label}
+        </Button>
+      </div>
+    </fieldset>
+  )
+}
+
+function LineRow({
+  ssd,
+  table,
+  number,
+  label,
+  handleKey,
+  handles,
+  onRemove,
+}: {
+  ssd: SSD
+  table: Table
+  number: number
+  label: string
+  handleKey: string
+  handles: Map<string, LineHandle>
+  onRemove?: () => void
+}) {
+  const schema = useMemo(() => formSchema(table), [table])
+  const empty = useMemo(() => toFormValues(table, undefined), [table])
+  const form = useForm<FormValues, unknown, Values>({ resolver: zodResolver(schema), defaultValues: empty })
+  useEffect(() => {
+    handles.set(handleKey, {
+      validate: async () => ((await form.trigger()) ? schema.parse(form.getValues()) : null),
+      blank: () => Object.entries(form.getValues()).every(([k, v]) => v === '' || v === null || v === undefined || v === empty[k]),
+    })
+    return () => {
+      handles.delete(handleKey)
+    }
+  }, [handles, handleKey, form, schema, empty])
+  return (
+    <div className="flex flex-col gap-3 rounded-md bg-canvas p-3" role="group" aria-label={`${label} ${number}`}>
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium text-text-secondary">
+          {label.charAt(0).toUpperCase() + label.slice(1)} {number}
+        </span>
+        {onRemove && (
+          <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`Remove ${label} ${number}`}>
+            <X /> Remove
+          </Button>
+        )}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {table.fields
+          .filter((field) => !field.balance && !field.generated)
+          .map((field) => (
+            <FieldInput key={field.id} ssd={ssd} field={field} control={form.control} errors={form.formState.errors} />
+          ))}
+      </div>
+    </div>
   )
 }
 

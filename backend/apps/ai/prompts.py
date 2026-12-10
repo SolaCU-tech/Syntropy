@@ -27,6 +27,14 @@ columns) must be split: one table per thing. The split-out tables (e.g. Customer
 same source_file and source_sheet, one_record_per = "distinct_title", and a title field \
 read from the column holding the name. The main table (e.g. Sales) has a "link" field whose \
 source_column is that same name column and links_to is the split-out table's label.
+- A sales, orders or invoices sheet where each row is one product (a product column and a \
+quantity) and a receipt, order or invoice number column exists: one receipt can hold many \
+products, so split it. "Sales" (one_record_per = "distinct_title", title read from the \
+receipt number column) holds what belongs to the whole receipt: customer link, date, \
+channel, payment method, status. "Sale items" (one row each) has a link field whose \
+source_column is the receipt number column and links_to "Sales", the product link, and \
+the per-row numbers (quantity, unit price, discount, amounts). Use the business's own \
+words (Orders and Order items, Invoices and Invoice lines).
 - Every field read from a file names its source_column exactly as the header is written. \
 Fields with no column (useful for future entry) have source_column null.
 - A value that can differ from row to row (the price charged, the quantity, the amount) \

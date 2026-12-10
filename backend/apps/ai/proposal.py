@@ -357,6 +357,7 @@ class _Builder:
             tables_doc.append(tdoc)
 
         relationships = self._relationships(pending_links, by_label, tables_doc)
+        self._mark_lines(relationships, tables_doc, plan, mappings)
         valid_fields = {f["id"] for t in tables_doc for f in t["fields"]}
         mappings = [m for m in mappings if m["field"] in valid_fields]
         document = {
@@ -550,6 +551,58 @@ class _Builder:
                     "field": first_text["label"],
                     "message": f"Used '{first_text['label']}' as the name of each "
                     f"{singular(ptable.label).lower()}.",
+                }
+            )
+
+    def _mark_lines(self, relationships, tables_doc, plan, mappings) -> None:
+        """Receipts and their items, in any business (ADR-31): a row table that links to a
+        table split from the same sheet by an identifier (a receipt, order or invoice
+        number), and also links somewhere else (the product), holds that record's lines.
+        One receipt can then hold many products; its items are entered inside it and
+        deleted with it."""
+        tables = {t["id"]: t for t in tables_doc}
+        column_of = {m["field"]: m["column"] for m in mappings}
+        links_from: dict[str, int] = {}
+        for rel in relationships:
+            links_from[rel["from_table"]] = links_from.get(rel["from_table"], 0) + 1
+        for rel in relationships:
+            src, dst = plan.get(rel["from_table"], {}), plan.get(rel["to_table"], {})
+            if src.get("one_record_per") != "row" or dst.get("one_record_per") != "distinct_title":
+                continue
+            if (src.get("source_file"), src.get("source_sheet")) != (
+                dst.get("source_file"),
+                dst.get("source_sheet"),
+            ):
+                continue
+            title = next(
+                (f for f in tables[rel["to_table"]]["fields"] if f.get("display_role") == "title"),
+                None,
+            )
+            key_column = column_of.get(title["id"]) if title else None
+            if not key_column or not looks_like_identifier(key_column):
+                continue
+            if links_from.get(rel["from_table"], 0) < 2:
+                continue  # no product (or other) link: not a line
+            rel.update(lines=True, optional=False, on_delete="cascade")
+            # The receipt number names one receipt: unique, so no extra record number.
+            parent = tables[rel["to_table"]]
+            title["unique"] = True
+            parent["fields"] = [f for f in parent["fields"] if not f.get("generated")]
+            self.assumptions[:] = [
+                a
+                for a in self.assumptions
+                if not (a.get("kind") == "record_number" and a.get("table") == parent["label"])
+            ]
+            source = tables[rel["from_table"]]
+            for f in source["fields"]:
+                if f["id"] == rel["from_field"]:
+                    f["required"] = True
+            self.assumptions.append(
+                {
+                    "kind": "lines",
+                    "table": source["label"],
+                    "message": f"Each {singular(tables[rel['to_table']]['label']).lower()} "
+                    f"can hold many {source['label'].lower()}; they are added inside it.",
                 }
             )
 

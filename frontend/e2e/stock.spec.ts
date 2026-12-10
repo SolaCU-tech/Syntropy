@@ -27,6 +27,9 @@ test('a sale takes stock away and a new count starts again', async ({ page }) =>
 
   await page.goto(`${WS}/tables/products`)
   await page.getByRole('searchbox').fill(product)
+  // In stock is its own column in the table, right after the name.
+  const headers = page.getByRole('columnheader')
+  await expect(headers.nth(1)).toHaveText(/In stock/)
   await page.getByRole('link', { name: product }).first().click()
   const inStock = page.locator('dl > div').filter({ has: page.getByText('In stock', { exact: true }) })
   await expect(inStock).toContainText('7')
