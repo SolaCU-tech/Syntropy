@@ -384,6 +384,9 @@ class FieldDef(_Model):
                 where=where,
             )
         allowed = (LogicalType.INTEGER, LogicalType.DECIMAL, LogicalType.TEXT, LogicalType.ENUM)
+        if self.rule.kind == "fill":  # type: ignore[union-attr]
+            # A link copied from a linked record (a repayment's customer, from its invoice).
+            allowed = (*allowed, LogicalType.REFERENCE)
         if self.rule.kind == "total" and self.rule.agg != "latest":  # type: ignore[union-attr]
             allowed = (LogicalType.INTEGER, LogicalType.DECIMAL)
         if self.type not in allowed:
@@ -872,6 +875,8 @@ class _RuleChecker:
             if rule.where is not None:
                 self.cond(source, rule.where, live=True)
             return self.read
+        if field.type == LogicalType.REFERENCE:
+            return self._link_fill(table, field)
         live = rule.kind == "formula"
         numeric = self.expr(table, rule.expr, live=live)  # type: ignore[arg-type]
         if field.type in _NUMERIC and not numeric:
@@ -884,6 +889,28 @@ class _RuleChecker:
                         raise self.fail("each result of an enum rule must be one of its options")
                 elif self._numeric_leaf(table, leaf):
                     raise self.fail("a text field needs a rule that gives text")
+        return self.read
+
+    def _link_fill(self, table: Table, field: FieldDef) -> set[str]:
+        """A link filled in from a linked record's own link to the same table:
+        ``{"field": <that record's link>, "via": <this record's link>}``."""
+        expr = field.rule.expr or {}  # type: ignore[union-attr]
+        own = self.rels.get(field.id)
+        via = self.rels.get(expr.get("via")) if set(expr) == {"field", "via"} else None
+        hop = self.rels.get(expr.get("field"))
+        if (
+            own is None
+            or via is None
+            or hop is None
+            or via.from_table != table.id
+            or hop.from_table != via.to_table
+            or hop.to_table != own.to_table
+            or any(r.to_field is not None for r in (own, via, hop))
+        ):
+            raise self.fail(
+                "a link is filled in from the same kind of link on a record it links to"
+            )
+        self.read.add(hop.from_field)
         return self.read
 
     def _numeric_leaf(self, table: Table, leaf: dict) -> bool:

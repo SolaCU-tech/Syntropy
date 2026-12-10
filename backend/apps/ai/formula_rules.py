@@ -213,7 +213,7 @@ def _one(document, plan, source, header, text, row, letters, currency):
         resolver = _Resolver(document, plan)
         targets = [(table, field)]
     table, field = targets[0]
-    if field.get("rule") or field.get("balance") or field["type"] == "reference":
+    if field.get("rule") or field.get("balance"):
         return None
     try:
         rule = translate(text, Context(source.sheet, row, letters))
@@ -277,7 +277,7 @@ def _one_ai(document, plan, sources, item, checker, currency):
     if found is None:
         return None
     table, field = found
-    if field.get("rule") or field.get("balance") or field["type"] == "reference":
+    if field.get("rule") or field.get("balance"):
         return None
     letters = _letters_with_new_fields(resolver, sources)
     # The AI may name a sheet by the table read from it ("Appointments" for appointments);
@@ -541,6 +541,8 @@ def _fit(
     """Make the field fit its rule: live values aren't required or unique; numbers and
     choices get the right type."""
     field["rule"] = rule
+    if field["type"] == "reference":
+        return  # a link copied from a linked record's link: it stays a link
     if rule["kind"] != "fill":
         field["required"] = False
         field["unique"] = False

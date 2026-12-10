@@ -10609,7 +10609,10 @@
     "Verified by": "Hauwa Bello",
     "Repayment status": "Cleared"
    },
-   "expect": {},
+   "expect": {
+    "Order": "INV-70018",
+    "Customer": "Ibrahim Balogun"
+   },
    "effects": [
     {
      "table": "Credit sales",
@@ -10634,8 +10637,5 @@
     }
    ]
   }
- ],
- "known_gaps": [
-  "Credit sales.Customer and Repayments.Customer/Order come from INDEX/MATCH lookups that return a linked record; links aren't filled from a link yet, so a new repayment's customer stays empty unless typed."
  ]
 }

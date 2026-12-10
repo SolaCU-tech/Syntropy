@@ -433,11 +433,6 @@ def checks(values: Path) -> dict:
             "stock_levels": {"table": "Materials"},
         },
         "new_records": new_records(values, collections),
-        "known_gaps": [
-            "Credit sales.Customer and Repayments.Customer/Order come from INDEX/MATCH "
-            "lookups that return a linked record; links aren't filled from a link yet, so a "
-            "new repayment's customer stays empty unless typed.",
-        ],
     }
 
 
@@ -522,7 +517,8 @@ def new_records(values: Path, collections) -> list[dict]:
                 "Verified by": "Hauwa Bello",
                 "Repayment status": "Cleared",
             },
-            "expect": {},
+            # Filled in from the credit sale (INDEX/MATCH in the file), never typed.
+            "expect": {"Order": open_sale["Invoice_Number"], "Customer": debtor},
             "effects": [
                 {
                     "table": "Credit sales",

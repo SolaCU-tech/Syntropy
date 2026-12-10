@@ -82,11 +82,8 @@ You only need LibreOffice to rebuild a case, not to run the tests.
 
 ## Known gaps
 
-These are listed in a case's notes and printed with its results, rather than failing:
-
-- A link filled by an INDEX/MATCH lookup (TimberCraft: a repayment's customer from its order) is
-  not turned into a worked-out link yet. The imported values are right, but a new record's
-  link stays empty unless it's typed in.
+A case can list known gaps in its notes (`known_gaps` in expected.json): they are printed with
+its results rather than failing. None are listed now.
 
 ## Rules for new cases
 

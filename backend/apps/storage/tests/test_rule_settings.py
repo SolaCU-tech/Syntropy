@@ -154,3 +154,27 @@ def test_first_records_that_keep_the_value_check_the_rule(store, owner, product)
     for _ in range(5):
         sale(store, owner, product, quantity=2)
     assert RuleCheck.objects.get(field_id="fld_sale_unit_price").status == "checked"
+
+
+def _payments_without_rule():
+    from apps.storage.tests.test_worked_out import PAYMENTS, link_fill_doc
+
+    doc = link_fill_doc()
+    payments = next(t for t in doc["tables"] if t["id"] == PAYMENTS)
+    next(f for f in payments["fields"] if f["id"] == "fld_payment_customer").pop("rule")
+    return doc
+
+
+@pytest.mark.parametrize("published_ssd", [_payments_without_rule()])
+def test_a_link_rule_by_name_fills_existing_records(api, store, owner, product, make_customer):
+    from apps.storage.tests.test_worked_out import PAYMENTS, pay
+
+    ada = make_customer()
+    payment = pay(store, owner, sale(store, owner, product, ada))
+    url = f"{PAYMENTS}/rules/fld_payment_customer/"
+    preview = api("post", url + "preview/", {"formula": "=[Sale].[Customer]"})
+    assert preview.status_code == 200, preview.content
+    assert preview.json() == {"words": "Customer of the sale", "kind": "fill"}
+    assert api("put", url, {"formula": "=[Sale].[Customer]"}).status_code == 200
+    fresh = store.__class__(store.workspace)
+    assert fresh.get(PAYMENTS, payment.id).values["fld_payment_customer"] == str(ada.id)

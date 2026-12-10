@@ -10,7 +10,7 @@ from apps.schema_registry.ssd import SSDValidationError, parse_ssd
 from apps.storage.errors import RecordValidationError
 from apps.storage.filters import apply_filters, apply_ordering
 from apps.storage.models import RecordFlag
-from apps.storage.testing import CUSTOMERS, PRODUCTS, SALES, retail_with_policies
+from apps.storage.testing import CUSTOMERS, PAYMENTS, PRODUCTS, SALES, retail_with_policies
 from apps.tenancy.models import Membership, Role
 
 pytestmark = pytest.mark.django_db
@@ -511,3 +511,74 @@ def test_a_latest_value_must_match_its_field():
     )
     with pytest.raises(SSDValidationError, match="same kind"):
         parse_ssd(doc)
+
+
+# --- A link filled in from a link (a payment's customer, from its sale) ---------------------
+
+PAYMENT_CUSTOMER = "fld_payment_customer"
+
+
+def link_fill_doc(rule=None):
+    doc = worked_out_doc()
+    payments = next(t for t in doc["tables"] if t["id"] == PAYMENTS)
+    payments["fields"].append(
+        {
+            "id": PAYMENT_CUSTOMER,
+            "key": "customer",
+            "label": "Customer",
+            "type": "reference",
+            "rule": rule
+            or {"kind": "fill", "expr": {"field": "fld_sale_customer", "via": "fld_payment_sale"}},
+        }
+    )
+    doc["relationships"].append(
+        {
+            "id": "rel_payment_customer",
+            "from_table": PAYMENTS,
+            "from_field": PAYMENT_CUSTOMER,
+            "to_table": CUSTOMERS,
+            "cardinality": "many_to_one",
+            "optional": True,
+            "on_delete": "set_null",
+            "description": "Each payment is from one customer",
+        }
+    )
+    return doc
+
+
+def pay(store, owner, sale_record, **values):
+    base = {"fld_payment_date": "2026-12-10", "fld_payment_amount": "100.00"}
+    return store.create(
+        PAYMENTS, {**base, "fld_payment_sale": str(sale_record.id), **values}, actor=owner
+    )
+
+
+@pytest.mark.parametrize("published_ssd", [link_fill_doc()])
+def test_a_link_fills_in_from_the_linked_records_link(store, owner, product, make_customer):
+    ada, bayo = make_customer(), make_customer()
+    sold = sale(store, owner, product, ada)
+    payment = pay(store, owner, sold)
+    assert store.get(PAYMENTS, payment.id).values[PAYMENT_CUSTOMER] == str(ada.id)
+    # One the person picks is kept.
+    picked = pay(store, owner, sold, **{PAYMENT_CUSTOMER: str(bayo.id)})
+    assert store.get(PAYMENTS, picked.id).values[PAYMENT_CUSTOMER] == str(bayo.id)
+    # Moving the payment to another sale fills it in again from that sale.
+    other = sale(store, owner, product, bayo)
+    moved = store.update(
+        PAYMENTS, payment.id, {"fld_payment_sale": str(other.id)}, expected_version=1
+    )
+    assert moved.values[PAYMENT_CUSTOMER] == str(bayo.id)
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        # Not through a link, or from a link to another table.
+        {"kind": "fill", "expr": {"field": "fld_sale_customer"}},
+        {"kind": "fill", "expr": {"field": "fld_sale_product", "via": "fld_payment_sale"}},
+        {"kind": "formula", "expr": {"field": "fld_sale_customer", "via": "fld_payment_sale"}},
+    ],
+)
+def test_a_link_fill_must_copy_the_same_kind_of_link(rule):
+    with pytest.raises(SSDValidationError):
+        parse_ssd(link_fill_doc(rule))

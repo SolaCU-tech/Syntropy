@@ -188,7 +188,20 @@ class JsonbRecordStore:
             actor=actor,
             ssd=self.schema.ssd,
         )
+        sent = set(values) if isinstance(values, dict) else set()
+        cleaned.links.update(
+            fills.fill_links(
+                self.workspace, self.schema.ssd, table, current, sent=sent, changed=None
+            )
+        )
         self._check_filled(table, filled, {**cleaned.scalars, **filled.values})
+        unfilled = {
+            f.id: ["This field is required."]
+            for f in fills.link_fill_fields(table)
+            if f.required and not cleaned.links.get(f.id)
+        }
+        if unfilled:
+            raise RecordValidationError(details=unfilled)
         cleaned.scalars.update(filled.values)
 
         data = {k: v for k, v in cleaned.scalars.items() if v is not None}
@@ -355,7 +368,7 @@ class JsonbRecordStore:
         self, table: Table, row: BusinessRecord, data: dict, cleaned: CleanedValues, actor
     ) -> fills.FillResult:
         """Fill in again what an edit changed the inputs of (ADR-32)."""
-        if not fills.fill_fields(table):
+        if not fills.fill_fields(table) and not fills.link_fill_fields(table):
             return fills.FillResult()
         ref_fields = {
             self.schema.relationship_by_field[f.id].id: f.id for f in reference_fields(table)
@@ -376,6 +389,16 @@ class JsonbRecordStore:
                 links[fid] = str(target)
         changed = {fid for fid in cleaned.scalars if row.data.get(fid) != data.get(fid)}
         changed |= {fid for fid in cleaned.links if old_links.get(fid) != links.get(fid)}
+        refilled = fills.fill_links(
+            self.workspace,
+            self.schema.ssd,
+            table,
+            links,
+            sent={fid for fid in cleaned.links if old_links.get(fid) != links.get(fid)},
+            changed=changed,
+        )
+        cleaned.links.update(refilled)
+        links.update({fid: str(v) for fid, v in refilled.items()})
         # Only values the person actually changed count as typed in: an edit form sends
         # every field, and an untouched price should follow a newly picked product.
         filled = fills.apply(

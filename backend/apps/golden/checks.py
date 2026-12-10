@@ -630,6 +630,15 @@ class Workspace:
             for label, want in spec.get("expect", {}).items():
                 f = self.field(table, label)
                 got = self.display(f, record.values.get(f.id)) if f else None
+                rel = self.rel_by_field.get(f.id) if f else None
+                if rel is not None:
+                    # A link (filled in from another link): the record it points at.
+                    names = self.titles(self.ssd.table_by_id(rel.to_table)).get(str(got), [])
+                    self.r.check(
+                        _text(want) in names,
+                        f"{what}: {label} expected {want!r}, got {names or got!r}",
+                    )
+                    continue
                 self.r.check(
                     f is not None and same_value(self.kind(f), want, got, scale=f.scale),
                     f"{what}: {label} expected {want!r}, got {got!r}",
