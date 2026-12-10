@@ -228,6 +228,10 @@ def is_percent_column(column: str, source: SourceSheet) -> bool:
     values are fractions (0.0133): shown as 1.33%. Any kind of business."""
     words = re.split(r"[\s._/()-]+|(?<=[a-z])(?=[A-Z])", column)
     named = "%" in column or any(w.casefold() in _PERCENT_WORDS for w in words if w)
+    if not named and column in source.headers:
+        # Or the values themselves were written as percents ("10%").
+        i = source.headers.index(column)
+        named = any(i < len(r) and str(r[i] or "").strip().endswith("%") for r in source.rows)
     return named and column in source.fractions
 
 
