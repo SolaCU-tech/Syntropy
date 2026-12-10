@@ -435,3 +435,60 @@ def test_prompt_injection_text_stays_inside_the_data_block(owner_client):
     prompt = provider.requests[0].prompt
     assert prompt.count("</business_data>") == 1
     assert prompt.rstrip().endswith("</business_data>")
+
+
+def _with_rule(rule):
+    proposal = copy.deepcopy(case("01")["gold_proposal"])
+    sales = next(t for t in proposal["tables"] if t["label"] == "Sales")
+    next(f for f in sales["fields"] if f["label"] == "Amount")["worked_out"] = rule
+    return proposal
+
+
+def _amount(tables):
+    sales = next(t for t in tables if t["label"] == "Sales")
+    return next(f for f in sales["fields"] if f["label"] == "Amount")
+
+
+def test_an_ai_rule_checked_against_the_rows_can_be_undone(owner_client):
+    client, _ = owner_client
+    ws = onboard(client)
+    generate(client, ws, _with_rule("=[Qty]*[Unit Price]"))
+    review = client.get(f"/api/workspaces/{ws}/review/").data
+    item = next(a for a in review["assumptions"] if a["kind"] == "worked_out")
+    assert "all agree" in item["message"] and item["undoable"]
+    draft = SchemaVersion.objects.get(workspace_id=ws)
+    assert _amount(draft.content["tables"])["rule"]["origin"] == "data"
+    response = client.post(
+        f"/api/workspaces/{ws}/review-items/resolve/",
+        {"decisions": [{"item": item["id"], "choice": "undo"}]},
+        format="json",
+    )
+    assert response.status_code == 200, response.data
+    draft.refresh_from_db()
+    assert not _amount(draft.content["tables"]).get("rule")
+    # Redo puts the same rule back.
+    client.post(
+        f"/api/workspaces/{ws}/review-items/resolve/",
+        {"decisions": [{"item": item["id"], "choice": "reopen"}]},
+        format="json",
+    )
+    draft.refresh_from_db()
+    assert _amount(draft.content["tables"])["rule"]["origin"] == "data"
+
+
+def test_an_ai_rule_the_rows_contradict_is_the_owners_call(owner_client):
+    client, _ = owner_client
+    ws = onboard(client)
+    generate(client, ws, _with_rule("=[Qty]*[Unit Price]*2"))
+    draft = SchemaVersion.objects.get(workspace_id=ws)
+    assert not _amount(draft.content["tables"]).get("rule")
+    item = ReviewItem.objects.get(job__workspace_id=ws, kind="rule_mismatch")
+    assert item.severity == "must_decide" and "don't match" in item.message
+    response = client.post(
+        f"/api/workspaces/{ws}/review-items/resolve/",
+        {"decisions": [{"item": str(item.id), "choice": "apply_rule"}]},
+        format="json",
+    )
+    assert response.status_code == 200, response.data
+    draft.refresh_from_db()
+    assert _amount(draft.content["tables"])["rule"]["kind"] == "fill"

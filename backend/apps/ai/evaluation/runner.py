@@ -236,6 +236,13 @@ def score_case(case, document, mapping, items) -> tuple[dict[str, float], list[s
                     f"Unique rule of {exp['label']}.{ef['label']}: got "
                     f"{bool(hit.get('unique'))}, expected {ef['unique']}"
                 )
+            elif "rule" in ef and (hit.get("rule") or {}).get("kind") != ef["rule"]:
+                # Worked-out values (ADR-32): the file's formula or a checked rule is kept.
+                got = (hit.get("rule") or {}).get("kind") or "typed in"
+                notes.append(
+                    f"Worked-out rule of {exp['label']}.{ef['label']}: got {got}, "
+                    f"expected {ef['rule']}"
+                )
             else:
                 right_type += 1
     field_score = round((found + right_type) / (2 * total), 3) if total else 1.0

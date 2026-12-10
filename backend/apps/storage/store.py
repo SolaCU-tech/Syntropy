@@ -186,6 +186,7 @@ class JsonbRecordStore:
             sent=set(values) if isinstance(values, dict) else set(),
             changed=None,
             actor=actor,
+            ssd=self.schema.ssd,
         )
         self._check_filled(table, filled, {**cleaned.scalars, **filled.values})
         cleaned.scalars.update(filled.values)
@@ -383,6 +384,7 @@ class JsonbRecordStore:
             sent={fid for fid in cleaned.scalars if row.data.get(fid) != data.get(fid)},
             changed=changed,
             actor=actor,
+            ssd=self.schema.ssd,
         )
         if filled.errors:
             raise RecordValidationError(details=filled.errors)
@@ -494,7 +496,6 @@ class JsonbRecordStore:
             (self.schema.table(table_id), self._validate_import(table_id, rows, incoming))
             for table_id, rows, _ids in batches
         ]
-        self._fill_import(validated, planned_ids)
 
         try:
             with transaction.atomic():
@@ -541,6 +542,7 @@ class JsonbRecordStore:
                     if t is not None
                 ]
                 RecordRelationship.objects.bulk_create(links, batch_size=IMPORT_BATCH_SIZE)
+                self._fill_import(validated, all_records)
                 # Imported stock counts are counts as of now: movements in the same import
                 # are already reflected in them (ADR-29).
                 for (table, _cleaned), records in zip(validated, all_records, strict=True):
@@ -562,29 +564,49 @@ class JsonbRecordStore:
             raise
         return planned_ids
 
-    def _fill_import(
-        self,
-        validated: list[tuple[Table, list[CleanedValues]]],
-        planned_ids: list[list[UUID]],
-    ) -> None:
-        """Fill in values an imported row left blank (ADR-32). Values in the file are kept:
-        they are what was charged at the time. Linked rows may be in the same import."""
+    def _fill_import(self, validated: list[tuple[Table, list[CleanedValues]]], all_records) -> None:
+        """Fill in values imported rows left blank (ADR-32), once every record and link of
+        the import is in place (inside its transaction). Values in the file are kept: they
+        are what was charged at the time. Two passes, so a value can read one filled in
+        on another table."""
         if not any(fills.fill_fields(table) for table, _rows in validated):
             return
-        arriving = {
-            ids[i]: cleaned.scalars
-            for (_table, rows), ids in zip(validated, planned_ids, strict=True)
-            for i, cleaned in enumerate(rows)
-        }
-        for table, rows in validated:
-            if not fills.fill_fields(table):
-                continue
-            for cleaned in rows:
-                current = {**cleaned.scalars, **{k: str(v) for k, v in cleaned.links.items() if v}}
-                worked = fills.work_out(self.workspace, table, current, linked_data=arriving)
-                for fid, value in worked.items():
-                    if cleaned.scalars.get(fid) is None and value is not None:
-                        cleaned.scalars[fid] = value
+        for _ in range(2):
+            for (table, cleaned_rows), records in zip(validated, all_records, strict=True):
+                fields = fills.fill_fields(table)
+                if not fields:
+                    continue
+                changed = []
+                for cleaned, record in zip(cleaned_rows, records, strict=True):
+                    if all(record.data.get(f.id) is not None for f in fields):
+                        continue
+                    current = {
+                        **record.data,
+                        **{k: str(v) for k, v in cleaned.links.items() if v},
+                    }
+                    worked = fills.work_out(self.workspace, table, current, ssd=self.schema.ssd)
+                    new = {
+                        fid: v
+                        for fid, v in worked.items()
+                        if v is not None and record.data.get(fid) is None
+                    }
+                    if new:
+                        record.data = {**record.data, **new}
+                        record.version += 1
+                        changed.append(record)
+                if changed:
+                    BusinessRecord.objects.bulk_update(
+                        changed, ["data", "version"], batch_size=IMPORT_BATCH_SIZE
+                    )
+        for table, records in zip((t for t, _ in validated), all_records, strict=True):
+            missing = {
+                i: {f.id: ["This field is required."]}
+                for i, record in enumerate(records)
+                for f in fills.fill_fields(table)
+                if f.required and record.data.get(f.id) is None
+            }
+            if missing:
+                raise ImportValidationError(missing, table_id=table.id)
 
     def _validate_import(
         self,

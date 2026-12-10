@@ -183,6 +183,13 @@ export function ItemRow({ item, decide, pending }: { item: ReviewItem; decide: (
 }
 
 /** "What we assumed": lower-risk choices made automatically, each with Undo where it applies. */
+/** Where a worked-out rule came from (ADR-32). */
+const ORIGINS: Record<string, string> = {
+  formula: 'From your formula',
+  data: 'Checked against your rows',
+  ai: "AI's reasoning, not yet checked",
+}
+
 export function Assumptions({ ws, items }: { ws: string; items: ReviewItem[] }) {
   const { decide, pending } = useDecide(ws)
   if (items.length === 0) return <p className="text-text-secondary">We didn't need to assume anything.</p>
@@ -195,6 +202,11 @@ export function Assumptions({ ws, items }: { ws: string; items: ReviewItem[] }) 
             <li key={item.id} className="flex flex-wrap items-center gap-2 py-3">
               <div className="min-w-0 flex-1">
                 <p className={undone ? 'text-text-secondary line-through' : undefined}>{item.message}</p>
+                {typeof item.payload.origin === 'string' && ORIGINS[item.payload.origin] && (
+                  <Badge className="mt-1">
+                    {ORIGINS[item.payload.origin]}
+                  </Badge>
+                )}
                 <Source item={item} />
               </div>
               {undone ? (
@@ -204,7 +216,7 @@ export function Assumptions({ ws, items }: { ws: string; items: ReviewItem[] }) 
               ) : (
                 item.choices.includes('undo') && (
                   <Button variant="outline" size="sm" disabled={pending} onClick={() => decide([{ item: item.id, choice: 'undo' }])}>
-                    Undo
+                    {choiceLabel('undo', item)}
                   </Button>
                 )
               )}

@@ -427,3 +427,37 @@ def test_an_order_with_many_items_activates_and_deletes_with_its_items(owner_cli
     )
     store.delete(orders["id"], order.id, expected_version=order.version, actor=user)
     assert BusinessRecord.objects.filter(workspace_id=ws, table_id=items["id"]).count() == 3
+
+
+def test_a_formula_workbook_activates_with_worked_out_values(owner_client):
+    """ADR-32 end to end: formula cells with no saved results become worked-out values."""
+    client, user = owner_client
+    ws = onboard(client, files=("12",))
+    generate(client, ws, case("12")["gold_proposal"])
+    review = client.get(f"/api/workspaces/{ws}/review/").data
+    assert review["can_activate"], [i["message"] for g in review["groups"] for i in g["items"]]
+    assert activate(client, ws).status_code == 202
+    from apps.ingestion.models import GenerationJob
+
+    job = GenerationJob.objects.filter(workspace_id=ws).latest("created_at")
+    assert job.activation_status == "done", job.activation_error
+    store = get_record_store(Workspace.objects.get(pk=ws))
+    tables = {t.label: t for t in store.schema.ssd.tables}
+
+    def by_title(label):
+        table = tables[label]
+        title = next(f for f in table.fields if f.display_role == "title")
+        rows = store.hydrate(table.id, list(store.queryset(table.id)))
+        return {r.values[title.id]: {f.label: r.values[f.id] for f in table.fields} for r in rows}
+
+    sales = by_title("Sales")
+    assert sales["RX-001"]["Unit price"] == "420.00"  # clinic: bulk price
+    assert sales["RX-002"]["Unit price"] == "500.00"  # counter: retail price
+    assert sales["RX-001"]["Net amount"] == "8400.00"
+    assert sales["RX-001"]["Cost"] == "6000.00"
+    assert sales["RX-001"]["Profit"] == "2400.00"
+    products = by_title("Products")
+    assert products["Amoxicillin 250mg"]["Units sold"] == 10  # the cancelled sale is left out
+    customers = by_title("Customers")
+    assert customers["Mercy Clinic"]["Total orders"] == 3
+    assert customers["Mercy Clinic"]["Lifetime spend"] == "30400.00"

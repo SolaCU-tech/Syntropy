@@ -206,6 +206,9 @@ class Rule(_Model):
     kind: Literal["fill", "formula", "total"]
     expr: dict[str, Any] | None = None
     via: FieldId | None = None
+    # A total over records that reach this one through a record in between (an item links
+    # to its receipt, and the receipt to the customer): the reference field on that record.
+    then: FieldId | None = None
     agg: Literal["sum", "count", "avg", "min", "max"] | None = None
     of: dict[str, Any] | None = None
     where: dict[str, Any] | None = None
@@ -227,7 +230,7 @@ class Rule(_Model):
                     rule_lang.check_cond_shape(self.where)
             else:
                 if self.expr is None or any(
-                    v is not None for v in (self.via, self.agg, self.of, self.where)
+                    v is not None for v in (self.via, self.then, self.agg, self.of, self.where)
                 ):
                     raise rule_lang.RuleShapeError(f"a {self.kind} rule needs only expr")
                 rule_lang.check_shape(self.expr)
@@ -839,7 +842,12 @@ class _RuleChecker:
             return self.read
         if rule.kind == "total":
             rel = self.rels.get(rule.via)
-            if rel is None or rel.to_table != table.id or rel.to_field is not None:
+            arrives = rel.to_table if rel is not None else None
+            if rule.then is not None:
+                hop = self.rels.get(rule.then)
+                ok = rel is not None and hop is not None and hop.from_table == rel.to_table
+                arrives = hop.to_table if ok and hop.to_field is None else None  # type: ignore[union-attr]
+            if rel is None or arrives != table.id or rel.to_field is not None:
                 raise self.fail("a total must add up records in a table that links here")
             source = self.tables[rel.from_table]
             if rule.of is not None and not self.expr(source, rule.of, live=True):
@@ -877,8 +885,6 @@ class _RuleChecker:
             raise self.fail(f"'{ref.field}' is not a field of {here.label}")
         if target.type not in _ALLOWED_REFS:
             raise self.fail(f"a rule can't read the {target.type.value} field '{target.label}'")
-        if not live and target.computed:
-            raise self.fail(f"a filled-in value can't read the live field '{target.label}'")
         self.read.add(target.id)
         return target
 

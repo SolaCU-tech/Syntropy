@@ -67,9 +67,11 @@ def work_out(
     current: dict[str, Any],
     *,
     linked_data: dict[UUID, dict[str, Any]] | None = None,
+    ssd: Any = None,
 ) -> dict[str, Any]:
     """Every fill field of ``table`` worked out from ``current`` (field ID -> value; links
-    as record IDs). Linked records are read from the database unless given."""
+    as record IDs). Linked records are read from the database unless given; with ``ssd``,
+    their live worked-out values (a product's cost worked out from its parts) are read too."""
     fills = fill_fields(table)
     if not fills:
         return {}
@@ -82,10 +84,24 @@ def work_out(
     data = dict(linked_data or {})
     missing = wanted - set(data)
     if missing:
-        rows = BusinessRecord.objects.filter(workspace=workspace, id__in=missing).values_list(
-            "id", "data"
+        rows = list(
+            BusinessRecord.objects.filter(workspace=workspace, id__in=missing).values_list(
+                "id", "table_id", "data"
+            )
         )
-        data.update(dict(rows))
+        data.update({rid: dict(values) for rid, _t, values in rows})
+        if ssd is not None:
+            from .computed import computed_values
+
+            by_table: dict[str, list[UUID]] = {}
+            for rid, tid, _values in rows:
+                by_table.setdefault(tid, []).append(rid)
+            for tid, ids in by_table.items():
+                linked_table = ssd.table_by_id(tid)
+                if linked_table is None or not any(f.computed for f in linked_table.fields):
+                    continue
+                for rid, values in computed_values(ssd, workspace.pk, linked_table, ids).items():
+                    data[rid].update({k: v for k, v in values.items() if v is not None})
     values = dict(current)
     result: dict[str, Any] = {}
     # A fill may read another fill on the same record; two passes settle any order.
@@ -124,6 +140,7 @@ def apply(
     sent: set[str],
     changed: set[str] | None,
     actor=None,
+    ssd: Any = None,
 ) -> FillResult:
     """Fill in the values a save should get.
 
@@ -136,7 +153,7 @@ def apply(
     fills = fill_fields(table)
     if not fills:
         return result
-    worked = work_out(workspace, table, current)
+    worked = work_out(workspace, table, current, ssd=ssd)
     limit: Decimal | None = None
     for f in fills:
         value = worked.get(f.id)
@@ -214,7 +231,7 @@ def preview(workspace: Workspace, ssd: Any, table: Table, raw: dict[str, Any]) -
             continue
         current[f.id] = str(value) if f.type == LogicalType.REFERENCE else value
     shown: dict[str, Any] = {}
-    for fid, value in work_out(workspace, table, current).items():
+    for fid, value in work_out(workspace, table, current, ssd=ssd).items():
         if fid not in current:
             current[fid] = value
         shown[fid] = present(table.field_by_id(fid), value)  # type: ignore[arg-type]

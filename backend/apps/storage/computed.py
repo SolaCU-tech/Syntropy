@@ -70,13 +70,23 @@ class _Compiler:
             where, wp = ("TRUE", [])
             if rule.where is not None:
                 where, wp = self.cond(m, source, rule.where, depth)
+            target, tp = f"{r}.to_record_id = {alias}.id", []
+            if rule.then is not None:
+                h = self.alias()
+                target = (
+                    f"{r}.to_record_id IN (SELECT {h}.from_record_id "  # noqa: S608
+                    f"FROM record_relationships {h} "
+                    f"WHERE {h}.workspace_id = {alias}.workspace_id "
+                    f"AND {h}.to_record_id = {alias}.id AND {h}.relationship_id = %s)"
+                )
+                tp = [self.rels[rule.then].id]
             sub = (
                 f"(SELECT {value} FROM record_relationships {r} JOIN business_records {m} "  # noqa: S608
                 f"ON {m}.workspace_id = {r}.workspace_id AND {m}.id = {r}.from_record_id "
-                f"WHERE {r}.workspace_id = {alias}.workspace_id AND {r}.to_record_id = {alias}.id "
+                f"WHERE {r}.workspace_id = {alias}.workspace_id AND {target} "
                 f"AND {r}.relationship_id = %s AND ({where}))"
             )
-            params = [*params, rel.id, *wp]
+            params = [*params, *tp, rel.id, *wp]
             sql = f"COALESCE({sub}, 0)" if rule.agg in ("sum", "count") else sub
         if field.type in NUMERIC:
             sql = f"({sql})::numeric"

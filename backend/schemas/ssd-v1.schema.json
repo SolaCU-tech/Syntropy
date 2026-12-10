@@ -608,6 +608,19 @@
           "title": "Origin",
           "type": "string"
         },
+        "then": {
+          "anyOf": [
+            {
+              "pattern": "^fld_[a-z0-9_]{3,48}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Then"
+        },
         "via": {
           "anyOf": [
             {

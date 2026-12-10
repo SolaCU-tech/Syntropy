@@ -28,6 +28,7 @@ from apps.ai.qa import QA_JSON_SCHEMA, QAReport
 from apps.schema_registry.ssd import SSD, SSDValidationError, parse_ssd
 
 from . import cells
+from .formulas import readable
 from .mapping import ASSUMED, MUST, Item, MappingResult, SheetKey, run_mapping
 from .profiling import SheetData, profile_sheet
 
@@ -118,10 +119,19 @@ def _source_sheet(file: str, sheet: SheetData) -> SourceSheet:
         repeating=repeating,
         distinct=distinct,
         fractions=fraction_columns(sheet),
+        formulas={h: (f.text, f.row) for h, f in sheet.formulas.items()},
+        letters=dict(sheet.letters),
+        rows=[r.cells for r in sheet.rows],
+        row_numbers=[r.number for r in sheet.rows],
     )
 
 
 def build_payload(business: BusinessInput, sources: list[SourceInput]) -> dict[str, Any]:
+    letters = {sheet.name: sheet.letters for s in sources for sheet in s.sheets}
+
+    def formulas(sheet: SheetData) -> dict[str, str]:
+        return {h: readable(f.text, sheet.name, letters)[:300] for h, f in sheet.formulas.items()}
+
     return business_payload(
         business_name=business.name,
         business_type=business.business_type,
@@ -129,7 +139,7 @@ def build_payload(business: BusinessInput, sources: list[SourceInput]) -> dict[s
         quick_facts=business.quick_facts,
         currency=business.currency,
         sheets=[
-            sheet_summary(s.file, profile_sheet(sheet))
+            sheet_summary(s.file, profile_sheet(sheet), formulas(sheet))
             for s in sources
             for sheet in s.sheets
             if sheet.headers and sheet.rows
@@ -197,6 +207,20 @@ def propose_and_check(
 
     items: list[Item] = []
     for flag in built.flags:
+        if flag.get("kind") == "rule_mismatch":
+            items.append(
+                Item(
+                    fingerprint=_fp("rule_mismatch", flag["field_id"], flag["message"]),
+                    kind="rule_mismatch",
+                    severity=MUST,
+                    message=flag["message"],
+                    group_key="design",
+                    field_id=flag["field_id"],
+                    choices=["apply_rule", "keep_typed"],
+                    payload={"table": flag["table"], "field": flag["field"], "rule": flag["rule"]},
+                )
+            )
+            continue
         items.append(
             Item(
                 fingerprint=_fp("design", flag.get("table", ""), flag["message"]),
@@ -250,7 +274,11 @@ def propose_and_check(
                 field_id=a.get("field_id"),
                 choices=["undo"] if a.get("undoable") else [],
                 undoable=bool(a.get("undoable")),
-                payload={"table": a.get("table"), "field": a.get("field")},
+                payload={
+                    "table": a.get("table"),
+                    "field": a.get("field"),
+                    **({"origin": a["origin"], "rule": a["rule"]} if "rule" in a else {}),
+                },
             )
         )
     for text in proposal.assumptions:

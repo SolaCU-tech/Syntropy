@@ -1086,6 +1086,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/records/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Worked-out values (ADR-32) for a record being typed in, for the form to show. */
+        post: operations["records_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2078,6 +2095,18 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["Record"][];
         };
+        RecordPreview: {
+            /** @description What has been typed so far, keyed by field ID. */
+            values: {
+                [key: string]: unknown;
+            };
+        };
+        RecordPreviewRequest: {
+            /** @description What has been typed so far, keyed by field ID. */
+            values: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * Relationship
          * @description A link from a reference field on one table to a record in another.
@@ -2283,6 +2312,11 @@ export interface components {
              * @default null
              */
             via: string | null;
+            /**
+             * Then
+             * @default null
+             */
+            then: string | null;
             /**
              * Agg
              * @default null
@@ -4420,6 +4454,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    records_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPreviewRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RecordPreviewRequest"];
+                "multipart/form-data": components["schemas"]["RecordPreviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordPreview"];
                 };
             };
             404: {
