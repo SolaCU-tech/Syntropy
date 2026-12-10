@@ -33,6 +33,18 @@ export function formatBucket(value: string, bucket: string | null): string {
   }
 }
 
+function isBlank(value: unknown): boolean {
+  if (value === null || value === undefined || value === '') return true
+  return typeof value === 'object' && value !== null && 'id' in value && !(value as { id: unknown }).id
+}
+
+/** Grouping columns where every row is empty: the whole answer would sit under "(none)",
+ * which says nothing about the groups. Ask and reports flag it instead of showing it plainly. */
+export function emptyGroups(result: QueryResult): QueryColumn[] {
+  if (!result.rows.length) return []
+  return result.columns.filter((c) => c.role === 'dimension' && result.rows.every((row) => isBlank(row[c.key])))
+}
+
 /** Plain text for one cell. Money and decimals stay strings until formatted (ADR-25). */
 export function formatCell(column: QueryColumn, value: unknown, ssd?: SSD): string {
   if (value === null || value === undefined || value === '') return column.role === 'measure' ? '0' : '(none)'

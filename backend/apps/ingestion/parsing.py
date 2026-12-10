@@ -23,7 +23,6 @@ class UnreadableFile(Exception):
     """The file can't be read as the type it claims to be."""
 
 
-MAX_FORMULA_SAMPLES = 3
 MAX_FORMULA_LENGTH = 1_000
 
 
@@ -32,8 +31,9 @@ class RawSheet:
     name: str
     rows: list[list[str]] = field(default_factory=list)
     truncated: bool = False  # more rows than MAX_ROWS_PER_SHEET
-    # Formula text per column (0-based): the first few (row index, formula) found, and how
-    # many cells in the column hold a formula. Text only: formulas are never run.
+    # Formula text per column (0-based): every (row index, formula) found, and how many
+    # cells in the column hold a formula. Read as text and worked out by Syntropy's own
+    # rule language (apps.ingestion.formula_cells); never run by a spreadsheet engine.
     formulas: dict[int, list[tuple[int, str]]] = field(default_factory=dict)
     formula_counts: dict[int, int] = field(default_factory=dict)
 
@@ -136,9 +136,7 @@ def _read_formulas(data: bytes, sheets: list[RawSheet]) -> None:
                     if not (isinstance(value, str) and value.startswith("=")):
                         continue
                     sheet.formula_counts[c] = sheet.formula_counts.get(c, 0) + 1
-                    samples = sheet.formulas.setdefault(c, [])
-                    if len(samples) < MAX_FORMULA_SAMPLES:
-                        samples.append((r, value[:MAX_FORMULA_LENGTH]))
+                    sheet.formulas.setdefault(c, []).append((r, value[:MAX_FORMULA_LENGTH]))
     except Exception:  # noqa: BLE001 - formulas are a bonus; the values were read above
         return
     finally:

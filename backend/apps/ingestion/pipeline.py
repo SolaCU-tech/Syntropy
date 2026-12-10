@@ -120,6 +120,7 @@ def _source_sheet(file: str, sheet: SheetData) -> SourceSheet:
         distinct=distinct,
         fractions=fraction_columns(sheet),
         formulas={h: (f.text, f.row) for h, f in sheet.formulas.items()},
+        varying=frozenset(h for h, f in sheet.formulas.items() if f.varies),
         letters=dict(sheet.letters),
         rows=[r.cells for r in sheet.rows],
         row_numbers=[r.number for r in sheet.rows],

@@ -27,7 +27,7 @@
     "relationships": [{"from": "Orders", "to": "Customers"}],
     "counts": {"Customers": 4, "Orders": 6},
     "totals": [{"table": "Orders", "field": "Amount", "value": "125000.00"}],
-    "review_items": {"orphan_link": 1, "unknown_option": 1}
+    "review_items": {"orphan_link": 1}
   },
   "gold_proposal": {
     "abstain": false,

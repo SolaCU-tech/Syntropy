@@ -1256,6 +1256,8 @@ export interface components {
             clarify_question: string | null;
             options: string[];
             message: string | null;
+            /** @description What was answered instead, and why. */
+            substitution?: string | null;
         };
         AuditEvent: {
             /** Format: uuid */

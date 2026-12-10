@@ -15,8 +15,10 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from apps.ingestion import cells
 from apps.schema_registry.record_numbers import add_record_number, needs_record_number
 from apps.schema_registry.ssd import make_machine_key, new_id
+from apps.schema_registry.ssd.models import MAX_ENUM_OPTIONS
 from apps.schema_registry.stock import add_stock_tracking
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -175,6 +177,9 @@ class SourceSheet:
     # Spreadsheet formulas (ADR-32): header -> (formula text, the row it was written for),
     # and column letters -> header, so formulas can be read in column names.
     formulas: dict[str, tuple[str, int]] = field(default_factory=dict)
+    # Formula columns whose formula differs from row to row (each row's value is worked out
+    # from its own formula when the file is read, and the column stays typed in).
+    varying: frozenset[str] = frozenset()
     letters: dict[str, str] = field(default_factory=dict)
     # The data rows (cells in header order), so proposed rules can be checked against them.
     rows: list[list[str]] = field(default_factory=list)
@@ -526,6 +531,38 @@ class _Builder:
                     "message": f"Kept '{pfield.label}' as text because no choices were given.",
                 }
             )
+        labels: list[str] = []
+        if kind == "enum":
+            labels = list(pfield.options or [])
+            if column and source is not None:
+                labels, added = complete_options(labels, _column_values(source, column))
+                if len(labels) > MAX_ENUM_OPTIONS:
+                    # Too many different values for a list of choices: it's free text.
+                    labels = []
+                    kind = "text"
+                    self.assumptions.append(
+                        {
+                            "kind": "type_choice",
+                            "table": ptable.label,
+                            "field": pfield.label,
+                            "field_id": fdoc["id"],
+                            "undoable": False,
+                            "message": f"Kept '{pfield.label}' as text: your file has more "
+                            f"than {MAX_ENUM_OPTIONS} different values in '{column}'.",
+                        }
+                    )
+                elif added:
+                    shown = ", ".join(f"“{a}”" for a in added[:8])
+                    more = f" and {len(added) - 8} more" if len(added) > 8 else ""
+                    self.assumptions.append(
+                        {
+                            "kind": "options_from_file",
+                            "table": ptable.label,
+                            "field": pfield.label,
+                            "message": f"Added {shown}{more} to the choices for "
+                            f"{pfield.label}: they are in your file.",
+                        }
+                    )
         if kind == "money":
             fdoc.update(
                 type="decimal",
@@ -541,7 +578,7 @@ class _Builder:
             fdoc.update(type="reference", unique=False)
         elif kind == "enum":
             options, seen = [], set()
-            for label in pfield.options or []:
+            for label in labels:
                 okey = make_machine_key(label, seen)
                 seen.add(okey)
                 options.append({"key": okey, "label": label})
@@ -698,3 +735,63 @@ _KIND_WORDS = {
 
 def build_ssd(proposal: Proposal, sources: list[SourceSheet], *, currency: str) -> BuildResult:
     return _Builder(proposal, sources, currency).build()
+
+
+# --- Choice lists (enums) checked against the file ------------------------------------------
+
+_LOOSE = re.compile(r"[^a-z0-9]+")
+
+
+def _column_values(source: SourceSheet, column: str) -> list[str]:
+    i = source.headers.index(column)
+    return [row[i] for row in source.rows if i < len(row) and not cells.is_blank(row[i])]
+
+
+def _loose(text: str) -> str:
+    """Compared loosely: case, spaces and punctuation ignored, '&' read as 'and'."""
+    return _LOOSE.sub("", cells.clean_text(text).casefold().replace("&", "and"))
+
+
+def complete_options(labels: list[str], values: list[str]) -> tuple[list[str], list[str]]:
+    """Every distinct value in the file becomes a choice, so real values are never asked
+    about. Only a value that looks like a slip of another (a different spelling of a choice,
+    or a rare near-copy of a more common value) is left out, for the owner to decide at
+    review. Returns (all choices, the ones added)."""
+
+    def key(text: str) -> str:
+        return cells.normalize_key(text)
+
+    known = {key(label) for label in labels}
+    counts: dict[str, int] = {}
+    shown: dict[str, str] = {}
+    for raw in values:
+        k = key(raw)
+        counts[k] = counts.get(k, 0) + 1
+        shown.setdefault(k, cells.clean_text(raw))
+    added: list[str] = []
+    # Most common first, so a rare near-copy is measured against the common spelling.
+    for k in sorted(counts, key=lambda x: (-counts[x], x)):
+        if k in known:
+            continue
+        loose = _loose(shown[k])
+        others = [label for label in labels] + added
+        if any(_loose(o) == loose for o in others):
+            continue  # "Home and Office" next to "Home & Office": the owner decides
+        if counts[k] <= 2 and any(
+            _slip(loose, _loose(o)) and counts.get(key(o), 3) > counts[k] for o in others
+        ):
+            continue  # a rare near-copy of a more common value: likely a typo
+        added.append(shown[k])
+        known.add(k)
+    return labels + added, added
+
+
+def _slip(a: str, b: str) -> bool:
+    """A typing slip: one letter added, left out, changed or two swapped."""
+    import difflib
+
+    if not a or not b or abs(len(a) - len(b)) > 1:
+        return False
+    if sorted(a) == sorted(b):
+        return sum(x != y for x, y in zip(a, b, strict=False)) <= 2
+    return difflib.SequenceMatcher(None, a, b).ratio() >= 0.85 and min(len(a), len(b)) >= 4

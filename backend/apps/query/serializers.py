@@ -49,6 +49,9 @@ class AskResponseSerializer(serializers.Serializer):
     clarify_question = serializers.CharField(allow_null=True)
     options = serializers.ListField(child=serializers.CharField())
     message = serializers.CharField(allow_null=True)
+    substitution = serializers.CharField(
+        allow_null=True, required=False, help_text="What was answered instead, and why."
+    )
 
 
 class AskExamplesSerializer(serializers.Serializer):

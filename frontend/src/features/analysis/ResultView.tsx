@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, ChevronRight } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronRight, Info } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Link } from 'react-router'
 
@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/field'
 import { useWorkspace } from '@/features/workspace/context'
 import { cn } from '@/lib/utils'
 
-import { chartFor, drillDown, formatAxis, formatCell, percentChange, toNumber, type QueryAst, type Ref } from './result'
+import { chartFor, drillDown, emptyGroups, formatAxis, formatCell, percentChange, toNumber, type QueryAst, type Ref } from './result'
 
 /** The KPI row: each measure over the whole period, with the change from the previous one. */
 export function Kpis({ totals, previous }: { totals: QueryResult; previous?: QueryResult | null }) {
@@ -200,8 +200,18 @@ export function ResultView({
   if (!result.rows.length) {
     return <p className="rounded-lg border border-dashed bg-surface px-4 py-8 text-center text-text-secondary">No records in this period.</p>
   }
+  const empty = emptyGroups(result)
   return (
     <div className="flex flex-col gap-4">
+      {empty.length > 0 && (
+        <p role="note" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-warning-text">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            Every record falls under "(none)" because {empty.map((c) => `"${c.label}"`).join(' and ')} is empty in your records, so this can't
+            be split that way. Fill that column in, or ask by another column.
+          </span>
+        </p>
+      )}
       {(kind === 'line' || kind === 'bar') && (
         <Card className="p-4">
           <ResultChart result={result} kind={kind} />

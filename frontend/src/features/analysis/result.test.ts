@@ -1,7 +1,7 @@
 import type { QueryColumn, QueryResult } from '@/api/reports'
 import { retailSSD } from '@/test/retail'
 
-import { chartFor, drillDown, formatAxis, formatBucket, formatCell, percentChange } from './result'
+import { chartFor, drillDown, emptyGroups, formatAxis, formatBucket, formatCell, percentChange } from './result'
 
 const col = (over: Partial<QueryColumn>): QueryColumn => ({
   key: 'm0',
@@ -25,6 +25,14 @@ const byMonth: QueryResult = {
 }
 
 describe('result helpers', () => {
+  it('finds grouping columns that are empty on every row', () => {
+    const dim = col({ key: 'g0', label: 'Customer', role: 'dimension', type: 'text' })
+    const blank: QueryResult = { ...byMonth, columns: [dim, col({})], rows: [{ g0: null, m0: '1' }, { g0: '', m0: '2' }] }
+    expect(emptyGroups(blank).map((c) => c.label)).toEqual(['Customer'])
+    expect(emptyGroups({ ...blank, rows: [{ g0: null, m0: '1' }, { g0: 'Ada', m0: '2' }] })).toEqual([])
+    expect(emptyGroups(byMonth)).toEqual([])
+  })
+
   it('formats buckets, money and references', () => {
     expect(formatBucket('2026-03-01', 'month')).toBe('Mar 2026')
     expect(formatBucket('2026-04-01', 'quarter')).toBe('Q2 2026')

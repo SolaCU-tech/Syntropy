@@ -312,3 +312,61 @@ def test_an_ai_latest_value_is_checked_on_the_last_matching_row():
         "of": {"col": "Price"},
     }
     assert RowChecker([sales, items]).check(rule, "Items", "Last price").agrees
+
+
+# Choice lists hold every value in the file (only slips are asked about).
+
+
+def test_every_value_in_the_file_becomes_a_choice():
+    from apps.ai.proposal import complete_options
+
+    values = (
+        ["Living Room"] * 14
+        + ["Home & Office"] * 8
+        + ["Commercial & Hospitality"] * 6
+        + ["Storage & Entry"] * 2
+        + ["home  &  office"]  # the same choice, spaced and cased differently
+    )
+    labels, added = complete_options(["Living Room", "Home & Office"], values)
+    assert added == ["Commercial & Hospitality", "Storage & Entry"]
+    assert labels == ["Living Room", "Home & Office", *added]
+
+
+def test_slips_are_left_for_the_owner():
+    from apps.ai.proposal import complete_options
+
+    values = ["Paid"] * 20 + ["Piad"] + ["Home and Office"] + ["Home & Office"] * 5
+    _labels, added = complete_options(["Paid", "Home & Office"], values)
+    assert added == []
+
+
+def test_a_build_takes_the_choices_from_the_whole_column():
+    rows = [["Plan", c] for c in ["Basic"] * 30 + ["Premium"] * 3 + ["Corporate Plus"] * 2]
+    source = _sheet("Plans", ["Plan", "Tier"], rows)
+    proposal = {
+        "abstain": False,
+        "business_summary": "Plans.",
+        "confidence": 0.9,
+        "assumptions": [],
+        "tables": [
+            {
+                "label": "Plans",
+                "source_file": "book.csv",
+                "source_sheet": "Plans",
+                "one_record_per": "row",
+                "fields": [
+                    {"label": "Plan", "kind": "text", "source_column": "Plan", "role": "title"},
+                    {
+                        "label": "Tier",
+                        "kind": "enum",
+                        "source_column": "Tier",
+                        "options": ["Basic", "Premium"],
+                    },
+                ],
+            }
+        ],
+    }
+    built = build_ssd(Proposal.model_validate(proposal), [source], currency="NGN")
+    tier = field(built.document, "Plans", "Tier")
+    assert [o["label"] for o in tier["options"]] == ["Basic", "Premium", "Corporate Plus"]
+    assert any(a["kind"] == "options_from_file" for a in built.assumptions)

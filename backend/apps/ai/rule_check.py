@@ -18,8 +18,12 @@ def _norm(text: str | None) -> str:
     return re.sub(r"[\s._-]+", " ", (text or "").casefold()).strip()
 
 
+# Only a currency code or symbol may stand before or after the number: "INV-70001" or
+# "SKU100" are codes, not numbers, and must stay text (they are lookup keys).
+_CODES = "NGN|GHS|KES|ZAR|XOF|XAF|EGP|UGX|TZS|RWF|USD|GBP|EUR|CAD|AUD|INR|JPY|CNY"
 _NUMBER = re.compile(
-    r"^\(?\s*(?:[A-Za-z]{3}|[^\w\s.\-(])?\s*(-?\d+(?:\.\d+)?)\s*(?:[A-Za-z]{3})?\s*(%)?\)?$"
+    rf"^\(?\s*(?:(?:{_CODES})(?!-)|[^\w\s.\-(])?\s*(-?\d+(?:\.\d+)?)\s*(?:{_CODES})?\s*(%)?\)?$",
+    re.IGNORECASE,
 )
 
 

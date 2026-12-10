@@ -120,9 +120,23 @@ def apply_formula_rules(
     letters = {s.sheet: s.letters for s in sources}
     assumptions: list[dict[str, Any]] = []
     notes: list[dict[str, Any]] = []
-    pending: list[tuple[Any, str, str, int]] = [
-        (s, header, text, row) for s in sources for header, (text, row) in s.formulas.items()
-    ]
+    pending: list[tuple[Any, str, str, int]] = []
+    for s in sources:
+        for header, (text, row) in s.formulas.items():
+            if header in getattr(s, "varying", ()):
+                # One rule can't hold a formula that changes from row to row ("=18*F2", then
+                # "=14*F3"): each row's value was worked out from its own formula.
+                if _resolver_has(document, s.sheet, header):
+                    notes.append(
+                        _note(
+                            s,
+                            header,
+                            "its formula is different on different rows, so "
+                            "each row's value was worked out from its own formula",
+                        )
+                    )
+                continue
+            pending.append((s, header, text, row))
     # Rules read each other (a gross profit reads a revenue); later passes place what an
     # earlier one made possible.
     for _ in range(3):
@@ -165,6 +179,13 @@ def apply_formula_rules(
             break
         waiting = retry
     return assumptions, notes, flags
+
+
+def _resolver_has(document: dict[str, Any], sheet: str, header: str) -> bool:
+    return any(
+        _norm(m.get("sheet")) == _norm(sheet) and _norm(m["column"]) == _norm(header)
+        for m in document["source_mappings"]
+    )
 
 
 def _note(source: Any, header: str, reason: str) -> dict[str, Any]:

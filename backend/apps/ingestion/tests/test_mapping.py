@@ -161,6 +161,12 @@ def test_totals_row_is_checked_and_can_be_undone():
 
 def test_orphan_links_and_unknown_options():
     design, sources = design_for("06")
+    status = next(
+        f for t in design.document["tables"] for f in t["fields"] if f["label"] == "Status"
+    )
+    # Every value in the file is a choice; a choice taken out later is asked about.
+    assert [o["label"] for o in status["options"]][-1] == "Returned"
+    status["options"] = [o for o in status["options"] if o["label"] != "Returned"]
     _ssd, result = run(design, sources)
     [orphan] = items_of(result, "orphan_link")
     [unknown] = items_of(result, "unknown_option")
