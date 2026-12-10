@@ -68,6 +68,10 @@ both measures can't cover (which of two dates, which table). Give a short questi
 4 options, each a full rephrased question.
 - If the structure has nothing that could answer it, set outcome "cannot_answer" and put \
 what they don't track in "missing" (e.g. "expenses"). Don't guess with unrelated fields.
+- When the records don't hold exactly what was asked and you answer with the closest thing \
+they do hold, say so in "substitution", one plain sentence: what you used instead and \
+what is missing, e.g. "Your records have gross profit (revenue minus the cost of goods), \
+not net profit: expenses such as rent and salaries aren't tracked." Otherwise null.
 - interpretation: one plain sentence saying exactly what you will compute, in the owner's \
 words. title: a short report title.
 - chart: line for a trend over time, bar for comparing categories, number for one total, \
@@ -150,6 +154,7 @@ ASK_JSON_SCHEMA: dict[str, Any] = {
         "clarify_question": _nullable({"type": "string"}),
         "options": {"type": "array", "items": {"type": "string"}},
         "missing": _nullable({"type": "string"}),
+        "substitution": _nullable({"type": "string"}),
     },
     "required": ["outcome", "interpretation", "title", "table", "chart"],
 }
@@ -201,6 +206,7 @@ class AskContract(BaseModel):
     clarify_question: Short | None = None
     options: Annotated[list[Short], Field(max_length=4)] = []
     missing: Short | None = None
+    substitution: Short | None = None
 
 
 def to_ast(answer: AskContract) -> dict[str, Any]:
@@ -329,6 +335,8 @@ class AskOutcome:
     clarify_question: str | None = None
     options: list[str] = field(default_factory=list)
     message: str | None = None
+    # What was answered instead of what was asked, and why (net profit -> gross profit).
+    substitution: str | None = None
 
 
 def _problem(details: dict[str, Any]) -> str:
@@ -409,6 +417,7 @@ def translate(
             interpretation=answer.interpretation,
             title=answer.title or question[:120],
             chart=answer.chart,
+            substitution=(answer.substitution or "").strip() or None,
             query=spec.model_dump(mode="json", exclude_none=True, exclude_defaults=True)
             | {"table": spec.table},
         )

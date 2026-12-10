@@ -7,6 +7,7 @@ import pytest
 
 from apps.ai.ask import (
     ASK_JSON_SCHEMA,
+    ASK_SYSTEM,
     AskContract,
     examples,
     from_ast,
@@ -208,3 +209,16 @@ def test_ambiguous_sales_questions_get_both_measures_not_a_question(store):
     request = fake.requests[0]
     assert "don't ask. Give both, money first" in request.system
     assert request.max_output_tokens >= 8192
+
+
+def test_an_answer_says_when_it_uses_something_else(store, owner, workspace, client_for):
+    """'Net profit' answered with what the records hold must say so (Sola, TimberCraft)."""
+    note = "Your records have gross profit, not net profit: expenses aren't tracked."
+    client = client_for(owner)
+    with override_provider(FakeProvider({"ask": answer(substitution=note)})):
+        res = client.post(url(workspace, "ask/"), {"question": "My net profit?"}, format="json")
+    assert res.status_code == 200 and res.data["substitution"] == note
+    with override_provider(FakeProvider({"ask": answer()})):
+        res = client.post(url(workspace, "ask/"), {"question": "Sales?"}, format="json")
+    assert res.data["substitution"] is None
+    assert "substitution" in ASK_SYSTEM

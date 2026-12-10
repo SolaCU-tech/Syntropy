@@ -2592,6 +2592,11 @@ components:
           type:
           - string
           - 'null'
+        substitution:
+          type:
+          - string
+          - 'null'
+          description: What was answered instead, and why.
       required:
       - chart
       - clarify_question

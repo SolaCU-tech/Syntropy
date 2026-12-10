@@ -166,6 +166,7 @@ class AskView(WorkspaceScopedAPIView):
                     "clarify_question": outcome.clarify_question,
                     "options": outcome.options,
                     "message": outcome.message,
+                    "substitution": outcome.substitution,
                 }
             ).data
         )

@@ -1,4 +1,4 @@
-import { Code, Pin, Save, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { Code, Info, Pin, Save, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -15,7 +15,7 @@ import { canSaveReports } from '@/lib/roles'
 import { QueryBuilder } from './QueryBuilder'
 import { chips, type Ast } from './query'
 
-type Answer = { question: string; interpretation: string; title: string; chart: string; query: Ast; result: QueryResult }
+type Answer = { question: string; interpretation: string; substitution?: string | null; title: string; chart: string; query: Ast; result: QueryResult }
 
 function errorText(error: unknown): string {
   if (isNetworkError(error)) return 'Ask needs a connection. Try again when you are back online.'
@@ -115,7 +115,7 @@ export function AskPage() {
       onSuccess: (res) => {
         setResponse(res)
         if (res.outcome === 'answer' && res.query && res.result) {
-          setAnswer({ question: q, interpretation: res.interpretation, title: res.title, chart: res.chart, query: res.query as Ast, result: res.result })
+          setAnswer({ question: q, interpretation: res.interpretation, substitution: res.substitution, title: res.title, chart: res.chart, query: res.query as Ast, result: res.result })
           setDraft(res.query as Ast)
         } else {
           setAnswer(null)
@@ -205,6 +205,11 @@ export function AskPage() {
       {answer && (
         <section aria-label="Answer" className="flex flex-col gap-4">
           {answer.interpretation && <p className="text-text-secondary">{answer.interpretation}</p>}
+          {answer.substitution && (
+            <p role="note" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-warning-text">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {answer.substitution}
+            </p>
+          )}
           <Interpretation ast={answer.query} onChange={rerun} onEdit={() => setBuilding(!building)} />
           {run.error && <p className="text-sm text-danger">{errorText(run.error)}</p>}
           {chartFor(answer.result, answer.chart) === 'number' ? (

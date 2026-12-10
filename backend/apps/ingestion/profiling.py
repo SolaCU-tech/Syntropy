@@ -36,6 +36,36 @@ class SheetFormula:
     text: str  # as written, e.g. "=G2*H2"
     row: int  # 1-based sheet row the text was written for
     count: int  # data rows with a formula in this column
+    # Every row's formula (1-based sheet row -> text), and whether they differ from row to
+    # row beyond pointing at their own row ("=18*F2" on one row, "=14*F3" on the next).
+    per_row: dict[int, str] = field(default_factory=dict)
+    varies: bool = False
+
+
+_CELL = re.compile(r"(?<![A-Za-z_\d.$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\d(])")
+
+
+def formula_shape(text: str, row: int) -> str:
+    """A formula with this row's own references made relative, so the same formula copied
+    down a column has one shape: "=G2*H2" on row 2 and "=G3*H3" on row 3 are alike."""
+    parts = re.split(r'("(?:[^"]|"")*")', text)
+
+    def relative(m: re.Match) -> str:
+        if m.group(3):
+            return m.group(0)
+        return f"{m.group(1)}{m.group(2)}R[{int(m.group(4)) - row}]"
+
+    return "".join(p if p.startswith('"') else _CELL.sub(relative, p) for p in parts)
+
+
+def split_sheets(raws: list[RawSheet]) -> list["SheetData"]:
+    """Split every sheet of a file, then work out formula cells the file saved no result
+    for (ADR-32), so every later step sees the values the spreadsheet would show."""
+    from .formula_cells import work_out_formula_cells
+
+    sheets = [split_sheet(r) for r in raws]
+    work_out_formula_cells(sheets)
+    return sheets
 
 
 def column_letter(index: int) -> str:
@@ -138,7 +168,11 @@ def split_sheet(raw: RawSheet) -> SheetData:
         data = [(r, text) for r, text in samples if r > header_index]
         if c < len(headers) and data:
             r, text = data[0]
-            sheet.formulas[headers[c]] = SheetFormula(text, r + 1, raw.formula_counts.get(c, 0))
+            per_row = {row + 1: t for row, t in data}
+            shapes = {formula_shape(t, row) for row, t in per_row.items()}
+            sheet.formulas[headers[c]] = SheetFormula(
+                text, r + 1, raw.formula_counts.get(c, 0), per_row, len(shapes) > 1
+            )
     for offset, row in enumerate(raw.rows[header_index + 1 :]):
         number = header_index + 2 + offset
         padded = [*row, *([""] * (width - len(row)))]

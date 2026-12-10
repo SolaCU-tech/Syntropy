@@ -19,7 +19,7 @@ from rest_framework.exceptions import ValidationError
 from .models import SourceFile
 from .parsing import UnreadableFile, file_kind, read_file
 from .pipeline import SourceInput
-from .profiling import profile_sheet, split_sheet
+from .profiling import profile_sheet, split_sheets
 
 
 def upload_storage():
@@ -59,7 +59,7 @@ def store_upload(
     profile: list[dict] = []
     status, error = SourceFile.Status.READY, ""
     try:
-        sheets = [split_sheet(s) for s in read_file(name, data)]
+        sheets = split_sheets(read_file(name, data))
         profile = [profile_sheet(s) for s in sheets]
     except UnreadableFile as exc:
         status, error = SourceFile.Status.UNREADABLE, str(exc)
@@ -104,6 +104,6 @@ def load_source(source: SourceFile) -> SourceInput:
     """Read a stored file back and split its included sheets (for generation and mapping)."""
     with upload_storage().open(source.storage_key, "rb") as handle:
         data = handle.read()
-    sheets = [split_sheet(s) for s in read_file(source.name, data)]
+    sheets = split_sheets(read_file(source.name, data))
     included = set(source.included_sheets)
     return SourceInput(file=source.name, sheets=[s for s in sheets if s.name in included])

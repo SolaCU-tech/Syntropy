@@ -27,7 +27,7 @@ from apps.ai.client import UsageSink
 from apps.ai.providers import FakeProvider, ProviderError, override_provider
 from apps.ingestion.parsing import read_file
 from apps.ingestion.pipeline import BusinessInput, SourceInput, map_and_collect, propose_and_check
-from apps.ingestion.profiling import split_sheet
+from apps.ingestion.profiling import split_sheets
 
 CASES_DIR = Path(__file__).resolve().parent / "cases"
 METRICS = ("tables", "fields", "relationships", "reconciliation", "review_items")
@@ -80,7 +80,7 @@ def case_files(case: dict[str, Any]) -> dict[str, bytes]:
 def case_sources(case: dict[str, Any]) -> list[SourceInput]:
     sources = []
     for name, data in case_files(case).items():
-        sheets = [split_sheet(s) for s in read_file(name, data)]
+        sheets = split_sheets(read_file(name, data))
         sources.append(SourceInput(file=name, sheets=[s for s in sheets if s.rows]))
     return sources
 

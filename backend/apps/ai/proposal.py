@@ -177,6 +177,9 @@ class SourceSheet:
     # Spreadsheet formulas (ADR-32): header -> (formula text, the row it was written for),
     # and column letters -> header, so formulas can be read in column names.
     formulas: dict[str, tuple[str, int]] = field(default_factory=dict)
+    # Formula columns whose formula differs from row to row (each row's value is worked out
+    # from its own formula when the file is read, and the column stays typed in).
+    varying: frozenset[str] = frozenset()
     letters: dict[str, str] = field(default_factory=dict)
     # The data rows (cells in header order), so proposed rules can be checked against them.
     rows: list[list[str]] = field(default_factory=list)
