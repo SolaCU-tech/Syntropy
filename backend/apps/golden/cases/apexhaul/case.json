@@ -1,0 +1,17 @@
+{
+ "title": "ApexHaul haulage (Sola's workbook: values only, cancelled waybills owe nothing)",
+ "notes": "",
+ "business": {
+  "name": "ApexHaul Logistics & Freight",
+  "business_type": "other",
+  "description": "A haulage company in Lagos moving containers and bulk cargo along road corridors for corporate clients. We bill per load on waybills; clients pay upfront or on credit terms.",
+  "quick_facts": [
+   "I sell on credit"
+  ],
+  "currency": "NGN"
+ },
+ "files": [
+  "ApexHaul_Logistics_Haulage_Operations.xlsx"
+ ],
+ "today": "2026-12-10"
+}

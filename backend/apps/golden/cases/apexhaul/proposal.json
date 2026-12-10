@@ -1,0 +1,323 @@
+{
+ "abstain": false,
+ "business_summary": "A haulage company moving freight along road corridors for corporate clients, billed per load on waybills, paid upfront or on credit.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Corridors",
+   "source_file": "ApexHaul_Logistics_Haulage_Operations.xlsx",
+   "source_sheet": "Freight_Corridors",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Corridor code",
+     "kind": "text",
+     "source_column": "Corridor_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Corridor name",
+     "kind": "text",
+     "source_column": "Corridor_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Region zone",
+     "kind": "text",
+     "source_column": "Region_Zone",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Year",
+     "kind": "integer",
+     "source_column": "Year",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Primary freight profile",
+     "kind": "text",
+     "source_column": "Primary_Freight_Profile",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Corridor lead",
+     "kind": "text",
+     "source_column": "Corridor_Lead",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Tunde Balogun",
+      "Chinedu Okafor",
+      "Ibrahim Danladi",
+      "Emeka Nwosu"
+     ]
+    },
+    {
+     "label": "Start date",
+     "kind": "date",
+     "source_column": "Start_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "End date",
+     "kind": "date",
+     "source_column": "End_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Target trips planned",
+     "kind": "integer",
+     "source_column": "Target_Trips_Planned",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Active tariff count",
+     "kind": "integer",
+     "source_column": "Active_Tariff_Count",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Operational budget",
+     "kind": "money",
+     "source_column": "Operational_Budget_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Actual corridor spend",
+     "kind": "money",
+     "source_column": "Actual_Corridor_Spend_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Budget variance",
+     "kind": "money",
+     "source_column": "Budget_Variance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Realized freight revenue",
+     "kind": "money",
+     "source_column": "Realized_Freight_Revenue_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Corridor status",
+     "kind": "text",
+     "source_column": "Corridor_Status",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "route"
+  },
+  {
+   "label": "Waybills",
+   "source_file": "ApexHaul_Logistics_Haulage_Operations.xlsx",
+   "source_sheet": "Freight_Waybills",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Waybill number",
+     "kind": "text",
+     "source_column": "Waybill_Number",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Client",
+     "kind": "text",
+     "source_column": "Client_Name",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Corridor",
+     "kind": "link",
+     "source_column": "Corridor_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Apapa Port – Ibafo & Sagamu",
+      "Lagos – Ibadan & Osogbo",
+      "Lagos – Ilorin & Jebba",
+      "Lagos – Port Harcourt & Onne",
+      "Lagos – Benin & Warri Delta",
+      "Lagos – Abuja FCT Trunk"
+     ],
+     "links_to": "Corridors",
+     "link_sentence": "Each waybill runs on one corridor"
+    },
+    {
+     "label": "Service description",
+     "kind": "text",
+     "source_column": "Service_Description",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Dispatch date",
+     "kind": "date",
+     "source_column": "Dispatch_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Booking channel",
+     "kind": "enum",
+     "source_column": "Booking_Channel",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Enterprise SLA Contract",
+      "Apapa Dispatch Desk",
+      "Corporate Sales Desk",
+      "Clearing Broker Portal"
+     ]
+    },
+    {
+     "label": "Loads count",
+     "kind": "integer",
+     "source_column": "Loads_Count",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Rate per load",
+     "kind": "integer",
+     "source_column": "Rate_Per_Load_NGN",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Volume discount pct",
+     "kind": "decimal",
+     "source_column": "Volume_Discount_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Net freight revenue",
+     "kind": "money",
+     "source_column": "Net_Freight_Revenue_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Direct trip cogs",
+     "kind": "money",
+     "source_column": "Direct_Trip_COGS_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Gross profit",
+     "kind": "money",
+     "source_column": "Gross_Profit_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money",
+     "worked_out": "=[Net freight revenue]-[Direct trip cogs]"
+    },
+    {
+     "label": "Billing terms",
+     "kind": "enum",
+     "source_column": "Billing_Terms",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Credit / Invoice Terms",
+      "Upfront Paid"
+     ]
+    },
+    {
+     "label": "Payment method",
+     "kind": "enum",
+     "source_column": "Payment_Method",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Credit - Net 30 Corporate",
+      "Credit - Net 60 Key Account",
+      "Advance Deposit Transfer",
+      "Instant NIP / RTGS",
+      "Credit - 50% Advance / Net 30",
+      "Corporate Bank Transfer (NIP)"
+     ]
+    },
+    {
+     "label": "Amount paid",
+     "kind": "money",
+     "source_column": "Amount_Paid_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Balance due",
+     "kind": "money",
+     "source_column": "Balance_Due_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money",
+     "worked_out": "=[Net freight revenue]-[Amount paid]"
+    },
+    {
+     "label": "Waybill status",
+     "kind": "enum",
+     "source_column": "Waybill_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Delivered & POD Signed",
+      "In Transit",
+      "Completed"
+     ]
+    }
+   ],
+   "icon": "truck"
+  }
+ ]
+}

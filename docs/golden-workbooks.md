@@ -21,6 +21,7 @@ nothing.
 | `logistics` | Haulage | No saved results, waybills with a leading 0, INDEX/MATCH, ROUND |
 | `salon` | Hair salon (CSV only) | No formulas: the AI's own rules, `₦` amounts, `1k`, `10%`, name variants |
 | `shop` | Provisions shop (one CSV) | Receipts with many items split out of one sales log, walk-in sales |
+| `apexhaul` | Haulage (Sola's workbook) | Values only: AI rules checked on rows, cancelled waybills as a rule's exception |
 
 Each case checks:
 
