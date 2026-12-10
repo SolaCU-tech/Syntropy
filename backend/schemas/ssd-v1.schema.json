@@ -551,7 +551,8 @@
                 "count",
                 "avg",
                 "min",
-                "max"
+                "max",
+                "latest"
               ],
               "type": "string"
             },
@@ -596,6 +597,19 @@
           ],
           "default": null,
           "title": "Of"
+        },
+        "order_by": {
+          "anyOf": [
+            {
+              "pattern": "^fld_[a-z0-9_]{3,48}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order By"
         },
         "origin": {
           "default": "manual",

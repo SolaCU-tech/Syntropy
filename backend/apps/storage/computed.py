@@ -62,8 +62,18 @@ class _Compiler:
             source = self.ssd.table_by_id(rel.from_table)
             m = self.alias()
             r = self.alias()
+            order = ""
             if rule.agg == "count":
                 value, params = "COUNT(*)", []
+            elif rule.agg == "latest":
+                value, params = self.expr(m, source, rule.of or {}, depth)
+                # The latest linked record: by its date when the rule names one, then by when
+                # it was added.
+                if rule.order_by is not None:
+                    by = source.field_by_id(rule.order_by)
+                    key = "::numeric" if by is not None and by.type in NUMERIC else ""
+                    order = f" ORDER BY ({m}.data ->> %s){key} DESC NULLS LAST,"
+                order = (order or " ORDER BY") + f" {m}.created_at DESC, {m}.id DESC LIMIT 1"
             else:
                 inner, params = self.expr(m, source, rule.of or {}, depth)
                 value = f"{rule.agg.upper()}({inner})"  # type: ignore[union-attr]
@@ -84,9 +94,9 @@ class _Compiler:
                 f"(SELECT {value} FROM record_relationships {r} JOIN business_records {m} "  # noqa: S608
                 f"ON {m}.workspace_id = {r}.workspace_id AND {m}.id = {r}.from_record_id "
                 f"WHERE {r}.workspace_id = {alias}.workspace_id AND {target} "
-                f"AND {r}.relationship_id = %s AND ({where}))"
+                f"AND {r}.relationship_id = %s AND ({where}){order})"
             )
-            params = [*params, *tp, rel.id, *wp]
+            params = [*params, *tp, rel.id, *wp, *([rule.order_by] if "->>" in order else [])]
             sql = f"COALESCE({sub}, 0)" if rule.agg in ("sum", "count") else sub
         if field.type in NUMERIC:
             sql = f"({sql})::numeric"

@@ -278,3 +278,37 @@ def test_the_ai_may_add_a_field_the_file_lacks():
     rule = field(built.document, "Jobs", "Charge with tax")["rule"]
     assert rule["origin"] == "ai" and rule["kind"] == "formula"
     parse_ssd(built.document)
+
+
+def test_the_latest_row_and_largest_by_condition():
+    ctx = Context("Products", 2, LETTERS)
+    assert translate("=XLOOKUP(A2,Sales!C:C,Sales!F:F,,0,-1)", ctx) == {
+        "kind": "total",
+        "sheet": "Sales",
+        "agg": "latest",
+        "key": "Product",
+        "match": "Name",
+        "of": {"col": "Price"},
+    }
+    assert translate("=MAXIFS(Sales!F:F,Sales!C:C,A2)", ctx)["agg"] == "max"
+    # XLOOKUP's first match is a plain lookup, like INDEX/MATCH.
+    assert translate("=XLOOKUP(C2,Products!A:A,Products!B:B)", CTX)["expr"] == {
+        "col": "Retail",
+        "lookup": {"sheet": "Products", "key": "Name", "match": "Product"},
+    }
+
+
+def test_an_ai_latest_value_is_checked_on_the_last_matching_row():
+    from apps.ai.rule_check import RowChecker
+
+    sales = _sheet("Sales", ["Product", "Price"], [["Plan", "100"], ["Plan", "120"]])
+    items = _sheet("Items", ["Item", "Last price"], [["Plan", "120"]])
+    rule = {
+        "kind": "total",
+        "sheet": "Sales",
+        "agg": "latest",
+        "key": "Product",
+        "match": "Item",
+        "of": {"col": "Price"},
+    }
+    assert RowChecker([sales, items]).check(rule, "Items", "Last price").agrees

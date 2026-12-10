@@ -710,7 +710,7 @@ def _apply_structure(job: GenerationJob, operations: list[dict[str, Any]]) -> No
 
                 if not isinstance(op.get("rule"), dict):
                     raise ValidationError({"operations": ["That rule is missing."]})
-                fit_rule(f, op["rule"], currency)
+                fit_rule(f, op["rule"], currency, document)
         elif kind == "reject_link":
             rel = next(
                 (r for r in document["relationships"] if r["id"] == op.get("relationship_id")),

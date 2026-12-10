@@ -37,7 +37,7 @@ from apps.schema_registry.ssd import (
 )
 from apps.tenancy.models import Workspace
 
-from . import balances, fills
+from . import balances, fills, rule_checks
 from .computed import computed_values
 from .errors import (
     DuplicateValue,
@@ -209,6 +209,7 @@ class JsonbRecordStore:
                 self._claim_unique_values(table_id, unique_fields(table), [(row.id, data)])
                 self._write_links(table, row.id, cleaned.links)
                 self._record_changes(table, row.id, filled)
+                rule_checks.observe(self.workspace, table, data, filled)
                 extra = self._changes_data(filled)
                 self._audit("record_created", "Added", table, row, actor, extra or None)
         except IntegrityError as exc:

@@ -299,3 +299,33 @@ class GeneratedNumber(models.Model):
 
     def __str__(self) -> str:
         return f"{self.table_id}.{self.field_id} at {self.last}"
+
+
+class RuleCheck(models.Model):
+    """How a worked-out rule the AI reasoned out (nothing in the files to check it against)
+    holds up on the first records a business adds (ADR-32). Filled-in values are compared
+    with what people keep or type; live values are shown to the owner to confirm."""
+
+    class Status(models.TextChoices):
+        CHECKING = "checking"
+        CHECKED = "checked"  # the first records all kept the worked-out value
+        DIFFERED = "differed"  # people typed something else: the owner was asked
+        ASKED = "asked"  # a live value: the owner was asked to look at the first records
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="+")
+    table_id = models.CharField(max_length=ID_LENGTH)
+    field_id = models.CharField(max_length=ID_LENGTH)
+    agreed = models.PositiveIntegerField(default=0)
+    differed = models.PositiveIntegerField(default=0)
+    examples = models.JSONField(default=list)  # [{"worked_out": ..., "entered": ...}]
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.CHECKING)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "rule_checks"
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "field_id"], name="rule_check_per_field")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.field_id}: {self.status}"

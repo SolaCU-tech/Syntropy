@@ -44,7 +44,7 @@ ARITHMETIC = {"+", "-", "*", "/", "min", "max"}
 COMPARE = {"eq", "ne", "gt", "gte", "lt", "lte"}
 MEMBERSHIP = {"in", "not_in"}
 BLANK = {"blank", "not_blank"}
-AGGREGATES = ("sum", "count", "avg", "min", "max")
+AGGREGATES = ("sum", "count", "avg", "min", "max", "latest")
 
 SYMBOLS = {"+": "+", "-": "−", "*": "×", "/": "÷"}
 WORDS = {

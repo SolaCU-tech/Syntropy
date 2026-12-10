@@ -70,9 +70,11 @@ another sheet's rows), set worked_out to a spreadsheet formula written with colu
 square brackets: =[Qty]*[Unit price], =[Amount]-[Paid], =IF([Qty]>=10,[Bulk price],[Price]), \
 =INDEX(Products![Price],MATCH([Product],Products![Name],0)), \
 =SUMIFS(Sales![Amount],Sales![Customer],[Name],Sales![Status],"<>Cancelled"), \
-=COUNTIF(Sales![Customer],[Name]). Use only columns that exist. Trusted code checks it against \
-the rows before using it. You may also add a field with no source_column and a worked_out \
-formula when it would clearly help (a line total when there is a quantity and a price).
+=COUNTIF(Sales![Customer],[Name]), and the latest matching row's value \
+=XLOOKUP([Name],Sales![Customer],Sales![Unit price],,0,-1). Use only columns that exist. \
+Trusted code checks it against the rows before using it. You may also add a field with no \
+source_column and a worked_out formula when it would clearly help (a line total when there \
+is a quantity and a price).
 - List in assumptions every choice you made that the owner might disagree with.
 - confidence is your honest probability (0 to 1) that this design is right."""
 
