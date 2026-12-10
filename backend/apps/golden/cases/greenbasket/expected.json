@@ -7898,11 +7898,10 @@
     "all": [
      {
       "field": "Order status",
-      "op": "in",
+      "op": "not_in",
       "value": [
-       "Completed",
-       "Delivered",
-       "Out for Delivery"
+       "Cancelled",
+       "Returned"
       ]
      }
     ]
@@ -7916,11 +7915,10 @@
     "all": [
      {
       "field": "Order status",
-      "op": "in",
+      "op": "not_in",
       "value": [
-       "Completed",
-       "Delivered",
-       "Out for Delivery"
+       "Cancelled",
+       "Returned"
       ]
      }
     ]
@@ -7995,11 +7993,10 @@
      "all": [
       {
        "field": "Order status",
-       "op": "in",
+       "op": "not_in",
        "value": [
-        "Completed",
-        "Delivered",
-        "Out for Delivery"
+        "Cancelled",
+        "Returned"
        ]
       }
      ]
@@ -8025,11 +8022,10 @@
      "all": [
       {
        "field": "Order status",
-       "op": "in",
+       "op": "not_in",
        "value": [
-        "Completed",
-        "Delivered",
-        "Out for Delivery"
+        "Cancelled",
+        "Returned"
        ]
       }
      ]
@@ -8085,11 +8081,10 @@
      "all": [
       {
        "field": "Order status",
-       "op": "in",
+       "op": "not_in",
        "value": [
-        "Completed",
-        "Delivered",
-        "Out for Delivery"
+        "Cancelled",
+        "Returned"
        ]
       },
       {
@@ -8171,11 +8166,10 @@
      "all": [
       {
        "field": "Order status",
-       "op": "in",
+       "op": "not_in",
        "value": [
-        "Completed",
-        "Delivered",
-        "Out for Delivery"
+        "Cancelled",
+        "Returned"
        ]
       }
      ]
@@ -8239,11 +8233,10 @@
      "all": [
       {
        "field": "Order status",
-       "op": "in",
+       "op": "not_in",
        "value": [
-        "Completed",
-        "Delivered",
-        "Out for Delivery"
+        "Cancelled",
+        "Returned"
        ]
       }
      ]

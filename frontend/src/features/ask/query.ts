@@ -38,6 +38,7 @@ const OPS: Record<string, string> = {
   lt: 'before',
   lte: 'at most',
   in: 'is any of',
+  not_in: 'is none of',
   contains: 'contains',
   starts_with: 'starts with',
   is_empty: 'is empty',

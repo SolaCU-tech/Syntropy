@@ -102,8 +102,8 @@ def done_condition(table: Table) -> dict[str, Any] | None:
             continue
         undone = [o.key for o in f.options if UNDONE_OPTIONS.search(o.key)]
         if undone and len(undone) < len(f.options):
-            keep = [o.key for o in f.options if o.key not in undone]
-            return {"field": f.id, "op": "in", "value": keep}
+            # "None of these", so a choice added later still counts.
+            return {"field": f.id, "op": "not_in", "value": undone}
     return None
 
 

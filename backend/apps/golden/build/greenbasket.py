@@ -191,10 +191,7 @@ def checks(values: Path) -> dict:
     done = lambda r: r["Order_Status"] not in ("Cancelled", "Returned")  # noqa: E731
     in_2026 = lambda r: r["Sale_Date"].year == 2026  # noqa: E731
     december = lambda r: done(r) and r["Sale_Date"].strftime("%Y-%m") == "2026-12"  # noqa: E731
-    # The query language has no "not one of", so "leave out cancelled and returned" is
-    # "one of the other statuses".
-    statuses = sorted({r["Order_Status"] for r in sales} - {"Cancelled", "Returned"})
-    not_undone = {"field": "Order status", "op": "in", "value": statuses}
+    not_undone = {"field": "Order status", "op": "not_in", "value": ["Cancelled", "Returned"]}
     return {
         "renamed": {"Store inventory": {"Qty on hand": "Stock count"}},
         "totals": [

@@ -160,7 +160,7 @@ function FilterValueInput({
   const titles = useTitles(rel?.to_table)
   const common = { 'aria-label': 'Value', 'aria-invalid': invalid || undefined, className: 'sm:w-44' }
 
-  if (field.type === 'enum' && op === 'in') {
+  if (field.type === 'enum' && (op === 'in' || op === 'not_in')) {
     const selected = Array.isArray(value) ? (value as string[]) : []
     return (
       <Select

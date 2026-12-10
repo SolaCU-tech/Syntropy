@@ -236,8 +236,7 @@ def checks(values: Path) -> dict:
     done = lambda r: r["Order_Status"] not in ("Cancelled", "Returned")  # noqa: E731
     in_2026 = lambda r: r["Order_Date"].year == 2026  # noqa: E731
     december = lambda r: done(r) and r["Order_Date"].strftime("%Y-%m") == "2026-12"  # noqa: E731
-    statuses = sorted({r["Order_Status"] for r in orders} - {"Cancelled", "Returned"})
-    not_undone = {"field": "Order status", "op": "in", "value": statuses}
+    not_undone = {"field": "Order status", "op": "not_in", "value": ["Cancelled", "Returned"]}
     owing = lambda r: r["Outstanding_Balance_NGN"] > 0  # noqa: E731
     debtors = grouped(credit, "Customer_Name", "Outstanding_Balance_NGN", owing, top=20)
     return {

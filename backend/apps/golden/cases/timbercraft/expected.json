@@ -10066,11 +10066,10 @@
     "all": [
      {
       "field": "Order status",
-      "op": "in",
+      "op": "not_in",
       "value": [
-       "Completed",
-       "Delivered & Installed",
-       "In Workshop"
+       "Cancelled",
+       "Returned"
       ]
      }
     ]
@@ -10206,11 +10205,10 @@
      "all": [
       {
        "field": "Order status",
-       "op": "in",
+       "op": "not_in",
        "value": [
-        "Completed",
-        "Delivered & Installed",
-        "In Workshop"
+        "Cancelled",
+        "Returned"
        ]
       },
       {
@@ -10307,11 +10305,10 @@
      "all": [
       {
        "field": "Order status",
-       "op": "in",
+       "op": "not_in",
        "value": [
-        "Completed",
-        "Delivered & Installed",
-        "In Workshop"
+        "Cancelled",
+        "Returned"
        ]
       }
      ]
