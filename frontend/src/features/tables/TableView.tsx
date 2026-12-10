@@ -121,13 +121,22 @@ function TableViewInner() {
   const title = titleField(table)
   // Mobile cards: the title (or date) heads the card; then the amount and the first link.
   const money = table.fields.filter((f) => f.display_role === 'money')
+  // Worked-out stock ("In stock", ADR-29) is what an inventory table is for: always shown.
+  const workedOut = table.fields.filter((f) => f.balance)
   const mobileDetails = [
+    ...workedOut,
     money.find((f) => /total/.test(f.key)) ?? money[0],
     ...table.fields.filter((f) => f.id !== title?.id && f.display_role !== 'date' && f.display_role !== 'money'),
   ]
-    .filter((f) => f !== undefined)
+    .filter((f, i, all) => f !== undefined && all.findIndex((g) => g?.id === f.id) === i)
     .slice(0, 2)
-  const visible = table.fields.slice(0, 8)
+  // Every column, scrolling sideways: the name first, then worked-out stock, then the rest
+  // in the design's order.
+  const visible = [
+    ...(title ? [title] : []),
+    ...workedOut.filter((f) => f.id !== title?.id),
+    ...table.fields.filter((f) => f.id !== title?.id && !f.balance),
+  ]
   const columns = useMemo<ColumnDef<Row>[]>(
     () =>
       visible.map((field) => ({
