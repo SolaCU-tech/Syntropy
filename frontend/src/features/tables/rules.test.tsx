@@ -26,6 +26,7 @@ const rules = (over: Record<string, unknown> = {}) => ({
       words: 'Quantity × Unit price',
       origin: 'ai',
       live: true,
+      check: { status: 'asked', agreed: 5, differed: 0 },
       can_have_rule: true,
       ...over,
     },
@@ -66,6 +67,7 @@ describe('worked-out values in table settings', () => {
     renderPage()
     expect(await screen.findByText(/Worked out: Quantity × Unit price\./)).toBeInTheDocument()
     expect(screen.getByText("AI's reasoning, not yet checked")).toBeInTheDocument()
+    expect(screen.getByText(/Your first records are in/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'This is right' }))
     expect(await screen.findByText('Set by you')).toBeInTheDocument()
     expect(fetch.mock.calls.some(([u, i]) => String(u).endsWith('confirm/') && i?.method === 'POST')).toBe(true)

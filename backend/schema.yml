@@ -2251,6 +2251,208 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/rules/:
+    get:
+      operationId: table_rules_retrieve
+      description: How each field of a table is worked out, for owners and admins.
+      parameters:
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/rules/{field_id}/:
+    put:
+      operationId: table_rule_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: table_rule_destroy
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/rules/{field_id}/confirm/:
+    post:
+      operationId: table_rule_confirm
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/rules/{field_id}/preview/:
+    post:
+      operationId: table_rule_preview
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulePreview'
+          description: ''
 components:
   schemas:
     AIUsage:
@@ -5029,6 +5231,7 @@ components:
             - avg
             - min
             - max
+            - latest
             type: string
           - type: 'null'
           default: null
@@ -5040,6 +5243,13 @@ components:
           - type: 'null'
           default: null
           title: Of
+        order_by:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Order By
         where:
           anyOf:
           - additionalProperties: true
@@ -5069,6 +5279,25 @@ components:
       - ai
       - manual
       type: string
+    RulePreview:
+      type: object
+      properties:
+        words:
+          type: string
+        kind:
+          type: string
+      required:
+      - kind
+      - words
+    RuleWriteRequest:
+      type: object
+      properties:
+        formula:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - formula
     RunRequestRequest:
       type: object
       properties:

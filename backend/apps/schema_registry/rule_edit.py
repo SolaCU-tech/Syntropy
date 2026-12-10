@@ -107,6 +107,11 @@ def table_rules(workspace, table_id: str) -> dict[str, Any]:
                     ],
                 }
             )
+    from apps.storage.rule_checks import status_for
+
+    checks = status_for(workspace, [f["id"] for f in fields])
+    for f in fields:
+        f["check"] = checks.get(f["id"]) if f["origin"] == "ai" else None
     return {
         "table": {"id": table["id"], "label": table["label"]},
         "fields": fields,
@@ -276,6 +281,11 @@ def confirm_rule(workspace, user, table_id: str, field_id: str) -> None:
     rule["origin"] = "manual"
     with transaction.atomic():
         _publish(workspace, user, document)
+        from apps.storage.models import RuleCheck
+
+        RuleCheck.objects.filter(workspace=workspace, field_id=field_id).update(
+            status=RuleCheck.Status.CHECKED
+        )
         record(
             workspace,
             "rule_confirmed",

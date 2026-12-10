@@ -23,6 +23,7 @@ type RuleField = {
   origin: string | null
   live: boolean
   can_have_rule: boolean
+  check?: { status: string; agreed: number; differed: number } | null
 }
 
 type TableRules = {
@@ -117,6 +118,7 @@ function RulesInner({ tableId, tableKey }: { tableId: string; tableKey: string }
                 {f.rule && !f.live && ' Filled in when a record is saved and kept as it was on the day.'}
                 {f.rule && f.live && ' Always up to date; never typed.'}
               </p>
+              {f.check && <p className="text-sm text-text-secondary">{checkText(f.check)}</p>}
               {editing === f.id && (
                 <RuleEditor
                   path={`${path}${f.id}/`}
@@ -247,4 +249,12 @@ function RuleEditor({
 
 function titleOf(data: TableRules): string {
   return data.fields.find((f) => f.type === 'text')?.label ?? data.fields[0]?.label ?? ''
+}
+
+function checkText(check: NonNullable<RuleField['check']>): string {
+  const seen = check.agreed + check.differed
+  if (check.status === 'checked') return `Checked on your first ${seen} records: everyone kept the worked-out value.`
+  if (check.status === 'differed') return `Changed by hand on ${check.differed} of your first ${seen} records. Check the rule.`
+  if (check.status === 'asked') return 'Your first records are in. Look at them, then confirm the rule or change it.'
+  return `We'll check this on your first 5 records (${seen} so far).`
 }

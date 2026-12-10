@@ -112,3 +112,45 @@ def test_only_owners_and_admins_change_rules(client, store, workspace, make_user
     client.force_login(editor)
     response = client.get(f"/api/workspaces/{workspace.id}/tables/{SALES}/rules/")
     assert response.status_code == 403
+
+
+def ai_doc():
+    doc = worked_out_doc()
+    sales = next(t for t in doc["tables"] if t["id"] == SALES)
+    for f in sales["fields"]:
+        if f["id"] in ("fld_sale_unit_price", TOTAL):
+            f["rule"]["origin"] = "ai"
+    return doc
+
+
+@pytest.mark.parametrize("published_ssd", [ai_doc()])
+def test_ai_rules_are_checked_on_the_first_records(api, store, owner, product):
+    from apps.notifications.models import Notification
+    from apps.storage.models import RuleCheck
+
+    for _ in range(4):
+        sale(store, owner, product, quantity=2)
+    assert not Notification.objects.filter(kind="rule_check").exists()
+    sale(store, owner, product, quantity=2, fld_sale_unit_price="480.00")
+    price = RuleCheck.objects.get(field_id="fld_sale_unit_price")
+    assert (price.status, price.agreed, price.differed) == ("differed", 4, 1)
+    titles = set(Notification.objects.filter(kind="rule_check").values_list("title", flat=True))
+    assert titles == {"Check how Unit price is worked out", "Is Total worked out right?"}
+    body = Notification.objects.get(title__startswith="Check how").body
+    assert "worked out as 500.00, entered 480.00" in body
+    # The settings page says how the check went; confirming settles it.
+    total = next(f for f in api("get", f"{SALES}/rules/").json()["fields"] if f["id"] == TOTAL)
+    assert total["check"]["status"] == "asked"
+    api("post", f"{SALES}/rules/{TOTAL}/confirm/")
+    assert RuleCheck.objects.get(field_id=TOTAL).status == "checked"
+    sale(store, owner, product, quantity=2)  # later records aren't counted
+    assert RuleCheck.objects.get(field_id="fld_sale_unit_price").agreed == 4
+
+
+@pytest.mark.parametrize("published_ssd", [ai_doc()])
+def test_first_records_that_keep_the_value_check_the_rule(store, owner, product):
+    from apps.storage.models import RuleCheck
+
+    for _ in range(5):
+        sale(store, owner, product, quantity=2)
+    assert RuleCheck.objects.get(field_id="fld_sale_unit_price").status == "checked"
