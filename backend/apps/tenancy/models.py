@@ -52,6 +52,9 @@ class Workspace(models.Model):
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.SETUP)
     timezone = models.CharField(max_length=64, default="Africa/Lagos")
     currency = models.CharField(max_length=3, default="NGN")
+    # How far, in percent, an editor may change a filled-in number (ADR-32). Owners and
+    # admins have no limit.
+    worked_out_change_limit = models.PositiveSmallIntegerField(default=10)
     storage_backend = models.CharField(
         max_length=32, choices=StorageBackend.choices, default=StorageBackend.SHARED_JSONB
     )

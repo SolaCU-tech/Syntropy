@@ -33,11 +33,17 @@ _MOVEMENT = (
     "COALESCE((SELECT SUM((m.data ->> %s)::numeric) "
     "FROM record_relationships r JOIN business_records m "
     "ON m.workspace_id = r.workspace_id AND m.id = r.from_record_id "
-    "WHERE r.workspace_id = {a}.workspace_id AND r.to_record_id = {a}.id "
-    "AND r.relationship_id = %s "
+    "WHERE r.workspace_id = {a}.workspace_id AND {target} "
+    "AND r.relationship_id = %s {where}"
     "AND m.created_at > COALESCE((SELECT b.set_at FROM balance_anchors b "
     "WHERE b.workspace_id = {a}.workspace_id AND b.record_id = {a}.id AND b.field_id = %s), "
     "{a}.created_at)), 0)"
+)
+# A movement that reaches this record through a record in between (ADR-32).
+_THROUGH = (
+    "r.to_record_id IN (SELECT h.from_record_id FROM record_relationships h "
+    "WHERE h.workspace_id = {a}.workspace_id AND h.to_record_id = {a}.id "
+    "AND h.relationship_id = %s)"
 )
 
 
@@ -59,8 +65,19 @@ def balance_sql(ssd: SSD, alias: str, field: FieldDef) -> tuple[str, list[Any]]:
     params: list[Any] = [balance.start]
     for sign, moves in (("+", balance.add), ("-", balance.subtract)):
         for move in moves:
-            parts.append(f"{sign} " + _MOVEMENT.format(a=alias))
-            params += [move.amount, rels[move.via].id, balance.start]
+            target, tparams = f"r.to_record_id = {alias}.id", []
+            if move.then is not None:
+                target, tparams = _THROUGH.format(a=alias), [rels[move.then].id]
+            where, wparams = "", []
+            if move.where is not None:
+                from .computed import movement_condition
+
+                source = ssd.table_by_id(rels[move.via].from_table)
+                cond, wparams = movement_condition(ssd, "m", source, move.where)
+                where = f"AND ({cond}) "
+            sql = _MOVEMENT.format(a=alias, target=target, where=where)
+            parts.append(f"{sign} " + sql)
+            params += [move.amount, *tparams, rels[move.via].id, *wparams, balance.start]
     return f"(CASE WHEN {alias}.id IS NULL THEN NULL ELSE {' '.join(parts)} END)", params
 
 

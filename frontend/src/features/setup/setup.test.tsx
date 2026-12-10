@@ -425,6 +425,29 @@ describe('the review screen', () => {
     expect(bodyOf(calls(fetch, `POST ${base}/review-items/resolve/`)[0])).toEqual({ decisions: [{ item: 'a-1', choice: 'undo' }] })
   })
 
+  it('shows where a worked-out value came from and lets the owner type it in instead', async () => {
+    const worked = {
+      ...review().assumptions[0],
+      id: 'a-2',
+      kind: 'worked_out',
+      message: 'Amount in Sales is worked out: Quantity × Unit price of the product.',
+      source_file: null,
+      source_sheet: null,
+      source_row: null,
+      payload: { origin: 'data' },
+    }
+    const fetch = mockApi({
+      [`GET ${base}/generation-jobs/`]: review().job,
+      [`GET ${base}/review/`]: review({ assumptions: [worked] }),
+      [`POST ${base}/review-items/resolve/`]: review(),
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    expect(await screen.findByText('Checked against your rows')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Type it in instead' }))
+    await waitFor(() => expect(calls(fetch, `POST ${base}/review-items/resolve/`)).toHaveLength(1))
+    expect(bodyOf(calls(fetch, `POST ${base}/review-items/resolve/`)[0])).toEqual({ decisions: [{ item: 'a-2', choice: 'undo' }] })
+  })
+
   it('renames a table and changes a field type in one save', async () => {
     const fetch = reviewApi()
     renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })

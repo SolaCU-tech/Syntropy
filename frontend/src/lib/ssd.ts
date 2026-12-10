@@ -53,9 +53,22 @@ export function singularLabel(table: Table): string {
   return table.label.replace(/ies$/, 'y').replace(/s$/, '')
 }
 
-/** A worked-out field such as "In stock" (ADR-29): computed by the server, never typed in. */
+/**
+ * A live worked-out field: "In stock" (ADR-29), a line total or a customer's lifetime spend
+ * (ADR-32). Worked out by the server whenever it is read, never typed in.
+ */
 export function isWorkedOut(field: FieldDef): boolean {
-  return field.balance != null
+  return field.balance != null || field.rule?.kind === 'formula' || field.rule?.kind === 'total'
+}
+
+/** A filled-in field (ADR-32): worked out as the record is typed in, then kept; it can be changed. */
+export function isFilled(field: FieldDef): boolean {
+  return field.rule?.kind === 'fill'
+}
+
+/** Fields a person types into (not worked out live, not numbered by the server). */
+export function typedFields(table: Table): FieldDef[] {
+  return table.fields.filter((f) => !isWorkedOut(f) && !f.generated)
 }
 
 /** The fields a worked-out field starts from (the stock count), keyed to the worked-out field. */

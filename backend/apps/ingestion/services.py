@@ -593,6 +593,14 @@ def resolve_items(job: GenerationJob, user, decisions: list[dict[str, Any]]) -> 
                 raise ValidationError({"decisions": ["One of these items no longer exists."]})
             for item in items:
                 if choice == "reopen":
+                    was = (item.resolution or {}).get("choice")
+                    rule = (item.payload or {}).get("rule")
+                    if item.kind == "worked_out" and was == "undo" and item.field_id and rule:
+                        structure_ops.append(
+                            {"op": "set_rule", "field_id": item.field_id, "rule": rule}
+                        )
+                    if item.kind == "rule_mismatch" and was == "apply_rule" and item.field_id:
+                        structure_ops.append({"op": "drop_rule", "field_id": item.field_id})
                     item.status, item.resolution = ReviewItem.Status.OPEN, None
                     item.resolved_by = item.resolved_at = None
                 else:
@@ -611,6 +619,16 @@ def resolve_items(job: GenerationJob, user, decisions: list[dict[str, Any]]) -> 
                     if choice == "undo" and item.kind == "type_choice" and item.field_id:
                         structure_ops.append(
                             {"op": "change_type", "field_id": item.field_id, "type": "text"}
+                        )
+                    if choice == "undo" and item.kind == "worked_out" and item.field_id:
+                        structure_ops.append({"op": "drop_rule", "field_id": item.field_id})
+                    if choice == "apply_rule" and item.kind == "rule_mismatch":
+                        structure_ops.append(
+                            {
+                                "op": "set_rule",
+                                "field_id": item.field_id,
+                                "rule": (item.payload or {}).get("rule"),
+                            }
                         )
                     item.status = ReviewItem.Status.RESOLVED
                     item.resolution = resolution
@@ -678,6 +696,21 @@ def _apply_structure(job: GenerationJob, operations: list[dict[str, Any]]) -> No
                 for m in document.get("source_mappings", []):
                     if m["field"] == f["id"]:
                         m["transform"] = _TRANSFORM_FOR.get(op.get("type"), "trim")
+        elif kind in ("drop_rule", "set_rule"):
+            found = fields.get(op.get("field_id"))
+            if found is None:
+                raise ValidationError({"operations": ["That field doesn't exist."]})
+            _table, f = found
+            if kind == "drop_rule":
+                f.pop("rule", None)
+                if str(f.get("description", "")).startswith("Worked out:"):
+                    f.pop("description", None)
+            else:
+                from apps.ai.formula_rules import fit_rule
+
+                if not isinstance(op.get("rule"), dict):
+                    raise ValidationError({"operations": ["That rule is missing."]})
+                fit_rule(f, op["rule"], currency)
         elif kind == "reject_link":
             rel = next(
                 (r for r in document["relationships"] if r["id"] == op.get("relationship_id")),

@@ -1,0 +1,580 @@
+"""Turn the owner's spreadsheet formulas into worked-out field rules (ADR-32).
+
+The design (tables, fields, links and which file column feeds which field) comes first. Then
+each formula column is read in column names (``apps.ingestion.formulas``) and its columns are
+found in the design: a column of the same table, a column of a table this one links to (the
+link becomes ``via``), or the rows of a table that links here (a total). The result is an SSD
+rule on the field, in plain words at review ("Worked out from your formula").
+
+A formula that can't be turned into a rule leaves the field as it was (typed in), with a note
+at review saying why. Every rule is checked by parsing the whole SSD before it is kept, so a
+rule can never break the design. Nothing here knows any business words.
+"""
+
+import copy
+import re
+from typing import Any
+
+from apps.ingestion.formulas import Context, Untranslatable, translate, translate_named
+from apps.ingestion.profiling import column_letter
+from apps.schema_registry.ssd import SSDValidationError, make_machine_key, new_id, parse_ssd
+from apps.schema_registry.ssd import rules as rule_lang
+
+from .rule_check import RowChecker
+
+NUMERIC = ("integer", "decimal")
+
+
+def _norm(text: str | None) -> str:
+    return re.sub(r"[\s._-]+", " ", (text or "").casefold()).strip()
+
+
+class Unresolved(Exception):
+    """A formula column we couldn't place in the design. The message is plain words."""
+
+
+class _Resolver:
+    def __init__(self, document: dict[str, Any], plan: dict[str, dict[str, Any]]):
+        self.doc = document
+        self.plan = plan
+        self.tables = {t["id"]: t for t in document["tables"]}
+        self.fields = {f["id"]: (t, f) for t in document["tables"] for f in t["fields"]}
+        self.rels = {r["from_field"]: r for r in document["relationships"]}
+        # (sheet, column) -> fields fed by it, in design order.
+        self.columns: dict[tuple[str, str], list[str]] = {}
+        for m in document["source_mappings"]:
+            self.columns.setdefault((_norm(m.get("sheet")), _norm(m["column"])), []).append(
+                m["field"]
+            )
+        mapped = {m["field"] for m in document["source_mappings"]}
+        for tid, p in plan.items():
+            if tid not in self.tables or not p.get("source_sheet"):
+                continue
+            for f in self.tables[tid]["fields"]:
+                if f["id"] not in mapped:
+                    key = (_norm(p["source_sheet"]), _norm(f["label"]))
+                    self.columns.setdefault(key, []).append(f["id"])
+
+    # Where a sheet's rows live, and where a column lives.
+
+    def row_table(self, sheet: str) -> dict[str, Any] | None:
+        """The table whose records are the rows of ``sheet`` (one record per row first)."""
+        tables = [
+            self.tables[tid]
+            for tid, p in self.plan.items()
+            if _norm(p.get("source_sheet")) == _norm(sheet) and tid in self.tables
+        ]
+        tables.sort(key=lambda t: self.plan[t["id"]].get("one_record_per") != "row")
+        return tables[0] if tables else None
+
+    def fields_of(self, sheet: str, column: str) -> list[tuple[dict, dict]]:
+        return [self.fields[f] for f in self.columns.get((_norm(sheet), _norm(column)), [])]
+
+    def links_from(self, table: dict[str, Any]) -> list[tuple[dict, dict]]:
+        """Reference fields of ``table`` with the table each links to."""
+        out = []
+        for f in table["fields"]:
+            rel = self.rels.get(f["id"])
+            if rel is not None and not rel.get("to_field"):
+                out.append((f, self.tables[rel["to_table"]]))
+        return out
+
+    def place(self, table: dict[str, Any], sheet: str, column: str) -> dict[str, Any]:
+        """A column of this row as a rule reference from ``table``: its own field, or a field
+        of a record it links to."""
+        found = self.fields_of(sheet, column)
+        for t, f in found:
+            if t["id"] == table["id"]:
+                return {"field": f["id"]}
+        for link, target in self.links_from(table):
+            for t, f in found:
+                if t["id"] == target["id"]:
+                    return {"field": f["id"], "via": link["id"]}
+        raise Unresolved(f"'{column}' isn't part of {table['label']}")
+
+    def link_for(self, table: dict[str, Any], sheet: str, column: str) -> tuple[dict, dict]:
+        """The link this row uses for a lookup by ``column`` (a reference field)."""
+        for t, f in self.fields_of(sheet, column):
+            if f["type"] == "reference" and t["id"] == table["id"]:
+                rel = self.rels.get(f["id"])
+                if rel is not None and not rel.get("to_field"):
+                    return f, self.tables[rel["to_table"]]
+        raise Unresolved(f"'{column}' isn't a link in {table['label']}")
+
+
+def apply_formula_rules(
+    document: dict[str, Any],
+    plan: dict[str, dict[str, Any]],
+    sources: list[Any],
+    *,
+    currency: str,
+    ai_rules: list[tuple[str, str, str, str, str]] | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Add a rule to every formula column the design can place, then to the fields the AI
+    says are worked out (``ai_rules``: table id, field id, sheet, column, formula in column
+    names). Changes ``document`` in place.
+
+    Returns (assumptions, notes, flags): what was worked out, formulas kept as typed columns,
+    and AI rules the file's rows contradict (the owner decides).
+    """
+    letters = {s.sheet: s.letters for s in sources}
+    assumptions: list[dict[str, Any]] = []
+    notes: list[dict[str, Any]] = []
+    pending: list[tuple[Any, str, str, int]] = [
+        (s, header, text, row) for s in sources for header, (text, row) in s.formulas.items()
+    ]
+    # Rules read each other (a gross profit reads a revenue); later passes place what an
+    # earlier one made possible.
+    for _ in range(3):
+        retry = []
+        for source, header, text, row in pending:
+            outcome = _one(document, plan, source, header, text, row, letters, currency)
+            if outcome is None:
+                continue
+            kind, payload = outcome
+            if kind == "added":
+                assumptions.append(payload)
+            elif kind == "retry":
+                retry.append((source, header, text, row))
+            else:
+                notes.append(payload)
+        if len(retry) == len(pending):
+            break
+        pending = retry
+    for source, header, _text, _row in pending:
+        notes.append(_note(source, header, "it reads columns we couldn't place"))
+    flags: list[dict[str, Any]] = []
+    checker = RowChecker(sources)
+    waiting = list(ai_rules or [])
+    for _ in range(3):
+        retry = []
+        for item in waiting:
+            outcome = _one_ai(document, plan, sources, item, checker, currency)
+            if outcome is None:
+                continue
+            kind, payload = outcome
+            if kind == "added":
+                assumptions.append(payload)
+            elif kind == "flag":
+                flags.append(payload)
+            elif kind == "retry":
+                retry.append(item)
+            else:
+                notes.append(payload)
+        if len(retry) == len(waiting):
+            break
+        waiting = retry
+    return assumptions, notes, flags
+
+
+def _note(source: Any, header: str, reason: str) -> dict[str, Any]:
+    return {
+        "kind": "formula_kept",
+        "sheet": source.sheet,
+        "column": header,
+        "message": f"'{header}' in {source.sheet} has a formula we didn't turn into a "
+        f"worked-out value ({reason}), so it is typed in.",
+    }
+
+
+def _one(document, plan, source, header, text, row, letters, currency):
+    resolver = _Resolver(document, plan)
+    targets = resolver.fields_of(source.sheet, header)
+    if not targets:
+        table = resolver.row_table(source.sheet)
+        if table is None:
+            return None  # a summary sheet, not part of the design
+        try:
+            rule = translate(text, Context(source.sheet, row, letters))
+        except Untranslatable:
+            return None
+        field = _add_field(document, table, source, header)
+        resolver = _Resolver(document, plan)
+        targets = [(table, field)]
+    table, field = targets[0]
+    if field.get("rule") or field.get("balance") or field["type"] == "reference":
+        return None
+    try:
+        rule = translate(text, Context(source.sheet, row, letters))
+        ssd_rule = _resolve(resolver, table, source.sheet, rule)
+    except Untranslatable as exc:
+        return ("note", _note(source, header, str(exc)))
+    except Unresolved as exc:
+        return ("retry", str(exc))
+
+    installed = _install(document, table, field, ssd_rule, currency)
+    if installed is None:
+        return ("note", _note(source, header, "it didn't fit the design"))
+    target, words = installed
+    return (
+        "added",
+        {
+            "kind": "worked_out",
+            "table": table["label"],
+            "field": target["label"],
+            "field_id": target["id"],
+            "origin": "formula",
+            "rule": target["rule"],
+            "undoable": True,
+            "message": f"{target['label']} in {table['label']} is worked out from your "
+            f"formula: {words}.",
+        },
+    )
+
+
+def _install(document, table, field, ssd_rule, currency, *, keep=True):
+    """Put ``ssd_rule`` on the field if the whole design still parses. Returns the field (in
+    the new document) and the rule in plain words, or None when it doesn't fit. With
+    ``keep=False`` the document is left as it was (a rule the owner must agree to first)."""
+    candidate = copy.deepcopy(document)
+    target = next(
+        f
+        for t in candidate["tables"]
+        if t["id"] == table["id"]
+        for f in t["fields"]
+        if f["id"] == field["id"]
+    )
+    _fit(target, ssd_rule, currency)
+    try:
+        parse_ssd(candidate)
+    except SSDValidationError:
+        return None
+    words = describe(candidate, table["id"], target)
+    if not keep:
+        return target, words
+    target["description"] = f"Worked out: {words}."[:500]
+    document.clear()
+    document.update(candidate)
+    return target, words
+
+
+def _one_ai(document, plan, sources, item, checker, currency):
+    """One rule the AI proposed for a value the file doesn't work out itself."""
+    table_id, field_id, sheet, column, text = item
+    resolver = _Resolver(document, plan)
+    found = resolver.fields.get(field_id)
+    if found is None:
+        return None
+    table, field = found
+    if field.get("rule") or field.get("balance") or field["type"] == "reference":
+        return None
+    letters = _letters_with_new_fields(resolver, sources)
+    try:
+        rule = translate_named(text, sheet, letters)
+        ssd_rule = _resolve(resolver, table, sheet, rule)
+    except Untranslatable as exc:
+        return (
+            "note",
+            {
+                "kind": "formula_kept",
+                "sheet": sheet,
+                "column": column,
+                "message": f"We thought {field['label']} in {table['label']} might be worked "
+                f"out, but couldn't read how ({exc}), so it is typed in.",
+            },
+        )
+    except Unresolved:
+        return ("retry", None)
+
+    check = checker.check(rule, sheet, column)
+    ssd_rule["origin"] = "data" if check.agrees else "ai"
+    if check.mismatches:
+        installed = _install(document, table, field, ssd_rule, currency, keep=False)
+        if installed is None:
+            return None
+        target, words = installed
+        rows = ", ".join(str(n) for n in check.mismatches[:5])
+        more = " and others" if len(check.mismatches) > 5 else ""
+        effect = (
+            "your file's values are kept and the ones that differ are marked as changed by hand"
+            if ssd_rule["kind"] == "fill"
+            else "worked-out values replace your file's"
+        )
+        return (
+            "flag",
+            {
+                "kind": "rule_mismatch",
+                "table": table["label"],
+                "field": field["label"],
+                "field_id": field["id"],
+                "rule": target["rule"],
+                "message": f"We think {field['label']} in {table['label']} is {words}, but "
+                f"{len(check.mismatches)} of {check.checked} rows in {sheet} don't match "
+                f"(row {rows}{more}). Use this rule ({effect}), or keep "
+                f"{field['label']} typed in?",
+            },
+        )
+    installed = _install(document, table, field, ssd_rule, currency)
+    if installed is None:
+        return None
+    target, words = installed
+    if check.agrees:
+        how = f"we checked it against your {check.checked} rows in {sheet} and all agree"
+    else:
+        how = "your file has no values to check it against yet, so this is the AI's reasoning"
+    return (
+        "added",
+        {
+            "kind": "worked_out",
+            "table": table["label"],
+            "field": target["label"],
+            "field_id": target["id"],
+            "origin": ssd_rule["origin"],
+            "rule": target["rule"],
+            "undoable": True,
+            "message": f"{target['label']} in {table['label']} is worked out: {words} ({how}).",
+        },
+    )
+
+
+def _letters_with_new_fields(resolver: _Resolver, sources) -> dict[str, dict[str, str]]:
+    """Sheet column letters, plus made-up letters for fields the AI added (no file column),
+    so a rule can read another worked-out field by name."""
+    letters = {s.sheet: dict(s.letters) for s in sources}
+    by_norm = {_norm(name): name for name in letters}
+    extra = 16000
+    for (sheet, label), field_ids in resolver.columns.items():
+        name = by_norm.get(sheet)
+        if name is None:
+            continue
+        headers = {_norm(h) for h in letters[name].values()}
+        if label in headers:
+            continue
+        _t, f = resolver.fields[field_ids[0]]
+        letters[name][column_letter(extra)] = f["label"]
+        extra += 1
+    return letters
+
+
+def _add_field(document, table, source, header) -> dict[str, Any]:
+    """A formula column the design left out (often empty: the file had no saved results)."""
+    keys = {f["key"] for f in table["fields"]}
+    label = re.sub(r"[_]+", " ", header).strip()
+    label = re.sub(r"\s+(NGN|USD|GBP|EUR|KES|GHS|ZAR)$", "", label, flags=re.IGNORECASE)
+    field = {
+        "id": new_id("field"),
+        "key": make_machine_key(label, keys),
+        "label": label[:120] or header[:120],
+        "type": "decimal",
+        "scale": 2,
+        "provenance": {"origin": "import", "source_file": source.file, "source_column": header},
+    }
+    table["fields"].append(field)
+    document["source_mappings"].append(
+        {
+            "id": new_id("mapping"),
+            "source_file": source.file,
+            "sheet": source.sheet,
+            "column": header,
+            "table": table["id"],
+            "field": field["id"],
+            "transform": "parse_decimal",
+        }
+    )
+    return field
+
+
+# Placing a rule's columns in the design.
+
+
+def _resolve(r: _Resolver, table: dict, sheet: str, rule: dict) -> dict[str, Any]:
+    if rule["kind"] == "total":
+        return _resolve_total(r, table, sheet, rule)
+    expr = _expr(r, table, sheet, rule["expr"])
+    has_via = any(ref.via for ref in rule_lang.refs(expr))
+    # A value read from a linked record is kept as it was on the day (ADR-32, prices on the
+    # day); arithmetic on the record's own values stays live.
+    return {"kind": "fill" if has_via else "formula", "expr": expr, "origin": "formula"}
+
+
+def _expr(r: _Resolver, table: dict, sheet: str, node: dict) -> dict[str, Any]:
+    if "col" in node:
+        if "lookup" in node:
+            look = node["lookup"]
+            link, target = r.link_for(table, sheet, look["match"])
+            for t, f in r.fields_of(look["sheet"], node["col"]):
+                if t["id"] == target["id"]:
+                    return {"field": f["id"], "via": link["id"]}
+            raise Unresolved(f"'{node['col']}' isn't part of {target['label']}")
+        return r.place(table, sheet, node["col"])
+    if "op" in node:
+        out = {"op": node["op"], "args": [_expr(r, table, sheet, a) for a in node["args"]]}
+        if "places" in node:
+            out["places"] = node["places"]
+        return out
+    if "if" in node:
+        return {
+            "if": [
+                {
+                    "when": _cond(r, table, sheet, c["when"]),
+                    "then": _expr(r, table, sheet, c["then"]),
+                }
+                for c in node["if"]
+            ],
+            "else": _expr(r, table, sheet, node["else"]),
+        }
+    return dict(node)
+
+
+def _cond(r: _Resolver, table: dict, sheet: str, cond: dict) -> dict[str, Any]:
+    for key in ("all", "any"):
+        if key in cond:
+            return {key: [_cond(r, table, sheet, c) for c in cond[key]]}
+    if "not" in cond:
+        return {"not": _cond(r, table, sheet, cond["not"])}
+    out = {"left": _expr(r, table, sheet, cond["left"]), "is": cond["is"]}
+    if "right" in cond:
+        out["right"] = _expr(r, table, sheet, cond["right"])
+    return _enum_keys(r, out)
+
+
+def _enum_keys(r: _Resolver, cond: dict) -> dict[str, Any]:
+    """Compare an enum field by its option key: "Cancelled" -> "cancelled"."""
+    left, right = cond.get("left", {}), cond.get("right", {})
+    if "field" not in left or "text" not in right:
+        return cond
+    field = r.fields[left["field"]][1]
+    if field["type"] != "enum":
+        return cond
+    key = _option_key(field, right["text"])
+    if key is None:
+        raise Untranslatable(f"'{right['text']}' isn't one of the choices for {field['label']}")
+    if cond["is"] in ("eq", "ne"):
+        return {"left": left, "is": "in" if cond["is"] == "eq" else "not_in", "values": [key]}
+    return cond
+
+
+def _option_key(field: dict, text: str) -> str | None:
+    for o in field.get("options") or []:
+        if _norm(o["label"]) == _norm(text) or _norm(o["key"]) == _norm(text):
+            return o["key"]
+    return None
+
+
+def _resolve_total(r: _Resolver, table: dict, sheet: str, rule: dict) -> dict[str, Any]:
+    source_table = r.row_table(rule["sheet"])
+    if source_table is None:
+        raise Unresolved(f"{rule['sheet']} isn't part of the design")
+    # The rows link here through the key column: directly, or through a record in between
+    # (an item links to its receipt, and the receipt to the customer).
+    via = then = None
+    for t, f in r.fields_of(rule["sheet"], rule["key"]):
+        rel = r.rels.get(f["id"])
+        if f["type"] != "reference" or rel is None or rel["to_table"] != table["id"]:
+            continue
+        if t["id"] == source_table["id"]:
+            via = f["id"]
+            break
+        for link, target in r.links_from(source_table):
+            if target["id"] == t["id"]:
+                via, then = link["id"], f["id"]
+                break
+        if via:
+            break
+    if via is None:
+        raise Unresolved(f"{rule['sheet']} doesn't link to {table['label']} by '{rule['key']}'")
+    out: dict[str, Any] = {"kind": "total", "via": via, "agg": rule["agg"], "origin": "formula"}
+    if then is not None:
+        out["then"] = then
+    if "of" in rule:
+        out["of"] = _expr(r, source_table, rule["sheet"], rule["of"])
+    if "where" in rule:
+        out["where"] = _cond(r, source_table, rule["sheet"], rule["where"])
+    return out
+
+
+def _fit(field: dict[str, Any], rule: dict[str, Any], currency: str) -> None:
+    """Make the field fit its rule: live values aren't required or unique; numbers and
+    choices get the right type."""
+    field["rule"] = rule
+    if rule["kind"] != "fill":
+        field["required"] = False
+        field["unique"] = False
+        field.pop("default", None)
+    if rule["kind"] == "total" and rule["agg"] == "count":
+        _retype(field, "integer")
+        return
+    expr = rule.get("of") if rule["kind"] == "total" else rule["expr"]
+    leaves = list(rule_lang.results(expr)) if expr else []
+    texts = [leaf["text"] for leaf in leaves if "text" in leaf]
+    if texts and len(texts) == len(leaves):
+        options, keys = [], set()
+        for text in dict.fromkeys(texts):
+            key = make_machine_key(text, keys)
+            keys.add(key)
+            options.append({"key": key, "label": text[:120]})
+        _retype(field, "enum", options=options)
+        _rekey(expr, {o["label"]: o["key"] for o in options})
+    elif field["type"] not in NUMERIC:
+        _retype(field, "decimal")
+
+
+def fit_rule(field: dict[str, Any], rule: dict[str, Any], currency: str) -> None:
+    """Put an already fitted rule back on a field (the owner chose it at review)."""
+    _fit(field, copy.deepcopy(rule), currency)
+
+
+def _rekey(expr: dict, keys: dict[str, str]) -> None:
+    for leaf in rule_lang.results(expr):
+        if "text" in leaf:
+            leaf["text"] = keys[leaf["text"]]
+
+
+def _retype(field: dict[str, Any], kind: str, *, options: list | None = None) -> None:
+    if field["type"] == kind and kind != "enum":
+        return
+    for extra in (
+        "max_length",
+        "min_value",
+        "max_value",
+        "precision",
+        "scale",
+        "currency",
+        "options",
+        "display_format",
+    ):
+        field.pop(extra, None)
+    if field.get("display_role") not in (None, "quantity") or kind not in NUMERIC:
+        field.pop("display_role", None)
+    field["type"] = kind
+    if kind == "decimal":
+        field["scale"] = 2
+    if kind == "enum":
+        field["options"] = options or []
+        field["display_role"] = "status"
+
+
+# Plain words.
+
+
+def describe(document: dict[str, Any], table_id: str, field: dict[str, Any]) -> str:
+    fields = {f["id"]: (t, f) for t in document["tables"] for f in t["fields"]}
+    rule = field["rule"]
+
+    def name(ref: rule_lang.Ref) -> str:
+        label = fields[ref.field][1]["label"] if ref.field in fields else ref.field
+        if ref.via and ref.via in fields:
+            return f"{label} of the {fields[ref.via][1]['label'].lower()}"
+        return label
+
+    labels = {o["key"]: o["label"] for _t, f in fields.values() for o in f.get("options") or []}
+
+    def option(key: str) -> str:
+        return labels.get(key, key)
+
+    if rule["kind"] == "total":
+        source = fields[rule["via"]][0]
+        what = {
+            "sum": "the total of",
+            "count": "how many",
+            "avg": "the average of",
+            "min": "the smallest",
+            "max": "the largest",
+        }[rule["agg"]]
+        of = rule_lang.describe(rule["of"], name) if rule.get("of") else source["label"].lower()
+        text = f"{what} {of} in {source['label']}"
+        if rule.get("where"):
+            words = rule_lang.describe_cond(rule["where"], name, option)
+            text += f", counting only those where {words}"
+        return text
+    return rule_lang.describe(rule["expr"], name, option)

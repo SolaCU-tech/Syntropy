@@ -49,6 +49,9 @@ class ProposedField(_Lenient):
     links_to: ShortText | None = None
     link_sentence: ShortText | None = None
     description: LongText | None = None
+    # How the value is worked out from other values (ADR-32), as a spreadsheet formula
+    # written in column names: "=[Qty]*[Unit price]". Trusted code reads and checks it.
+    worked_out: LongText | None = None
 
 
 class ProposedTable(_Lenient):
@@ -104,6 +107,14 @@ _FIELD_SCHEMA = {
             {**_TEXT, "description": "For kind link: e.g. 'Each sale belongs to one customer'."}
         ),
         "description": _nullable(_TEXT),
+        "worked_out": _nullable(
+            {
+                **_TEXT,
+                "description": "Only when the value is worked out from other values: a "
+                "spreadsheet formula written with column names in square brackets, e.g. "
+                "=[Qty]*[Unit price], or =SUMIFS(Sales![Amount], Sales![Customer], [Name]).",
+            }
+        ),
     },
     "required": ["label", "kind", "source_column", "required", "unique", "role"],
 }
@@ -161,6 +172,13 @@ class SourceSheet:
     distinct: frozenset[str] = frozenset()
     # Columns of numbers from -1 to 1 (a percent kept as a fraction).
     fractions: frozenset[str] = frozenset()
+    # Spreadsheet formulas (ADR-32): header -> (formula text, the row it was written for),
+    # and column letters -> header, so formulas can be read in column names.
+    formulas: dict[str, tuple[str, int]] = field(default_factory=dict)
+    letters: dict[str, str] = field(default_factory=dict)
+    # The data rows (cells in header order), so proposed rules can be checked against them.
+    rows: list[list[str]] = field(default_factory=list)
+    row_numbers: list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -237,6 +255,8 @@ class _Builder:
         self.currency = currency
         self.assumptions: list[dict[str, Any]] = []
         self.flags: list[dict[str, Any]] = []
+        # Rules the AI proposed for fields (ADR-32): (table, field, sheet, column, formula).
+        self.ai_rules: list[tuple[str, str, str, str, str]] = []
 
     def _find_source(self, table: ProposedTable) -> SourceSheet | None:
         if table.source_file is None and table.source_sheet is None:
@@ -307,6 +327,11 @@ class _Builder:
                 if pfield.kind == "link":
                     pending_links.append((tdoc, fdoc, pfield))
                 column = fdoc.pop("_source_column", None)
+                worked_out = fdoc.pop("_worked_out", None)
+                if worked_out and source is not None:
+                    self.ai_rules.append(
+                        (tdoc["id"], fdoc["id"], source.sheet, column or fdoc["label"], worked_out)
+                    )
                 if column and source is not None:
                     mappings.append(
                         {
@@ -366,6 +391,21 @@ class _Builder:
             "relationships": relationships,
             "source_mappings": mappings,
         }
+        # The owner's own formulas become worked-out fields (ADR-32), before stock: a stock
+        # column the file already works out keeps the file's rule.
+        from .formula_rules import apply_formula_rules
+
+        valid = {f["id"] for t in document["tables"] for f in t["fields"]}
+        worked, kept, flags = apply_formula_rules(
+            document,
+            plan,
+            self.sources,
+            currency=self.currency,
+            ai_rules=[r for r in self.ai_rules if r[1] in valid],
+        )
+        self.assumptions.extend(worked)
+        self.assumptions.extend(kept)
+        self.flags.extend(flags)
         # Stock on hand is worked out, never typed in (ADR-29).
         self.assumptions.extend(add_stock_tracking(document))
         return BuildResult(document, plan, self.assumptions, self.flags)
@@ -464,6 +504,7 @@ class _Builder:
                 "source_column": column,
             },
             "_source_column": column,
+            "_worked_out": pfield.worked_out,
         }
         if column and _norm(column) != _norm(pfield.label):
             self.assumptions.append(

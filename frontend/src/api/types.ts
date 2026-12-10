@@ -1086,6 +1086,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/records/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Worked-out values (ADR-32) for a record being typed in, for the form to show. */
+        post: operations["records_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1382,6 +1399,8 @@ export interface components {
              * @default null
              */
             display_format: "percent" | null;
+            /** @default null */
+            rule: components["schemas"]["Rule"] | null;
         };
         /**
          * Generated
@@ -1760,6 +1779,18 @@ export interface components {
             via: string;
             /** Amount */
             amount: string;
+            /**
+             * Then
+             * @default null
+             */
+            then: string | null;
+            /**
+             * Where
+             * @default null
+             */
+            where: {
+                [key: string]: unknown;
+            } | null;
         };
         Notification: {
             readonly id: number;
@@ -1783,8 +1814,6 @@ export interface components {
             workspace: components["schemas"]["Workspace"];
             profile: components["schemas"]["BusinessProfile"];
         };
-        /** @enum {string} */
-        OriginEnum: "manual" | "ai" | "import";
         /**
          * @description * `answer` - answer
          *     * `clarify` - clarify
@@ -1882,7 +1911,7 @@ export interface components {
              * Origin
              * @default manual
              */
-            origin: components["schemas"]["OriginEnum"];
+            origin: components["schemas"]["ProvenanceOriginEnum"];
             /**
              * Source File
              * @default null
@@ -1899,6 +1928,8 @@ export interface components {
              */
             note: string | null;
         };
+        /** @enum {string} */
+        ProvenanceOriginEnum: "manual" | "ai" | "import";
         QueryColumn: {
             /** @description g0.. for groups, m0.. for measures, s0.. fields. */
             key: string;
@@ -2063,6 +2094,18 @@ export interface components {
              */
             previous: string | null;
             results: components["schemas"]["Record"][];
+        };
+        RecordPreview: {
+            /** @description What has been typed so far, keyed by field ID. */
+            values: {
+                [key: string]: unknown;
+            };
+        };
+        RecordPreviewRequest: {
+            /** @description What has been typed so far, keyed by field ID. */
+            values: {
+                [key: string]: unknown;
+            };
         };
         /**
          * Relationship
@@ -2239,6 +2282,70 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "admin" | "editor" | "viewer";
+        /**
+         * Rule
+         * @description How a worked-out field gets its value (ADR-32). The expression language is in
+         *     ``rules.py``; the SSD checks every field and link a rule names.
+         *
+         *     * ``fill``: worked out once, when the record is saved, from this record and the records
+         *       it links to (a unit price from the product, a tier chosen by a condition). The value
+         *       is then kept, so later price changes never move old records; people allowed to can
+         *       change it.
+         *     * ``formula``: worked out live from this record and the records it links to (a line
+         *       total). Never typed in.
+         *     * ``total``: worked out live across the records in another table that link here through
+         *       ``via`` (a product's units sold, a customer's lifetime spend), optionally only those
+         *       matching ``where``. Never typed in.
+         */
+        Rule: {
+            /** Kind */
+            kind: components["schemas"]["RuleKindEnum"];
+            /**
+             * Expr
+             * @default null
+             */
+            expr: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Via
+             * @default null
+             */
+            via: string | null;
+            /**
+             * Then
+             * @default null
+             */
+            then: string | null;
+            /**
+             * Agg
+             * @default null
+             */
+            agg: ("sum" | "count" | "avg" | "min" | "max") | null;
+            /**
+             * Of
+             * @default null
+             */
+            of: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Where
+             * @default null
+             */
+            where: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Origin
+             * @default manual
+             */
+            origin: components["schemas"]["RuleOriginEnum"];
+        };
+        /** @enum {string} */
+        RuleKindEnum: "fill" | "formula" | "total";
+        /** @enum {string} */
+        RuleOriginEnum: "formula" | "data" | "ai" | "manual";
         RunRequestRequest: {
             period?: components["schemas"]["PeriodEnum"];
             /**
@@ -4347,6 +4454,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    records_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPreviewRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RecordPreviewRequest"];
+                "multipart/form-data": components["schemas"]["RecordPreviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordPreview"];
                 };
             };
             404: {

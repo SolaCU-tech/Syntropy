@@ -6,7 +6,7 @@ record store, which is bound to the resolved workspace. Paths follow spec sectio
 
 from django.db.models import Count, Max
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -17,7 +17,7 @@ from apps.tenancy.api import WorkspaceScopedAPIView
 from apps.tenancy.permissions import Action
 from apps.tenancy.resolver import TableNotFound, WorkspacePermissionDenied
 
-from . import errors, flags
+from . import errors, fills, flags
 from .filters import (
     FilterError,
     apply_filters,
@@ -167,6 +167,29 @@ class RecordListView(_RecordView):
             actor=request.user,
         )
         return Response(RecordSerializer(record).data, status=status.HTTP_201_CREATED)
+
+
+class RecordPreviewSerializer(serializers.Serializer):
+    values = serializers.DictField(help_text="What has been typed so far, keyed by field ID.")
+
+
+class RecordPreviewView(_RecordView):
+    """Worked-out values (ADR-32) for a record being typed in, for the form to show."""
+
+    @extend_schema(
+        operation_id="records_preview",
+        request=RecordPreviewSerializer,
+        responses={200: RecordPreviewSerializer, 404: _ERROR},
+    )
+    def post(self, request: Request, workspace_id: str, table_id: str) -> Response:
+        body = RecordPreviewSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        store = self.store
+        table = store.schema.table(table_id)
+        shown = fills.preview(
+            store.workspace, store.schema.ssd, table, body.validated_data["values"]
+        )
+        return Response({"values": shown})
 
 
 class RecordDetailView(_RecordView):

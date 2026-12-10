@@ -2205,6 +2205,52 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/records/preview/:
+    post:
+      operationId: records_preview
+      description: Worked-out values (ADR-32) for a record being typed in, for the
+        form to show.
+      parameters:
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordPreviewRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecordPreviewRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecordPreviewRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordPreview'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
 components:
   schemas:
     AIUsage:
@@ -2803,6 +2849,11 @@ components:
           - type: 'null'
           default: null
           title: Display Format
+        rule:
+          anyOf:
+          - $ref: '#/components/schemas/Rule'
+          - type: 'null'
+          default: null
       required:
       - id
       - key
@@ -3770,6 +3821,20 @@ components:
           pattern: ^fld_[a-z0-9_]{3,48}$
           title: Amount
           type: string
+        then:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Then
+        where:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Where
       required:
       - via
       - amount
@@ -3838,12 +3903,6 @@ components:
       required:
       - profile
       - workspace
-    OriginEnum:
-      enum:
-      - manual
-      - ai
-      - import
-      type: string
     OutcomeEnum:
       enum:
       - answer
@@ -4043,7 +4102,7 @@ components:
       properties:
         origin:
           allOf:
-          - $ref: '#/components/schemas/OriginEnum'
+          - $ref: '#/components/schemas/ProvenanceOriginEnum'
           default: manual
           title: Origin
         source_file:
@@ -4069,6 +4128,12 @@ components:
           title: Note
       title: Provenance
       type: object
+    ProvenanceOriginEnum:
+      enum:
+      - manual
+      - ai
+      - import
+      type: string
     QueryColumn:
       type: object
       properties:
@@ -4447,6 +4512,24 @@ components:
       - next
       - previous
       - results
+    RecordPreview:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties: {}
+          description: What has been typed so far, keyed by field ID.
+      required:
+      - values
+    RecordPreviewRequest:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties: {}
+          description: What has been typed so far, keyed by field ID.
+      required:
+      - values
     Relationship:
       additionalProperties: false
       description: |-
@@ -4897,6 +4980,95 @@ components:
         * `admin` - Admin
         * `editor` - Editor
         * `viewer` - Viewer
+    Rule:
+      additionalProperties: false
+      description: |-
+        How a worked-out field gets its value (ADR-32). The expression language is in
+        ``rules.py``; the SSD checks every field and link a rule names.
+
+        * ``fill``: worked out once, when the record is saved, from this record and the records
+          it links to (a unit price from the product, a tier chosen by a condition). The value
+          is then kept, so later price changes never move old records; people allowed to can
+          change it.
+        * ``formula``: worked out live from this record and the records it links to (a line
+          total). Never typed in.
+        * ``total``: worked out live across the records in another table that link here through
+          ``via`` (a product's units sold, a customer's lifetime spend), optionally only those
+          matching ``where``. Never typed in.
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/RuleKindEnum'
+          title: Kind
+        expr:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Expr
+        via:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Via
+        then:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Then
+        agg:
+          anyOf:
+          - enum:
+            - sum
+            - count
+            - avg
+            - min
+            - max
+            type: string
+          - type: 'null'
+          default: null
+          title: Agg
+        of:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Of
+        where:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Where
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/RuleOriginEnum'
+          default: manual
+          title: Origin
+      required:
+      - kind
+      title: Rule
+      type: object
+    RuleKindEnum:
+      enum:
+      - fill
+      - formula
+      - total
+      type: string
+    RuleOriginEnum:
+      enum:
+      - formula
+      - data
+      - ai
+      - manual
+      type: string
     RunRequestRequest:
       type: object
       properties:

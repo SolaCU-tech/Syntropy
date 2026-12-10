@@ -13,7 +13,7 @@ import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -28,6 +28,7 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
+from . import rules as rule_lang
 from .naming import MACHINE_KEY_PATTERN, MAX_KEY_LENGTH, RESERVED_KEYS
 
 SPEC_VERSION = "1.0"
@@ -143,6 +144,21 @@ class Movement(_Model):
 
     via: FieldId
     amount: FieldId
+    # When the movement links to a record in between (a delivery links to a product, and
+    # the product to its inventory record): the reference field on that record (ADR-32).
+    then: FieldId | None = None
+    # Only movement records matching this condition count, such as leaving out cancelled
+    # and returned sales (a condition in the ADR-32 rule language, on the movement record).
+    where: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def _check_where(self) -> "Movement":
+        if self.where is not None:
+            try:
+                rule_lang.check_cond_shape(self.where)
+            except rule_lang.RuleShapeError as exc:
+                raise _error("invalid_balance", "Movement: {reason}", reason=str(exc)) from None
+        return self
 
 
 class Balance(_Model):
@@ -172,6 +188,61 @@ class Generated(_Model):
         return f"{self.prefix}-{number:0{self.width}d}"
 
 
+class Rule(_Model):
+    """How a worked-out field gets its value (ADR-32). The expression language is in
+    ``rules.py``; the SSD checks every field and link a rule names.
+
+    * ``fill``: worked out once, when the record is saved, from this record and the records
+      it links to (a unit price from the product, a tier chosen by a condition). The value
+      is then kept, so later price changes never move old records; people allowed to can
+      change it.
+    * ``formula``: worked out live from this record and the records it links to (a line
+      total). Never typed in.
+    * ``total``: worked out live across the records in another table that link here through
+      ``via`` (a product's units sold, a customer's lifetime spend), optionally only those
+      matching ``where``. Never typed in.
+    """
+
+    kind: Literal["fill", "formula", "total"]
+    expr: dict[str, Any] | None = None
+    via: FieldId | None = None
+    # A total over records that reach this one through a record in between (an item links
+    # to its receipt, and the receipt to the customer): the reference field on that record.
+    then: FieldId | None = None
+    agg: Literal["sum", "count", "avg", "min", "max"] | None = None
+    of: dict[str, Any] | None = None
+    where: dict[str, Any] | None = None
+    # Where the rule came from: the file's own formula, the AI's reading of the data (and
+    # checked against it), the AI's reasoning only, or a person.
+    origin: Literal["formula", "data", "ai", "manual"] = "manual"
+
+    @model_validator(mode="after")
+    def _check_shape(self) -> "Rule":
+        try:
+            if self.kind == "total":
+                if self.expr is not None or self.via is None or self.agg is None:
+                    raise rule_lang.RuleShapeError("a total needs via and agg, and no expr")
+                if (self.agg == "count") != (self.of is None):
+                    raise rule_lang.RuleShapeError("a count takes no 'of'; other totals need one")
+                if self.of is not None:
+                    rule_lang.check_shape(self.of)
+                if self.where is not None:
+                    rule_lang.check_cond_shape(self.where)
+            else:
+                if self.expr is None or any(
+                    v is not None for v in (self.via, self.then, self.agg, self.of, self.where)
+                ):
+                    raise rule_lang.RuleShapeError(f"a {self.kind} rule needs only expr")
+                rule_lang.check_shape(self.expr)
+        except rule_lang.RuleShapeError as exc:
+            raise _error("invalid_rule", "Rule: {reason}", reason=str(exc)) from None
+        return self
+
+    @property
+    def live(self) -> bool:
+        return self.kind in ("formula", "total")
+
+
 class FieldDef(_Model):
     id: FieldId
     key: MachineKey
@@ -196,6 +267,13 @@ class FieldDef(_Model):
     generated: Generated | None = None
     # How a decimal is shown: "percent" shows a stored fraction (0.0133) as 1.33%.
     display_format: Literal["percent"] | None = None
+    # Set for a worked-out field (ADR-32): filled in at save time, or worked out live.
+    rule: Rule | None = None
+
+    @property
+    def computed(self) -> bool:
+        """Worked out when read, never stored or typed in (ADR-29 balances, ADR-32 live rules)."""
+        return self.balance is not None or (self.rule is not None and self.rule.live)
 
     @model_validator(mode="after")
     def _check_type_rules(self) -> "FieldDef":
@@ -270,6 +348,8 @@ class FieldDef(_Model):
             self._check_balance(where)
         if self.generated is not None:
             self._check_generated(where)
+        if self.rule is not None:
+            self._check_rule(where)
         if self.display_format is not None and t != LogicalType.DECIMAL:
             raise _error(
                 "constraint_not_allowed",
@@ -287,6 +367,30 @@ class FieldDef(_Model):
             raise _error(
                 "invalid_generated",
                 "{where}: a record number can't be required, worked out or have a default",
+                where=where,
+            )
+
+    def _check_rule(self, where: str) -> None:
+        if self.balance is not None or self.generated is not None:
+            raise _error(
+                "invalid_rule",
+                "{where}: a field has only one way of being worked out",
+                where=where,
+            )
+        allowed = (LogicalType.INTEGER, LogicalType.DECIMAL, LogicalType.TEXT, LogicalType.ENUM)
+        if self.rule.kind == "total":  # type: ignore[union-attr]
+            allowed = (LogicalType.INTEGER, LogicalType.DECIMAL)
+        if self.type not in allowed:
+            raise _error(
+                "invalid_rule",
+                "{where}: a rule can't work out a {type} field",
+                where=where,
+                type=self.type.value,
+            )
+        if self.rule.live and (self.required or self.unique or self.default is not None):  # type: ignore[union-attr]
+            raise _error(
+                "invalid_rule",
+                "{where}: a live worked-out field can't be required, unique or have a default",
                 where=where,
             )
 
@@ -491,6 +595,7 @@ class SSD(_Model):
         self._check_relationships(tables)
         self._check_mappings(tables)
         self._check_balances(tables)
+        self._check_rules(tables)
         return self
 
     def _check_unique_ids(self) -> None:
@@ -620,9 +725,21 @@ class SSD(_Model):
                     rel = rels.get(move.via)
                     source = tables.get(rel.from_table) if rel is not None else None
                     amount = source.field_by_id(move.amount) if source is not None else None
+                    arrives = rel.to_table if rel is not None else None
+                    if move.then is not None:
+                        hop = rels.get(move.then)
+                        ok = (
+                            rel is not None
+                            and hop is not None
+                            and hop.from_table == rel.to_table
+                            and hop.to_field is None
+                        )
+                        arrives = hop.to_table if ok else None  # type: ignore[union-attr]
+                    if move.where is not None and source is not None:
+                        _RuleChecker(self, tables, rels, where).cond(source, move.where, live=False)
                     if (
                         rel is None
-                        or rel.to_table != table.id
+                        or arrives != table.id
                         or rel.to_field is not None
                         or amount is None
                         or amount.type not in numeric
@@ -644,6 +761,47 @@ class SSD(_Model):
                     id=mapping.id,
                 )
 
+    def _check_rules(self, tables: dict[str, Table]) -> None:
+        rels = {r.from_field: r for r in self.relationships}
+        owner = {f.id: t for t in self.tables for f in t.fields}
+        edges: dict[str, set[str]] = {}
+        for table in self.tables:
+            for field in table.fields:
+                if field.rule is not None:
+                    where = f"Field '{table.key}.{field.key}'"
+                    edges[field.id] = _RuleChecker(self, tables, rels, where).check(table, field)
+                elif field.balance is not None:
+                    edges[field.id] = {
+                        m.amount for m in [*field.balance.add, *field.balance.subtract]
+                    } | {field.balance.start}
+        # A worked-out field can't depend on itself, however far round.
+        state: dict[str, int] = {}
+
+        def visit(fid: str) -> None:
+            state[fid] = 1
+            for nxt in edges.get(fid, ()):
+                if state.get(nxt) == 1:
+                    t = owner[fid]
+                    raise _error(
+                        "invalid_rule",
+                        "Field '{table}.{field}' is worked out from itself",
+                        table=t.key,
+                        field=t.field_by_id(fid).key,  # type: ignore[union-attr]
+                    )
+                if nxt not in state:
+                    visit(nxt)
+            state[fid] = 2
+
+        for fid in edges:
+            if fid not in state:
+                visit(fid)
+        # A source mapping may point at a live worked-out field: it records which column the
+        # rule replaces (and was checked against); imports leave such columns out.
+
+    def computed_fields(self) -> list[tuple[Table, FieldDef]]:
+        """Every field worked out when read (balances and live rules), with its table."""
+        return [(t, f) for t in self.tables for f in t.fields if f.computed]
+
     def balance_fields(self) -> list[tuple[Table, FieldDef]]:
         """Every worked-out field, with its table."""
         return [(t, f) for t in self.tables for f in t.fields if f.balance is not None]
@@ -655,6 +813,114 @@ class SSD(_Model):
 
     def table_by_key(self, key: str) -> Table | None:
         return next((t for t in self.tables if t.key == key), None)
+
+
+_NUMERIC = (LogicalType.INTEGER, LogicalType.DECIMAL)
+_ALLOWED_REFS = (
+    *_NUMERIC,
+    LogicalType.TEXT,
+    LogicalType.ENUM,
+    LogicalType.DATE,
+    LogicalType.BOOLEAN,
+)
+
+
+class _RuleChecker:
+    """Checks one rule against the document: every field and link it names must exist and
+    fit. Returns the IDs of the fields the rule reads (for the loop check)."""
+
+    def __init__(self, ssd: "SSD", tables: dict[str, Table], rels: dict, where: str):
+        self.ssd, self.tables, self.rels, self.where = ssd, tables, rels, where
+        self.read: set[str] = set()
+
+    def fail(self, reason: str) -> PydanticCustomError:
+        return _error("invalid_rule", "{where}: {reason}", where=self.where, reason=reason)
+
+    def check(self, table: Table, field: FieldDef) -> set[str]:
+        rule = field.rule
+        if rule is None:
+            return self.read
+        if rule.kind == "total":
+            rel = self.rels.get(rule.via)
+            arrives = rel.to_table if rel is not None else None
+            if rule.then is not None:
+                hop = self.rels.get(rule.then)
+                ok = rel is not None and hop is not None and hop.from_table == rel.to_table
+                arrives = hop.to_table if ok and hop.to_field is None else None  # type: ignore[union-attr]
+            if rel is None or arrives != table.id or rel.to_field is not None:
+                raise self.fail("a total must add up records in a table that links here")
+            source = self.tables[rel.from_table]
+            if rule.of is not None and not self.expr(source, rule.of, live=True):
+                raise self.fail("a total can only add up numbers")
+            if rule.where is not None:
+                self.cond(source, rule.where, live=True)
+            return self.read
+        live = rule.kind == "formula"
+        numeric = self.expr(table, rule.expr, live=live)  # type: ignore[arg-type]
+        if field.type in _NUMERIC and not numeric:
+            raise self.fail("a number field needs a rule that gives a number")
+        if field.type in (LogicalType.TEXT, LogicalType.ENUM):
+            for leaf in rule_lang.results(rule.expr):  # type: ignore[arg-type]
+                if field.type == LogicalType.ENUM:
+                    keys = {o.key for o in field.options or []}
+                    if "text" not in leaf or leaf["text"] not in keys:
+                        raise self.fail("each result of an enum rule must be one of its options")
+                elif self._numeric_leaf(table, leaf):
+                    raise self.fail("a text field needs a rule that gives text")
+        return self.read
+
+    def _numeric_leaf(self, table: Table, leaf: dict) -> bool:
+        return rule_lang.is_numeric(leaf, lambda r: self.ref(table, r, live=True).type in _NUMERIC)
+
+    def ref(self, table: Table, ref: rule_lang.Ref, *, live: bool) -> FieldDef:
+        here = table
+        if ref.via is not None:
+            link = table.field_by_id(ref.via)
+            rel = self.rels.get(ref.via)
+            if link is None or rel is None or rel.to_field is not None:
+                raise self.fail(f"'{ref.via}' is not a link on this table")
+            here = self.tables[rel.to_table]
+        target = here.field_by_id(ref.field)
+        if target is None:
+            raise self.fail(f"'{ref.field}' is not a field of {here.label}")
+        if target.type not in _ALLOWED_REFS:
+            raise self.fail(f"a rule can't read the {target.type.value} field '{target.label}'")
+        self.read.add(target.id)
+        return target
+
+    def expr(self, table: Table, expr: dict, *, live: bool) -> bool:
+        for r in rule_lang.refs(expr):
+            self.ref(table, r, live=live)
+        self._conds(table, expr, live)
+        if "op" in expr:
+            for arg in expr["args"]:
+                if not self.expr(table, arg, live=live):
+                    raise self.fail("arithmetic needs numbers")
+        return rule_lang.is_numeric(expr, lambda r: self.ref(table, r, live=live).type in _NUMERIC)
+
+    def _conds(self, table: Table, expr: dict, live: bool) -> None:
+        for case in expr.get("if", []):
+            self.cond(table, case["when"], live=live)
+            self._conds(table, case["then"], live)
+        if "if" in expr:
+            self._conds(table, expr["else"], live)
+
+    def cond(self, table: Table, cond: dict, *, live: bool) -> None:
+        for r in rule_lang.cond_refs(cond):
+            self.ref(table, r, live=live)
+        for key in ("all", "any"):
+            for part in cond.get(key, []):
+                self.cond(table, part, live=live)
+        if "not" in cond:
+            self.cond(table, cond["not"], live=live)
+        left = cond.get("left")
+        if left is not None and "field" in left and cond.get("is") in rule_lang.MEMBERSHIP:
+            target = self.ref(table, rule_lang.Ref(left["field"], left.get("via")), live=live)
+            if target.type == LogicalType.ENUM:
+                keys = {o.key for o in target.options or []}
+                unknown = [v for v in cond["values"] if v not in keys]
+                if unknown:
+                    raise self.fail(f"{unknown[0]!r} is not an option of '{target.label}'")
 
 
 def _parses(parser, value: str) -> bool:

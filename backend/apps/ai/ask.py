@@ -295,7 +295,7 @@ def structure(ssd: SSD) -> dict[str, Any]:
                 item["links_to"] = links[f.id]
             if f.description:
                 item["description"] = f.description[:200]
-            if f.balance is not None:
+            if f.computed:
                 item["worked_out"] = True
             fields.append(item)
         entry: dict[str, Any] = {"id": t.id, "label": t.label, "fields": fields}

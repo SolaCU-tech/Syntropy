@@ -7,13 +7,15 @@ import { Controller, useForm, type Control, type FieldErrors } from 'react-hook-
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/field'
 import { useTitles } from '@/features/records/useTitles'
+import { FieldValue } from '@/features/records/values'
 import { useWorkspace } from '@/features/workspace/context'
 import { formSchema, toFormValues, type FormValues } from '@/lib/form-schema'
 import { todayISO } from '@/lib/format'
-import { countFields, lineRelationships, relationshipFor, singularLabel, tableById, type FieldDef, type Relationship, type SSD, type Table, type Values } from '@/lib/ssd'
+import { countFields, isFilled, isWorkedOut, lineRelationships, relationshipFor, singularLabel, tableById, type FieldDef, type Relationship, type SSD, type Table, type Values } from '@/lib/ssd'
 import { cn } from '@/lib/utils'
 
 import { saveRecord, type SaveOutcome } from './save'
+import { useWorkedOut } from './useWorkedOut'
 
 /**
  * The generated default form for a table (spec sections 10 and 18): typed widgets, required
@@ -56,6 +58,7 @@ export function RecordForm({
   const counts = useMemo(() => countFields(table), [table])
   const form = useForm<FormValues, unknown, Values>({ resolver: zodResolver(formSchema(table)), defaultValues: defaults })
   const [formError, setFormError] = useState<string | null>(null)
+  const worked = useWorkedOut(table, form, { editing: Boolean(initial) })
 
   // A new record's lines (a sale's items) are entered right here, as many as needed.
   const lineRels = useMemo(() => (initial || compact ? [] : lineRelationships(ssd, table.id)), [ssd, table.id, initial, compact])
@@ -77,7 +80,7 @@ export function RecordForm({
       }
       lines.push({ rel, rows })
     }
-    const outcome = (await onSubmit(values, lines)) as SaveOutcome | undefined
+    const outcome = (await onSubmit(worked.strip(values), lines)) as SaveOutcome | undefined
     if (outcome?.kind === 'invalid') {
       setFormError(outcome.message)
       for (const [fieldId, messages] of Object.entries(outcome.details)) {
@@ -96,8 +99,8 @@ export function RecordForm({
       noValidate className="flex flex-col gap-5" aria-label={`${singularLabel(table)} form`}>
       <div className={cn('grid gap-5', !compact && 'sm:grid-cols-2')}>
         {table.fields
-          // Worked-out fields (In stock) and record numbers (TLR-001) are never typed in.
-          .filter((field) => !field.balance && !field.generated)
+          // Worked-out fields (In stock, a line total) and record numbers are never typed in.
+          .filter((field) => !isWorkedOut(field) && !field.generated)
           .map((field) => (
             <FieldInput
               key={field.id}
@@ -110,11 +113,14 @@ export function RecordForm({
                   ? 'A percent: type 1.33 for 1.33%.'
                   : counts.has(field.id)
                   ? `How many you have now. Change it after counting your stock; ${counts.get(field.id)!.label} then updates by itself as you record sales.`
+                  : isFilled(field)
+                  ? filledHint(field, Boolean(initial))
                   : undefined
               }
             />
           ))}
       </div>
+      <WorkedOutValues table={table} values={worked.live} ssd={ssd} />
       {lineRels.map((rel) => (
         <LinesEditor key={rel.id} ssd={ssd} rel={rel} handles={lineHandles} />
       ))}
@@ -192,15 +198,17 @@ function LineRow({
   const schema = useMemo(() => formSchema(table), [table])
   const empty = useMemo(() => toFormValues(table, undefined), [table])
   const form = useForm<FormValues, unknown, Values>({ resolver: zodResolver(schema), defaultValues: empty })
+  const worked = useWorkedOut(table, form)
+  const strip = worked.strip
   useEffect(() => {
     handles.set(handleKey, {
-      validate: async () => ((await form.trigger()) ? schema.parse(form.getValues()) : null),
+      validate: async () => ((await form.trigger()) ? strip(schema.parse(form.getValues())) : null),
       blank: () => Object.entries(form.getValues()).every(([k, v]) => v === '' || v === null || v === undefined || v === empty[k]),
     })
     return () => {
       handles.delete(handleKey)
     }
-  }, [handles, handleKey, form, schema, empty])
+  }, [handles, handleKey, form, schema, empty, strip])
   return (
     <div className="flex flex-col gap-3 rounded-md bg-canvas p-3" role="group" aria-label={`${label} ${number}`}>
       <div className="flex items-center justify-between">
@@ -215,12 +223,45 @@ function LineRow({
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {table.fields
-          .filter((field) => !field.balance && !field.generated)
+          .filter((field) => !isWorkedOut(field) && !field.generated)
           .map((field) => (
-            <FieldInput key={field.id} ssd={ssd} field={field} control={form.control} errors={form.formState.errors} />
+            <FieldInput
+              key={field.id}
+              ssd={ssd}
+              field={field}
+              control={form.control}
+              errors={form.formState.errors}
+              hint={isFilled(field) ? filledHint(field, false) : undefined}
+            />
           ))}
       </div>
+      <WorkedOutValues table={table} values={worked.live} ssd={ssd} />
     </div>
+  )
+}
+
+function filledHint(field: FieldDef, editing: boolean): string {
+  const how = field.description ? `${field.description.replace(/\.$/, '')}. ` : ''
+  return editing
+    ? `${how}Filled in again when you save if you change what it depends on.`
+    : `${how}Filled in for you; you can change it.`
+}
+
+/** Live worked-out values (a line total) as the record is typed in, read-only. */
+function WorkedOutValues({ table, values, ssd }: { table: Table; values: Values; ssd: SSD }) {
+  const live = table.fields.filter((f) => f.rule?.kind === 'formula' && values[f.id] !== undefined)
+  if (live.length === 0) return null
+  return (
+    <dl className="grid gap-2 rounded-md bg-ai-soft px-3 py-2 sm:grid-cols-2" aria-label="Worked out">
+      {live.map((f) => (
+        <div key={f.id} className="flex items-baseline justify-between gap-3">
+          <dt className="text-sm text-text-secondary">{f.label}</dt>
+          <dd className="font-medium tabular-nums">
+            <FieldValue field={f} value={values[f.id]} ssd={ssd} />
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

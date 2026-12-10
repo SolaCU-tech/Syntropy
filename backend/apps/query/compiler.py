@@ -21,7 +21,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from apps.schema_registry.ssd import SSD, FieldDef, LogicalType, Table
-from apps.storage.balances import balance_sql
+from apps.storage.computed import computed_sql
 from apps.storage.filters import MAX_IN_VALUES, OPERATORS, _clean_value, _escape_like
 from apps.storage.schema import ActiveSchema
 from apps.storage.values import _Invalid
@@ -164,8 +164,11 @@ class _Compiler:
 
     def value(self, alias: str, f: FieldDef) -> tuple[str, list[Any]]:
         """The JSONB value as a typed SQL expression (computed for worked-out fields)."""
-        if f.balance is not None:
-            return balance_sql(self.ssd, alias, f)
+        if f.computed:
+            sql, params = computed_sql(self.ssd, alias, f)
+            if f.type == LogicalType.DATE:
+                return f"({sql})::date", params
+            return sql, params
         raw = f"({alias}.data ->> %s)"
         t = f.type
         if t in NUMERIC:
@@ -210,9 +213,9 @@ class _Compiler:
             return f"{links}.to_record_id = %s", [target]
 
         expr, ep = self.value(join.alias, f)
-        if f.balance is not None:
-            # Worked out (ADR-29): has a value whenever the record exists.
-            present, pp = f"{join.alias}.id IS NOT NULL", []
+        if f.computed:
+            # Worked out (ADR-29, ADR-32): present whenever the rule gives a value.
+            present, pp = f"({expr}) IS NOT NULL", list(ep)
         else:
             present, pp = f"({join.alias}.data -> %s) IS NOT NULL", [f.id]
         if c.op == "is_empty":

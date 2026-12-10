@@ -32,6 +32,23 @@ class DataRow:
 
 
 @dataclass
+class SheetFormula:
+    text: str  # as written, e.g. "=G2*H2"
+    row: int  # 1-based sheet row the text was written for
+    count: int  # data rows with a formula in this column
+
+
+def column_letter(index: int) -> str:
+    """0-based column index to its spreadsheet letters: 0 -> A, 27 -> AB."""
+    letters = ""
+    index += 1
+    while index:
+        index, rest = divmod(index - 1, 26)
+        letters = chr(65 + rest) + letters
+    return letters
+
+
+@dataclass
 class SheetData:
     """A sheet split into its header, data rows and the rows set aside."""
 
@@ -43,6 +60,10 @@ class SheetData:
     blank_rows: int = 0
     empty_columns: list[str] = field(default_factory=list)
     truncated: bool = False
+    # Spreadsheet column letters ("G") to header, and each header's first formula with how
+    # many data rows have one (ADR-32). Formulas are text, never run.
+    letters: dict[str, str] = field(default_factory=dict)
+    formulas: dict[str, "SheetFormula"] = field(default_factory=dict)
 
     def column_index(self, header: str) -> int | None:
         wanted = cells.normalize_key(header)
@@ -112,6 +133,12 @@ def split_sheet(raw: RawSheet) -> SheetData:
     sheet = SheetData(
         name=raw.name, header_row=header_index + 1, headers=headers, truncated=raw.truncated
     )
+    sheet.letters = {column_letter(i): h for i, h in enumerate(headers)}
+    for c, samples in raw.formulas.items():
+        data = [(r, text) for r, text in samples if r > header_index]
+        if c < len(headers) and data:
+            r, text = data[0]
+            sheet.formulas[headers[c]] = SheetFormula(text, r + 1, raw.formula_counts.get(c, 0))
     for offset, row in enumerate(raw.rows[header_index + 1 :]):
         number = header_index + 2 + offset
         padded = [*row, *([""] * (width - len(row)))]

@@ -764,6 +764,10 @@ class _Mapper:
             for m, f, idx in self._columns(table, sheet):
                 if f.type != LogicalType.DECIMAL or f.currency is None:
                     continue
+                if f.rule is not None:
+                    # Worked out by its rule (ADR-32): filled in or live, not the file's own
+                    # number, so there is nothing to reconcile it against.
+                    continue
                 self.reconcile_money(table, f, key, sheet, idx, m.column)
 
     def reconcile_money(self, table, f, key, sheet, idx, column) -> None:

@@ -1,8 +1,10 @@
 """Read uploaded CSV and XLSX files into sheets of text cells (spec section 7, step 2).
 
 Values stay strings until profiling types them (engineering conventions). XLSX is read with
-openpyxl in read-only mode with cached values, so formulas are never evaluated by us; CSV
-gets encoding and delimiter detection. Nothing here touches the database or the network.
+openpyxl in read-only mode with cached values, so formulas are never evaluated by us; the
+formula text is kept too (never run), so the design can turn it into a worked-out field
+rule (ADR-32). CSV gets encoding and delimiter detection. Nothing here touches the
+database or the network.
 """
 
 import csv
@@ -21,11 +23,19 @@ class UnreadableFile(Exception):
     """The file can't be read as the type it claims to be."""
 
 
+MAX_FORMULA_SAMPLES = 3
+MAX_FORMULA_LENGTH = 1_000
+
+
 @dataclass
 class RawSheet:
     name: str
     rows: list[list[str]] = field(default_factory=list)
     truncated: bool = False  # more rows than MAX_ROWS_PER_SHEET
+    # Formula text per column (0-based): the first few (row index, formula) found, and how
+    # many cells in the column hold a formula. Text only: formulas are never run.
+    formulas: dict[int, list[tuple[int, str]]] = field(default_factory=dict)
+    formula_counts: dict[int, int] = field(default_factory=dict)
 
 
 def file_kind(filename: str) -> str | None:
@@ -101,7 +111,38 @@ def read_xlsx(data: bytes) -> list[RawSheet]:
             sheets.append(sheet)
     finally:
         workbook.close()
+    _read_formulas(data, sheets)
     return sheets
+
+
+def _read_formulas(data: bytes, sheets: list[RawSheet]) -> None:
+    """Keep each column's formula text (ADR-32). A second, formula-only read; best effort."""
+    from openpyxl import load_workbook
+
+    try:
+        workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=False)
+    except (BadZipFile, KeyError, ValueError, OSError):
+        return
+    try:
+        by_name = {s.name: s for s in sheets}
+        for ws in workbook.worksheets:
+            sheet = by_name.get(str(ws.title))
+            if sheet is None:
+                continue
+            for r, row in enumerate(ws.iter_rows(values_only=True)):
+                if r >= MAX_ROWS_PER_SHEET:
+                    break
+                for c, value in enumerate(row[:MAX_COLUMNS]):
+                    if not (isinstance(value, str) and value.startswith("=")):
+                        continue
+                    sheet.formula_counts[c] = sheet.formula_counts.get(c, 0) + 1
+                    samples = sheet.formulas.setdefault(c, [])
+                    if len(samples) < MAX_FORMULA_SAMPLES:
+                        samples.append((r, value[:MAX_FORMULA_LENGTH]))
+    except Exception:  # noqa: BLE001 - formulas are a bonus; the values were read above
+        return
+    finally:
+        workbook.close()
 
 
 def _cell_text(value: object) -> str:

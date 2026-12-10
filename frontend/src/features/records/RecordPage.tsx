@@ -109,6 +109,12 @@ export function RecordPage() {
                 {field.balance && (
                   <p className="mt-0.5 text-xs text-text-muted">Worked out from the last stock count and what's been recorded since.</p>
                 )}
+                {field.rule && field.rule.kind !== 'fill' && (
+                  <p className="mt-0.5 text-xs text-text-muted">Worked out{field.description ? `: ${field.description}` : ' by Syntropy'}</p>
+                )}
+                {field.rule?.kind === 'fill' && (
+                  <p className="mt-0.5 text-xs text-text-muted">Filled in when saved{field.description ? `: ${field.description}` : ''}</p>
+                )}
               </dd>
             </div>
           ))}

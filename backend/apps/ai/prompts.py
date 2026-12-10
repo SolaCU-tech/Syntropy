@@ -60,6 +60,19 @@ value appears twice in the samples or sample rows), it is not unique.
 - Don't invent business facts or columns the data doesn't support. Do not add totals rows \
 as data. If the description and files are too thin or contradictory to design with \
 confidence, set abstain to true and say what is missing in abstain_reason.
+- A column with a "formula" is worked out by the owner's spreadsheet. Keep it as a field of \
+the table its sheet becomes, with its source_column, even when it has no values; pick its kind \
+from what the formula gives (money for amounts, integer for counts, enum for a short list of \
+words). Leave worked_out null for it: trusted code reads the formula itself.
+- For a column without a formula whose values are clearly worked out from other values (a \
+total that is quantity times price, a balance that is amount minus paid, a count or sum of \
+another sheet's rows), set worked_out to a spreadsheet formula written with column names in \
+square brackets: =[Qty]*[Unit price], =[Amount]-[Paid], =IF([Qty]>=10,[Bulk price],[Price]), \
+=INDEX(Products![Price],MATCH([Product],Products![Name],0)), \
+=SUMIFS(Sales![Amount],Sales![Customer],[Name],Sales![Status],"<>Cancelled"), \
+=COUNTIF(Sales![Customer],[Name]). Use only columns that exist. Trusted code checks it against \
+the rows before using it. You may also add a field with no source_column and a worked_out \
+formula when it would clearly help (a line total when there is a quantity and a price).
 - List in assumptions every choice you made that the owner might disagree with.
 - confidence is your honest probability (0 to 1) that this design is right."""
 
@@ -90,7 +103,12 @@ def _data_block(tag: str, payload: Any) -> str:
     return f"<{tag}>\n{text}\n</{tag}>"
 
 
-def sheet_summary(file: str, profile: dict[str, Any]) -> dict[str, Any]:
+def sheet_summary(
+    file: str, profile: dict[str, Any], formulas: dict[str, str] | None = None
+) -> dict[str, Any]:
+    """What the design step sees of one sheet. ``formulas``: header -> the column's
+    spreadsheet formula in column names (ADR-32), so the design keeps those columns."""
+    formulas = formulas or {}
     return {
         "file": file,
         "sheet": profile["name"],
@@ -104,6 +122,7 @@ def sheet_summary(file: str, profile: dict[str, Any]) -> dict[str, Any]:
                 "fits": {k: v for k, v in c["fits"].items() if v},
                 **({"date_order": c["date_order"]} if c.get("date_order") else {}),
                 **({"currency_symbol": True} if c.get("has_currency_symbol") else {}),
+                **({"formula": formulas[c["name"]]} if c["name"] in formulas else {}),
             }
             for c in profile["columns"]
         ],

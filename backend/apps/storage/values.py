@@ -77,9 +77,9 @@ def clean_values(table: Table, incoming: Any, *, creating: bool) -> CleanedValue
             result.add_error(str(key)[:60], "This field doesn't exist in this table.")
 
     for f in table.fields:
-        if f.balance is not None or f.generated is not None:
-            # Worked out (ADR-29) or numbered by the server (ADR-30), never typed in; a
-            # value sent for it is ignored.
+        if f.computed or f.generated is not None:
+            # Worked out live (ADR-29, ADR-32) or numbered by the server (ADR-30), never
+            # typed in; a value sent for it is ignored.
             continue
         present = f.id in incoming
         if not present and not creating:
@@ -88,7 +88,9 @@ def clean_values(table: Table, incoming: Any, *, creating: bool) -> CleanedValue
         blank = raw is None or (
             f.type == LogicalType.TEXT and isinstance(raw, str) and not raw.strip()
         )
-        if blank and f.required:
+        if blank and f.required and not (creating and not present and _filled(f)):
+            # A filled-in value (ADR-32) left out of a new record is worked out by the store,
+            # which checks it is there afterwards.
             result.add_error(f.id, REQUIRED)
             continue
         try:
@@ -101,6 +103,10 @@ def clean_values(table: Table, incoming: Any, *, creating: bool) -> CleanedValue
         else:
             result.scalars[f.id] = value
     return result
+
+
+def _filled(f: FieldDef) -> bool:
+    return f.rule is not None and f.rule.kind == "fill"
 
 
 def canonicalize(f: FieldDef, raw: Any) -> Any:

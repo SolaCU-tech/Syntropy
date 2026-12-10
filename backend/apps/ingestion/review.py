@@ -19,6 +19,7 @@ GROUP_TITLES = {
     "orphan_link": "Names that don't match",
     "reconciliation_mismatch": "Numbers that don't add up",
     "design": "Things to check in the design",
+    "rule_mismatch": "Worked-out values your file disagrees with",
     "qa_flag": "Our independent check found",
     "low_confidence": "How sure we are",
 }

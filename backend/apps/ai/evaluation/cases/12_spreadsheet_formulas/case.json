@@ -1,0 +1,544 @@
+{
+ "title": "A workbook whose values are spreadsheet formulas",
+ "tests": "Worked-out fields from the owner's formulas (ADR-32), in any business: a price chosen by sales channel and looked up from the product, row arithmetic, and totals per product and customer that leave out cancelled sales. The file was never opened in a spreadsheet program, so formula cells have no saved results.",
+ "business": {
+  "name": "CareWell Pharmacy",
+  "business_type": "pharmacy",
+  "description": "Pharmacy. Clinics buy in bulk at the bulk price; walk-in customers pay the retail price. My spreadsheet works out prices, totals and profit with formulas.",
+  "quick_facts": [
+   "I track sales",
+   "I track customers"
+  ],
+  "currency": "NGN"
+ },
+ "workbook": {
+  "name": "pharmacy.xlsx",
+  "sheets": {
+   "Products": [
+    [
+     "Product",
+     "Retail_Price",
+     "Bulk_Price",
+     "Unit_Cost",
+     "Units_Sold",
+     "Revenue"
+    ],
+    [
+     "Paracetamol 500mg (pack)",
+     500,
+     420,
+     300,
+     "=SUMIFS(Sales!$E$2:$E$7, Sales!$C$2:$C$7, A2, Sales!$J$2:$J$7, \"<>Cancelled\")",
+     "=SUMIFS(Sales!$G$2:$G$7, Sales!$C$2:$C$7, A2, Sales!$J$2:$J$7, \"<>Cancelled\")"
+    ],
+    [
+     "Amoxicillin 250mg",
+     1800,
+     1600,
+     1200,
+     "=SUMIFS(Sales!$E$2:$E$7, Sales!$C$2:$C$7, A3, Sales!$J$2:$J$7, \"<>Cancelled\")",
+     "=SUMIFS(Sales!$G$2:$G$7, Sales!$C$2:$C$7, A3, Sales!$J$2:$J$7, \"<>Cancelled\")"
+    ],
+    [
+     "ORS sachet",
+     150,
+     120,
+     80,
+     "=SUMIFS(Sales!$E$2:$E$7, Sales!$C$2:$C$7, A4, Sales!$J$2:$J$7, \"<>Cancelled\")",
+     "=SUMIFS(Sales!$G$2:$G$7, Sales!$C$2:$C$7, A4, Sales!$J$2:$J$7, \"<>Cancelled\")"
+    ]
+   ],
+   "Customers": [
+    [
+     "Customer",
+     "Type",
+     "Total_Orders",
+     "Lifetime_Spend"
+    ],
+    [
+     "Mercy Clinic",
+     "Clinic",
+     "=COUNTIF(Sales!$B$2:$B$7, A2)",
+     "=SUMIFS(Sales!$G$2:$G$7, Sales!$B$2:$B$7, A2, Sales!$J$2:$J$7, \"<>Cancelled\")"
+    ],
+    [
+     "Tunde Bello",
+     "Walk-in",
+     "=COUNTIF(Sales!$B$2:$B$7, A3)",
+     "=SUMIFS(Sales!$G$2:$G$7, Sales!$B$2:$B$7, A3, Sales!$J$2:$J$7, \"<>Cancelled\")"
+    ]
+   ],
+   "Sales": [
+    [
+     "Receipt",
+     "Customer",
+     "Product",
+     "Channel",
+     "Qty",
+     "Unit_Price",
+     "Net_Amount",
+     "Cost",
+     "Profit",
+     "Status"
+    ],
+    [
+     "RX-001",
+     "Mercy Clinic",
+     "Paracetamol 500mg (pack)",
+     "Clinic Supply",
+     20,
+     "=IF(D2=\"Clinic Supply\",INDEX(Products!$C$2:$C$4,MATCH(C2,Products!$A$2:$A$4,0)),INDEX(Products!$B$2:$B$4,MATCH(C2,Products!$A$2:$A$4,0)))",
+     "=E2*F2",
+     "=E2*INDEX(Products!$D$2:$D$4,MATCH(C2,Products!$A$2:$A$4,0))",
+     "=G2-H2",
+     "Completed"
+    ],
+    [
+     "RX-002",
+     "Tunde Bello",
+     "Paracetamol 500mg (pack)",
+     "Counter",
+     2,
+     "=IF(D3=\"Clinic Supply\",INDEX(Products!$C$2:$C$4,MATCH(C3,Products!$A$2:$A$4,0)),INDEX(Products!$B$2:$B$4,MATCH(C3,Products!$A$2:$A$4,0)))",
+     "=E3*F3",
+     "=E3*INDEX(Products!$D$2:$D$4,MATCH(C3,Products!$A$2:$A$4,0))",
+     "=G3-H3",
+     "Completed"
+    ],
+    [
+     "RX-003",
+     "Tunde Bello",
+     "ORS sachet",
+     "Counter",
+     5,
+     "=IF(D4=\"Clinic Supply\",INDEX(Products!$C$2:$C$4,MATCH(C4,Products!$A$2:$A$4,0)),INDEX(Products!$B$2:$B$4,MATCH(C4,Products!$A$2:$A$4,0)))",
+     "=E4*F4",
+     "=E4*INDEX(Products!$D$2:$D$4,MATCH(C4,Products!$A$2:$A$4,0))",
+     "=G4-H4",
+     "Completed"
+    ],
+    [
+     "RX-004",
+     "Mercy Clinic",
+     "Amoxicillin 250mg",
+     "Clinic Supply",
+     10,
+     "=IF(D5=\"Clinic Supply\",INDEX(Products!$C$2:$C$4,MATCH(C5,Products!$A$2:$A$4,0)),INDEX(Products!$B$2:$B$4,MATCH(C5,Products!$A$2:$A$4,0)))",
+     "=E5*F5",
+     "=E5*INDEX(Products!$D$2:$D$4,MATCH(C5,Products!$A$2:$A$4,0))",
+     "=G5-H5",
+     "Completed"
+    ],
+    [
+     "RX-005",
+     "Tunde Bello",
+     "Amoxicillin 250mg",
+     "Counter",
+     1,
+     "=IF(D6=\"Clinic Supply\",INDEX(Products!$C$2:$C$4,MATCH(C6,Products!$A$2:$A$4,0)),INDEX(Products!$B$2:$B$4,MATCH(C6,Products!$A$2:$A$4,0)))",
+     "=E6*F6",
+     "=E6*INDEX(Products!$D$2:$D$4,MATCH(C6,Products!$A$2:$A$4,0))",
+     "=G6-H6",
+     "Cancelled"
+    ],
+    [
+     "RX-006",
+     "Mercy Clinic",
+     "ORS sachet",
+     "Clinic Supply",
+     50,
+     "=IF(D7=\"Clinic Supply\",INDEX(Products!$C$2:$C$4,MATCH(C7,Products!$A$2:$A$4,0)),INDEX(Products!$B$2:$B$4,MATCH(C7,Products!$A$2:$A$4,0)))",
+     "=E7*F7",
+     "=E7*INDEX(Products!$D$2:$D$4,MATCH(C7,Products!$A$2:$A$4,0))",
+     "=G7-H7",
+     "Completed"
+    ]
+   ]
+  }
+ },
+ "files": [
+  "pharmacy.xlsx"
+ ],
+ "expected": {
+  "tables": [
+   {
+    "label": "Products",
+    "aliases": [
+     "Medicines",
+     "Drugs"
+    ],
+    "fields": [
+     {
+      "label": "Name",
+      "aliases": [
+       "Product"
+      ],
+      "type": "text"
+     },
+     {
+      "label": "Retail price",
+      "aliases": [
+       "Retail_Price"
+      ],
+      "type": "decimal"
+     },
+     {
+      "label": "Bulk price",
+      "aliases": [
+       "Bulk_Price",
+       "Wholesale price"
+      ],
+      "type": "decimal"
+     },
+     {
+      "label": "Unit cost",
+      "aliases": [
+       "Unit_Cost",
+       "Cost"
+      ],
+      "type": "decimal"
+     },
+     {
+      "label": "Units sold",
+      "aliases": [
+       "Units_Sold"
+      ],
+      "type": "integer",
+      "rule": "total"
+     },
+     {
+      "label": "Revenue",
+      "aliases": [],
+      "type": "decimal",
+      "rule": "total"
+     }
+    ]
+   },
+   {
+    "label": "Customers",
+    "aliases": [
+     "Clients"
+    ],
+    "fields": [
+     {
+      "label": "Name",
+      "aliases": [
+       "Customer"
+      ],
+      "type": "text"
+     },
+     {
+      "label": "Total orders",
+      "aliases": [
+       "Total_Orders",
+       "Orders"
+      ],
+      "type": "integer",
+      "rule": "total"
+     },
+     {
+      "label": "Lifetime spend",
+      "aliases": [
+       "Lifetime_Spend"
+      ],
+      "type": "decimal",
+      "rule": "total"
+     }
+    ]
+   },
+   {
+    "label": "Sales",
+    "aliases": [
+     "Orders",
+     "Receipts"
+    ],
+    "fields": [
+     {
+      "label": "Receipt",
+      "aliases": [
+       "Receipt number"
+      ],
+      "type": "text",
+      "unique": true
+     },
+     {
+      "label": "Customer",
+      "aliases": [],
+      "type": "reference"
+     },
+     {
+      "label": "Product",
+      "aliases": [],
+      "type": "reference"
+     },
+     {
+      "label": "Qty",
+      "aliases": [
+       "Quantity"
+      ],
+      "type": "integer"
+     },
+     {
+      "label": "Unit price",
+      "aliases": [
+       "Unit_Price",
+       "Price"
+      ],
+      "type": "decimal",
+      "rule": "fill"
+     },
+     {
+      "label": "Net amount",
+      "aliases": [
+       "Net_Amount",
+       "Amount",
+       "Total"
+      ],
+      "type": "decimal",
+      "rule": "formula"
+     },
+     {
+      "label": "Cost",
+      "aliases": [],
+      "type": "decimal",
+      "rule": "fill"
+     },
+     {
+      "label": "Profit",
+      "aliases": [],
+      "type": "decimal",
+      "rule": "formula"
+     }
+    ]
+   }
+  ],
+  "relationships": [
+   {
+    "from": "Sales",
+    "to": "Customers"
+   },
+   {
+    "from": "Sales",
+    "to": "Products"
+   }
+  ],
+  "counts": {
+   "Products": 3,
+   "Customers": 2,
+   "Sales": 6
+  },
+  "totals": [],
+  "review_items": {}
+ },
+ "gold_proposal": {
+  "abstain": false,
+  "business_summary": "A pharmacy selling to clinics in bulk and walk-in customers.",
+  "confidence": 0.9,
+  "assumptions": [],
+  "tables": [
+   {
+    "label": "Products",
+    "icon": "pill",
+    "source_file": "pharmacy.xlsx",
+    "source_sheet": "Products",
+    "one_record_per": "row",
+    "fields": [
+     {
+      "label": "Name",
+      "kind": "text",
+      "source_column": "Product",
+      "required": true,
+      "unique": true,
+      "role": "title"
+     },
+     {
+      "label": "Retail price",
+      "kind": "money",
+      "source_column": "Retail_Price",
+      "required": false,
+      "unique": false,
+      "role": "money"
+     },
+     {
+      "label": "Bulk price",
+      "kind": "money",
+      "source_column": "Bulk_Price",
+      "required": false,
+      "unique": false,
+      "role": "money"
+     },
+     {
+      "label": "Unit cost",
+      "kind": "money",
+      "source_column": "Unit_Cost",
+      "required": false,
+      "unique": false,
+      "role": "money"
+     },
+     {
+      "label": "Units sold",
+      "kind": "integer",
+      "source_column": "Units_Sold",
+      "required": false,
+      "unique": false,
+      "role": "quantity"
+     },
+     {
+      "label": "Revenue",
+      "kind": "money",
+      "source_column": "Revenue",
+      "required": false,
+      "unique": false,
+      "role": "money"
+     }
+    ]
+   },
+   {
+    "label": "Customers",
+    "icon": "users",
+    "source_file": "pharmacy.xlsx",
+    "source_sheet": "Customers",
+    "one_record_per": "row",
+    "fields": [
+     {
+      "label": "Name",
+      "kind": "text",
+      "source_column": "Customer",
+      "required": true,
+      "unique": true,
+      "role": "title"
+     },
+     {
+      "label": "Type",
+      "kind": "enum",
+      "source_column": "Type",
+      "required": false,
+      "unique": false,
+      "role": null,
+      "options": [
+       "Clinic",
+       "Walk-in"
+      ]
+     },
+     {
+      "label": "Total orders",
+      "kind": "integer",
+      "source_column": "Total_Orders",
+      "required": false,
+      "unique": false,
+      "role": "quantity"
+     },
+     {
+      "label": "Lifetime spend",
+      "kind": "money",
+      "source_column": "Lifetime_Spend",
+      "required": false,
+      "unique": false,
+      "role": "money"
+     }
+    ]
+   },
+   {
+    "label": "Sales",
+    "icon": "receipt",
+    "source_file": "pharmacy.xlsx",
+    "source_sheet": "Sales",
+    "one_record_per": "row",
+    "fields": [
+     {
+      "label": "Receipt",
+      "kind": "text",
+      "source_column": "Receipt",
+      "required": true,
+      "unique": true,
+      "role": "title"
+     },
+     {
+      "label": "Customer",
+      "kind": "link",
+      "source_column": "Customer",
+      "required": false,
+      "unique": false,
+      "role": null,
+      "links_to": "Customers",
+      "link_sentence": "Each sale is to one customer"
+     },
+     {
+      "label": "Product",
+      "kind": "link",
+      "source_column": "Product",
+      "required": true,
+      "unique": false,
+      "role": null,
+      "links_to": "Products",
+      "link_sentence": "Each sale is of one product"
+     },
+     {
+      "label": "Channel",
+      "kind": "enum",
+      "source_column": "Channel",
+      "required": false,
+      "unique": false,
+      "role": null,
+      "options": [
+       "Clinic Supply",
+       "Counter"
+      ]
+     },
+     {
+      "label": "Qty",
+      "kind": "integer",
+      "source_column": "Qty",
+      "required": true,
+      "unique": false,
+      "role": "quantity"
+     },
+     {
+      "label": "Unit price",
+      "kind": "money",
+      "source_column": "Unit_Price",
+      "required": false,
+      "unique": false,
+      "role": "money"
+     },
+     {
+      "label": "Net amount",
+      "kind": "money",
+      "source_column": "Net_Amount",
+      "required": false,
+      "unique": false,
+      "role": "money"
+     },
+     {
+      "label": "Cost",
+      "kind": "money",
+      "source_column": "Cost",
+      "required": false,
+      "unique": false,
+      "role": "money"
+     },
+     {
+      "label": "Profit",
+      "kind": "money",
+      "source_column": "Profit",
+      "required": false,
+      "unique": false,
+      "role": "money"
+     },
+     {
+      "label": "Status",
+      "kind": "enum",
+      "source_column": "Status",
+      "required": false,
+      "unique": false,
+      "role": "status",
+      "options": [
+       "Completed",
+       "Cancelled"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -37,7 +37,8 @@ from apps.schema_registry.ssd import (
 )
 from apps.tenancy.models import Workspace
 
-from . import balances
+from . import balances, fills
+from .computed import computed_values
 from .errors import (
     DuplicateValue,
     ImportValidationError,
@@ -48,6 +49,7 @@ from .errors import (
     RecordValidationError,
     VersionConflict,
 )
+from .flags import flag_changes
 from .models import BusinessRecord, RecordRelationship, UniqueValue
 from .schema import ActiveSchema, active_schema
 from .values import CleanedValues, clean_values, reference_fields, unique_fields, unique_key
@@ -119,9 +121,7 @@ class JsonbRecordStore:
             versions.update(
                 SchemaVersion.objects.filter(pk__in=missing).values_list("pk", "number")
             )
-        computed = balances.balance_values(
-            self.schema.ssd, self.workspace.pk, table, [r.id for r in rows]
-        )
+        computed = computed_values(self.schema.ssd, self.workspace.pk, table, [r.id for r in rows])
         return [
             self._stored(
                 table, row, links[row.id], versions[row.schema_version_id], computed.get(row.id)
@@ -178,6 +178,18 @@ class JsonbRecordStore:
         if cleaned.errors:
             raise RecordValidationError(details=cleaned.errors)
         self._check_link_targets(cleaned)
+        current = {**cleaned.scalars, **{k: str(v) for k, v in cleaned.links.items() if v}}
+        filled = fills.apply(
+            self.workspace,
+            table,
+            current,
+            sent=set(values) if isinstance(values, dict) else set(),
+            changed=None,
+            actor=actor,
+            ssd=self.schema.ssd,
+        )
+        self._check_filled(table, filled, {**cleaned.scalars, **filled.values})
+        cleaned.scalars.update(filled.values)
 
         data = {k: v for k, v in cleaned.scalars.items() if v is not None}
         try:
@@ -196,12 +208,37 @@ class JsonbRecordStore:
                 row.save(force_insert=True)
                 self._claim_unique_values(table_id, unique_fields(table), [(row.id, data)])
                 self._write_links(table, row.id, cleaned.links)
-                self._audit("record_created", "Added", table, row, actor)
+                self._record_changes(table, row.id, filled)
+                extra = self._changes_data(filled)
+                self._audit("record_created", "Added", table, row, actor, extra or None)
         except IntegrityError as exc:
             raise self._translate(exc, cleaned) from None
         links = {f: str(t) for f, t in cleaned.links.items() if t is not None}
-        computed = balances.balance_values(self.schema.ssd, self.workspace.pk, table, [row.id])
+        computed = computed_values(self.schema.ssd, self.workspace.pk, table, [row.id])
         return self._stored(table, row, links, self.schema.version.number, computed.get(row.id))
+
+    @staticmethod
+    def _check_filled(table: Table, filled: fills.FillResult, values: dict[str, Any]) -> None:
+        errors = dict(filled.errors)
+        for f in fills.fill_fields(table):
+            if f.required and values.get(f.id) is None and f.id not in errors:
+                errors[f.id] = ["This field is required."]
+        if errors:
+            raise RecordValidationError(details=errors)
+
+    def _record_changes(self, table: Table, record_id: UUID, filled: fills.FillResult) -> None:
+        flag_changes(self.workspace, table.id, record_id, [c.reason() for c in filled.changes])
+
+    @staticmethod
+    def _changes_data(filled: fills.FillResult) -> dict[str, Any]:
+        if not filled.changes:
+            return {}
+        return {
+            "changed_by_hand": [
+                {"field": c.field.id, "worked_out": str(c.worked_out), "entered": str(c.entered)}
+                for c in filled.changes
+            ]
+        }
 
     def _number(self, table: Table, datas: list[dict[str, Any]]) -> None:
         """Give each new record its record numbers (ADR-30), in order. Call inside the saving
@@ -253,10 +290,13 @@ class JsonbRecordStore:
         try:
             with transaction.atomic():
                 before = dict(self._get_row(table.id, record_id).data)
-                row = self._update_locked(table, record_id, cleaned, expected_version, actor)
+                row, filled = self._update_locked(
+                    table, record_id, cleaned, expected_version, actor
+                )
                 changed = audit_changes(before, row.data)
                 if changed or cleaned.links:
-                    self._audit("record_updated", "Edited", table, row, actor, {"changed": changed})
+                    data = {"changed": changed, **self._changes_data(filled)}
+                    self._audit("record_updated", "Edited", table, row, actor, data)
         except IntegrityError as exc:
             raise self._translate(exc, cleaned) from None
         return self.hydrate(table_id, [row])[0]
@@ -268,7 +308,7 @@ class JsonbRecordStore:
         cleaned: CleanedValues,
         expected_version: int,
         actor,
-    ) -> BusinessRecord:
+    ) -> tuple[BusinessRecord, fills.FillResult]:
         table_id = table.id
         row = self._get_row(table_id, record_id, lock=True)
         if row.version != expected_version:
@@ -283,6 +323,9 @@ class JsonbRecordStore:
                 data.pop(field_id, None)
             else:
                 data[field_id] = value
+        filled = self._fill_on_update(table, row, data, cleaned, actor)
+        for field_id, value in filled.values.items():
+            data[field_id] = value
         changed_unique = [f for f in unique_fields(table) if row.data.get(f.id) != data.get(f.id)]
         if changed_unique:
             UniqueValue.objects.filter(
@@ -304,7 +347,48 @@ class JsonbRecordStore:
         row.schema_version = self.schema.version
         row.updated_by = actor
         row.save(update_fields=["data", "version", "schema_version", "updated_by", "updated_at"])
-        return row
+        self._record_changes(table, row.id, filled)
+        return row, filled
+
+    def _fill_on_update(
+        self, table: Table, row: BusinessRecord, data: dict, cleaned: CleanedValues, actor
+    ) -> fills.FillResult:
+        """Fill in again what an edit changed the inputs of (ADR-32)."""
+        if not fills.fill_fields(table):
+            return fills.FillResult()
+        ref_fields = {
+            self.schema.relationship_by_field[f.id].id: f.id for f in reference_fields(table)
+        }
+        old_links = {
+            ref_fields[rel]: str(to)
+            for rel, to in RecordRelationship.objects.filter(
+                workspace=self.workspace,
+                from_record_id=row.id,
+                relationship_id__in=list(ref_fields),
+            ).values_list("relationship_id", "to_record_id")
+        }
+        links = dict(old_links)
+        for fid, target in cleaned.links.items():
+            if target is None:
+                links.pop(fid, None)
+            else:
+                links[fid] = str(target)
+        changed = {fid for fid in cleaned.scalars if row.data.get(fid) != data.get(fid)}
+        changed |= {fid for fid in cleaned.links if old_links.get(fid) != links.get(fid)}
+        # Only values the person actually changed count as typed in: an edit form sends
+        # every field, and an untouched price should follow a newly picked product.
+        filled = fills.apply(
+            self.workspace,
+            table,
+            {**data, **links},
+            sent={fid for fid in cleaned.scalars if row.data.get(fid) != data.get(fid)},
+            changed=changed,
+            actor=actor,
+            ssd=self.schema.ssd,
+        )
+        if filled.errors:
+            raise RecordValidationError(details=filled.errors)
+        return filled
 
     # Deleting
 
@@ -458,6 +542,7 @@ class JsonbRecordStore:
                     if t is not None
                 ]
                 RecordRelationship.objects.bulk_create(links, batch_size=IMPORT_BATCH_SIZE)
+                self._fill_import(validated, all_records)
                 # Imported stock counts are counts as of now: movements in the same import
                 # are already reflected in them (ADR-29).
                 for (table, _cleaned), records in zip(validated, all_records, strict=True):
@@ -478,6 +563,50 @@ class JsonbRecordStore:
                 ) from None
             raise
         return planned_ids
+
+    def _fill_import(self, validated: list[tuple[Table, list[CleanedValues]]], all_records) -> None:
+        """Fill in values imported rows left blank (ADR-32), once every record and link of
+        the import is in place (inside its transaction). Values in the file are kept: they
+        are what was charged at the time. Two passes, so a value can read one filled in
+        on another table."""
+        if not any(fills.fill_fields(table) for table, _rows in validated):
+            return
+        for _ in range(2):
+            for (table, cleaned_rows), records in zip(validated, all_records, strict=True):
+                fields = fills.fill_fields(table)
+                if not fields:
+                    continue
+                changed = []
+                for cleaned, record in zip(cleaned_rows, records, strict=True):
+                    if all(record.data.get(f.id) is not None for f in fields):
+                        continue
+                    current = {
+                        **record.data,
+                        **{k: str(v) for k, v in cleaned.links.items() if v},
+                    }
+                    worked = fills.work_out(self.workspace, table, current, ssd=self.schema.ssd)
+                    new = {
+                        fid: v
+                        for fid, v in worked.items()
+                        if v is not None and record.data.get(fid) is None
+                    }
+                    if new:
+                        record.data = {**record.data, **new}
+                        record.version += 1
+                        changed.append(record)
+                if changed:
+                    BusinessRecord.objects.bulk_update(
+                        changed, ["data", "version"], batch_size=IMPORT_BATCH_SIZE
+                    )
+        for table, records in zip((t for t, _ in validated), all_records, strict=True):
+            missing = {
+                i: {f.id: ["This field is required."]}
+                for i, record in enumerate(records)
+                for f in fills.fill_fields(table)
+                if f.required and record.data.get(f.id) is None
+            }
+            if missing:
+                raise ImportValidationError(missing, table_id=table.id)
 
     def _validate_import(
         self,

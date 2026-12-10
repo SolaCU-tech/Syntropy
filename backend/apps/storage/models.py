@@ -185,6 +185,7 @@ class RecordFlag(models.Model):
 
     class Kind(models.TextChoices):
         NEEDS_CHECK = "needs_check", "Needs check"
+        CHANGED_BY_HAND = "changed_by_hand", "Changed by hand"
 
     workspace = models.ForeignKey(
         Workspace, on_delete=models.PROTECT, related_name="+", db_index=False
