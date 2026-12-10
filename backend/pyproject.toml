@@ -18,8 +18,12 @@ ignore = []
 "config/settings.py" = ["S105"]
 # Benchmark SQL interpolates only identifiers that physical.q() has validated.
 "apps/storage/benchmark/*" = ["S608"]
+# Golden case builders: seeded test data (not secrets), long sample lists and formulas, and
+# LibreOffice run on the case's own files.
+"apps/golden/build/*" = ["E501", "S311", "S603"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings_test"
 python_files = ["test_*.py", "tests.py"]
 addopts = "-ra --strict-markers"
+markers = ["golden: golden workbooks run end to end (apps/golden)"]

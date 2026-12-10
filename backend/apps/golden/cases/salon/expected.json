@@ -1,0 +1,1227 @@
+{
+ "tables": {
+  "Services": {
+   "key": "Service",
+   "records": {
+    "Wash & set": {
+     "Service": "Wash & set",
+     "Category": "Hair",
+     "Price": 6500,
+     "Duration (mins)": 60
+    },
+    "Knotless braids (medium)": {
+     "Service": "Knotless braids (medium)",
+     "Category": "Hair",
+     "Price": 25000,
+     "Duration (mins)": 300
+    },
+    "Silk press": {
+     "Service": "Silk press",
+     "Category": "Hair",
+     "Price": 15000,
+     "Duration (mins)": 120
+    },
+    "Barbing & lining": {
+     "Service": "Barbing & lining",
+     "Category": "Barbing",
+     "Price": 4000,
+     "Duration (mins)": 30
+    },
+    "Gel manicure": {
+     "Service": "Gel manicure",
+     "Category": "Nails",
+     "Price": 8000,
+     "Duration (mins)": 45
+    },
+    "Acrylic full set": {
+     "Service": "Acrylic full set",
+     "Category": "Nails",
+     "Price": 15000,
+     "Duration (mins)": 90
+    },
+    "Pedicure": {
+     "Service": "Pedicure",
+     "Category": "Nails",
+     "Price": 7000,
+     "Duration (mins)": 50
+    },
+    "Full face makeup": {
+     "Service": "Full face makeup",
+     "Category": "Makeup",
+     "Price": 20000,
+     "Duration (mins)": 75
+    }
+   },
+   "text": []
+  },
+  "Stylists": {
+   "key": "Stylist",
+   "records": {
+    "Tolu": {
+     "Stylist": "Tolu",
+     "Phone": "08099887766",
+     "Commission": 0.1
+    },
+    "Blessing": {
+     "Stylist": "Blessing",
+     "Phone": "08122334455",
+     "Commission": 0.12
+    },
+    "Ahmed": {
+     "Stylist": "Ahmed",
+     "Phone": "07033445566",
+     "Commission": 0.08
+    },
+    "Kiki": {
+     "Stylist": "Kiki",
+     "Phone": "09055667788",
+     "Commission": 0.15
+    }
+   },
+   "text": [
+    "Phone"
+   ]
+  },
+  "Clients": {
+   "key": "Client",
+   "records": {
+    "Kemi Bankole": {
+     "Client": "Kemi Bankole",
+     "Visits": 8,
+     "Total spent": 98500
+    },
+    "Ivie Osa": {
+     "Client": "Ivie Osa",
+     "Visits": 9,
+     "Total spent": 112500
+    },
+    "Dami Bello": {
+     "Client": "Dami Bello",
+     "Visits": 10,
+     "Total spent": 106000
+    },
+    "Chioma Eze": {
+     "Client": "Chioma Eze",
+     "Visits": 7,
+     "Total spent": 82000
+    },
+    "Ada Lawal": {
+     "Client": "Ada Lawal",
+     "Visits": 4,
+     "Total spent": 26500
+    },
+    "Funke Ade": {
+     "Client": "Funke Ade",
+     "Visits": 12,
+     "Total spent": 128000
+    },
+    "Ejiro Okoro": {
+     "Client": "Ejiro Okoro",
+     "Visits": 11,
+     "Total spent": 85000
+    },
+    "Jadesola King": {
+     "Client": "Jadesola King",
+     "Visits": 10,
+     "Total spent": 83000
+    },
+    "Bisi Ogun": {
+     "Client": "Bisi Ogun",
+     "Visits": 4,
+     "Total spent": 21000
+    },
+    "Hadiza Musa": {
+     "Client": "Hadiza Musa",
+     "Visits": 5,
+     "Total spent": 44000
+    }
+   },
+   "text": []
+  },
+  "Appointments": {
+   "key": "#row",
+   "records": {
+    "2": {
+     "Date": "2026-09-02",
+     "Client": "Kemi Bankole",
+     "Service": "Barbing & lining",
+     "Stylist": "Ahmed",
+     "Price": 4000,
+     "Discount": null,
+     "Total": 4000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "3": {
+     "Date": "2026-09-03",
+     "Client": "Ivie Osa",
+     "Service": "Gel manicure",
+     "Stylist": "Ahmed",
+     "Price": 8000,
+     "Discount": 500,
+     "Total": 7500,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "4": {
+     "Date": "2026-09-07",
+     "Client": "Dami Bello",
+     "Service": "Full face makeup",
+     "Stylist": "Blessing",
+     "Price": 20000,
+     "Discount": 1000,
+     "Total": 19000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "5": {
+     "Date": "2026-09-08",
+     "Client": "Kemi Bankole",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Kiki",
+     "Price": 25000,
+     "Discount": 1000,
+     "Total": 24000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "6": {
+     "Date": "2026-09-09",
+     "Client": "Ivie Osa",
+     "Service": "Pedicure",
+     "Stylist": "Kiki",
+     "Price": 7000,
+     "Discount": 1000,
+     "Total": 6000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "7": {
+     "Date": "2026-09-09",
+     "Client": "Kemi Bankole",
+     "Service": "Wash & set",
+     "Stylist": "Tolu",
+     "Price": 6500,
+     "Discount": 1000,
+     "Total": 5500,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "8": {
+     "Date": "2026-09-10",
+     "Client": "Ivie Osa",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Blessing",
+     "Price": 25000,
+     "Discount": null,
+     "Total": 25000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "9": {
+     "Date": "2026-09-11",
+     "Client": "Chioma Eze",
+     "Service": "Gel manicure",
+     "Stylist": "Blessing",
+     "Price": 8000,
+     "Discount": null,
+     "Total": 8000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "10": {
+     "Date": "2026-09-14",
+     "Client": "Ada Lawal",
+     "Service": "Silk press",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "POS",
+     "Status": "Cancelled"
+    },
+    "11": {
+     "Date": "2026-09-16",
+     "Client": "Ivie Osa",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Blessing",
+     "Price": 25000,
+     "Discount": null,
+     "Total": 25000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "12": {
+     "Date": "2026-09-20",
+     "Client": "Dami Bello",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Tolu",
+     "Price": 25000,
+     "Discount": 500,
+     "Total": 24500,
+     "Paid by": "Cash",
+     "Status": "No show"
+    },
+    "13": {
+     "Date": "2026-09-20",
+     "Client": "Funke Ade",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Blessing",
+     "Price": 25000,
+     "Discount": null,
+     "Total": 25000,
+     "Paid by": "POS",
+     "Status": "No show"
+    },
+    "14": {
+     "Date": "2026-09-20",
+     "Client": "Funke Ade",
+     "Service": "Silk press",
+     "Stylist": "Blessing",
+     "Price": 15000,
+     "Discount": 1000,
+     "Total": 14000,
+     "Paid by": "POS",
+     "Status": "Cancelled"
+    },
+    "15": {
+     "Date": "2026-09-21",
+     "Client": "Chioma Eze",
+     "Service": "Gel manicure",
+     "Stylist": "Blessing",
+     "Price": 8000,
+     "Discount": null,
+     "Total": 8000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "16": {
+     "Date": "2026-09-25",
+     "Client": "Funke Ade",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Ahmed",
+     "Price": 25000,
+     "Discount": null,
+     "Total": 25000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "17": {
+     "Date": "2026-09-25",
+     "Client": "Ejiro Okoro",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Tolu",
+     "Price": 25000,
+     "Discount": null,
+     "Total": 25000,
+     "Paid by": "Cash",
+     "Status": "Cancelled"
+    },
+    "18": {
+     "Date": "2026-09-26",
+     "Client": "Ejiro Okoro",
+     "Service": "Acrylic full set",
+     "Stylist": "Kiki",
+     "Price": 15000,
+     "Discount": 1000,
+     "Total": 14000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "19": {
+     "Date": "2026-09-27",
+     "Client": "Jadesola King",
+     "Service": "Wash & set",
+     "Stylist": "Blessing",
+     "Price": 6500,
+     "Discount": null,
+     "Total": 6500,
+     "Paid by": "Cash",
+     "Status": "Cancelled"
+    },
+    "20": {
+     "Date": "2026-09-28",
+     "Client": "Dami Bello",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Blessing",
+     "Price": 25000,
+     "Discount": 1000,
+     "Total": 24000,
+     "Paid by": "Transfer",
+     "Status": "Cancelled"
+    },
+    "21": {
+     "Date": "2026-09-29",
+     "Client": "Ejiro Okoro",
+     "Service": "Full face makeup",
+     "Stylist": "Ahmed",
+     "Price": 20000,
+     "Discount": 500,
+     "Total": 19500,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "22": {
+     "Date": "2026-10-01",
+     "Client": "Ada Lawal",
+     "Service": "Wash & set",
+     "Stylist": "Tolu",
+     "Price": 6500,
+     "Discount": null,
+     "Total": 6500,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "23": {
+     "Date": "2026-10-06",
+     "Client": "Jadesola King",
+     "Service": "Gel manicure",
+     "Stylist": "Kiki",
+     "Price": 8000,
+     "Discount": null,
+     "Total": 8000,
+     "Paid by": "POS",
+     "Status": "Cancelled"
+    },
+    "24": {
+     "Date": "2026-10-06",
+     "Client": "Dami Bello",
+     "Service": "Wash & set",
+     "Stylist": "Blessing",
+     "Price": 6500,
+     "Discount": null,
+     "Total": 6500,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "25": {
+     "Date": "2026-10-07",
+     "Client": "Ejiro Okoro",
+     "Service": "Wash & set",
+     "Stylist": "Blessing",
+     "Price": 6500,
+     "Discount": null,
+     "Total": 6500,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "26": {
+     "Date": "2026-10-09",
+     "Client": "Bisi Ogun",
+     "Service": "Gel manicure",
+     "Stylist": "Ahmed",
+     "Price": 8000,
+     "Discount": 1000,
+     "Total": 7000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "27": {
+     "Date": "2026-10-09",
+     "Client": "Funke Ade",
+     "Service": "Wash & set",
+     "Stylist": "Kiki",
+     "Price": 6500,
+     "Discount": null,
+     "Total": 6500,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "28": {
+     "Date": "2026-10-10",
+     "Client": "Jadesola King",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Tolu",
+     "Price": 25000,
+     "Discount": 1000,
+     "Total": 24000,
+     "Paid by": "Transfer",
+     "Status": "No show"
+    },
+    "29": {
+     "Date": "2026-10-11",
+     "Client": "Dami Bello",
+     "Service": "Acrylic full set",
+     "Stylist": "Tolu",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "30": {
+     "Date": "2026-10-11",
+     "Client": "Bisi Ogun",
+     "Service": "Silk press",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "Cash",
+     "Status": "No show"
+    },
+    "31": {
+     "Date": "2026-10-12",
+     "Client": "Ejiro Okoro",
+     "Service": "Gel manicure",
+     "Stylist": "Tolu",
+     "Price": 8000,
+     "Discount": null,
+     "Total": 8000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "32": {
+     "Date": "2026-10-12",
+     "Client": "Funke Ade",
+     "Service": "Pedicure",
+     "Stylist": "Tolu",
+     "Price": 7000,
+     "Discount": 500,
+     "Total": 6500,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "33": {
+     "Date": "2026-10-13",
+     "Client": "Dami Bello",
+     "Service": "Gel manicure",
+     "Stylist": "Tolu",
+     "Price": 8000,
+     "Discount": null,
+     "Total": 8000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "34": {
+     "Date": "2026-10-14",
+     "Client": "Chioma Eze",
+     "Service": "Acrylic full set",
+     "Stylist": "Tolu",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "35": {
+     "Date": "2026-10-19",
+     "Client": "Jadesola King",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Blessing",
+     "Price": 25000,
+     "Discount": null,
+     "Total": 25000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "36": {
+     "Date": "2026-10-19",
+     "Client": "Ejiro Okoro",
+     "Service": "Silk press",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "37": {
+     "Date": "2026-10-21",
+     "Client": "Hadiza Musa",
+     "Service": "Pedicure",
+     "Stylist": "Tolu",
+     "Price": 7000,
+     "Discount": null,
+     "Total": 7000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "38": {
+     "Date": "2026-10-23",
+     "Client": "Ada Lawal",
+     "Service": "Full face makeup",
+     "Stylist": "Blessing",
+     "Price": 20000,
+     "Discount": null,
+     "Total": 20000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "39": {
+     "Date": "2026-10-25",
+     "Client": "Ejiro Okoro",
+     "Service": "Gel manicure",
+     "Stylist": "Ahmed",
+     "Price": 8000,
+     "Discount": 1000,
+     "Total": 7000,
+     "Paid by": "Transfer",
+     "Status": "No show"
+    },
+    "40": {
+     "Date": "2026-10-27",
+     "Client": "Ejiro Okoro",
+     "Service": "Acrylic full set",
+     "Stylist": "Kiki",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "41": {
+     "Date": "2026-10-27",
+     "Client": "Kemi Bankole",
+     "Service": "Gel manicure",
+     "Stylist": "Tolu",
+     "Price": 8000,
+     "Discount": null,
+     "Total": 8000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "42": {
+     "Date": "2026-10-28",
+     "Client": "Kemi Bankole",
+     "Service": "Full face makeup",
+     "Stylist": "Kiki",
+     "Price": 20000,
+     "Discount": null,
+     "Total": 20000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "43": {
+     "Date": "2026-10-28",
+     "Client": "Dami Bello",
+     "Service": "Silk press",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": 1000,
+     "Total": 14000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "44": {
+     "Date": "2026-10-28",
+     "Client": "Ivie Osa",
+     "Service": "Acrylic full set",
+     "Stylist": "Blessing",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "Cash",
+     "Status": "Cancelled"
+    },
+    "45": {
+     "Date": "2026-10-29",
+     "Client": "Bisi Ogun",
+     "Service": "Silk press",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": 1000,
+     "Total": 14000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "46": {
+     "Date": "2026-10-29",
+     "Client": "Kemi Bankole",
+     "Service": "Silk press",
+     "Stylist": "Tolu",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "47": {
+     "Date": "2026-10-29",
+     "Client": "Kemi Bankole",
+     "Service": "Gel manicure",
+     "Stylist": "Kiki",
+     "Price": 8000,
+     "Discount": 1000,
+     "Total": 7000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "48": {
+     "Date": "2026-10-31",
+     "Client": "Ejiro Okoro",
+     "Service": "Full face makeup",
+     "Stylist": "Blessing",
+     "Price": 20000,
+     "Discount": null,
+     "Total": 20000,
+     "Paid by": "Cash",
+     "Status": "Cancelled"
+    },
+    "49": {
+     "Date": "2026-11-02",
+     "Client": "Ada Lawal",
+     "Service": "Acrylic full set",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "Cash",
+     "Status": "Cancelled"
+    },
+    "50": {
+     "Date": "2026-11-02",
+     "Client": "Chioma Eze",
+     "Service": "Pedicure",
+     "Stylist": "Blessing",
+     "Price": 7000,
+     "Discount": null,
+     "Total": 7000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "51": {
+     "Date": "2026-11-02",
+     "Client": "Funke Ade",
+     "Service": "Wash & set",
+     "Stylist": "Ahmed",
+     "Price": 6500,
+     "Discount": null,
+     "Total": 6500,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "52": {
+     "Date": "2026-11-02",
+     "Client": "Dami Bello",
+     "Service": "Full face makeup",
+     "Stylist": "Tolu",
+     "Price": 20000,
+     "Discount": 500,
+     "Total": 19500,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "53": {
+     "Date": "2026-11-08",
+     "Client": "Funke Ade",
+     "Service": "Pedicure",
+     "Stylist": "Tolu",
+     "Price": 7000,
+     "Discount": 1000,
+     "Total": 6000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "54": {
+     "Date": "2026-11-09",
+     "Client": "Funke Ade",
+     "Service": "Acrylic full set",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": 2000,
+     "Total": 13000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "55": {
+     "Date": "2026-11-10",
+     "Client": "Jadesola King",
+     "Service": "Full face makeup",
+     "Stylist": "Blessing",
+     "Price": 20000,
+     "Discount": 1000,
+     "Total": 19000,
+     "Paid by": "Transfer",
+     "Status": "Cancelled"
+    },
+    "56": {
+     "Date": "2026-11-11",
+     "Client": "Hadiza Musa",
+     "Service": "Gel manicure",
+     "Stylist": "Blessing",
+     "Price": 8000,
+     "Discount": 1000,
+     "Total": 7000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "57": {
+     "Date": "2026-11-11",
+     "Client": "Jadesola King",
+     "Service": "Gel manicure",
+     "Stylist": "Ahmed",
+     "Price": 8000,
+     "Discount": 1000,
+     "Total": 7000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "58": {
+     "Date": "2026-11-12",
+     "Client": "Dami Bello",
+     "Service": "Barbing & lining",
+     "Stylist": "Ahmed",
+     "Price": 4000,
+     "Discount": null,
+     "Total": 4000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "59": {
+     "Date": "2026-11-16",
+     "Client": "Ejiro Okoro",
+     "Service": "Gel manicure",
+     "Stylist": "Blessing",
+     "Price": 8000,
+     "Discount": 1000,
+     "Total": 7000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "60": {
+     "Date": "2026-11-16",
+     "Client": "Hadiza Musa",
+     "Service": "Acrylic full set",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "61": {
+     "Date": "2026-11-17",
+     "Client": "Funke Ade",
+     "Service": "Gel manicure",
+     "Stylist": "Kiki",
+     "Price": 8000,
+     "Discount": null,
+     "Total": 8000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "62": {
+     "Date": "2026-11-17",
+     "Client": "Ivie Osa",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Ahmed",
+     "Price": 25000,
+     "Discount": null,
+     "Total": 25000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "63": {
+     "Date": "2026-11-17",
+     "Client": "Ejiro Okoro",
+     "Service": "Gel manicure",
+     "Stylist": "Kiki",
+     "Price": 8000,
+     "Discount": null,
+     "Total": 8000,
+     "Paid by": "POS",
+     "Status": "Cancelled"
+    },
+    "64": {
+     "Date": "2026-11-20",
+     "Client": "Bisi Ogun",
+     "Service": "Silk press",
+     "Stylist": "Blessing",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "Transfer",
+     "Status": "Cancelled"
+    },
+    "65": {
+     "Date": "2026-11-21",
+     "Client": "Chioma Eze",
+     "Service": "Silk press",
+     "Stylist": "Kiki",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "66": {
+     "Date": "2026-11-21",
+     "Client": "Funke Ade",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Tolu",
+     "Price": 25000,
+     "Discount": null,
+     "Total": 25000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "67": {
+     "Date": "2026-11-22",
+     "Client": "Ivie Osa",
+     "Service": "Barbing & lining",
+     "Stylist": "Ahmed",
+     "Price": 4000,
+     "Discount": 1000,
+     "Total": 3000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "68": {
+     "Date": "2026-11-25",
+     "Client": "Chioma Eze",
+     "Service": "Acrylic full set",
+     "Stylist": "Tolu",
+     "Price": 15000,
+     "Discount": 1000,
+     "Total": 14000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "69": {
+     "Date": "2026-11-26",
+     "Client": "Chioma Eze",
+     "Service": "Silk press",
+     "Stylist": "Tolu",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "70": {
+     "Date": "2026-11-26",
+     "Client": "Funke Ade",
+     "Service": "Wash & set",
+     "Stylist": "Ahmed",
+     "Price": 6500,
+     "Discount": null,
+     "Total": 6500,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "71": {
+     "Date": "2026-11-29",
+     "Client": "Kemi Bankole",
+     "Service": "Silk press",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "72": {
+     "Date": "2026-11-30",
+     "Client": "Hadiza Musa",
+     "Service": "Silk press",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "73": {
+     "Date": "2026-11-30",
+     "Client": "Ivie Osa",
+     "Service": "Gel manicure",
+     "Stylist": "Ahmed",
+     "Price": 8000,
+     "Discount": null,
+     "Total": 8000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "74": {
+     "Date": "2026-12-02",
+     "Client": "Ivie Osa",
+     "Service": "Acrylic full set",
+     "Stylist": "Blessing",
+     "Price": 15000,
+     "Discount": 2000,
+     "Total": 13000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "75": {
+     "Date": "2026-12-04",
+     "Client": "Jadesola King",
+     "Service": "Acrylic full set",
+     "Stylist": "Blessing",
+     "Price": 15000,
+     "Discount": 1000,
+     "Total": 14000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "76": {
+     "Date": "2026-12-05",
+     "Client": "Hadiza Musa",
+     "Service": "Acrylic full set",
+     "Stylist": "Blessing",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "Transfer",
+     "Status": "Cancelled"
+    },
+    "77": {
+     "Date": "2026-12-05",
+     "Client": "Jadesola King",
+     "Service": "Pedicure",
+     "Stylist": "Blessing",
+     "Price": 7000,
+     "Discount": null,
+     "Total": 7000,
+     "Paid by": "Transfer",
+     "Status": "Done"
+    },
+    "78": {
+     "Date": "2026-12-06",
+     "Client": "Jadesola King",
+     "Service": "Silk press",
+     "Stylist": "Tolu",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "79": {
+     "Date": "2026-12-07",
+     "Client": "Funke Ade",
+     "Service": "Knotless braids (medium)",
+     "Stylist": "Blessing",
+     "Price": 25000,
+     "Discount": null,
+     "Total": 25000,
+     "Paid by": "Cash",
+     "Status": "Done"
+    },
+    "80": {
+     "Date": "2026-12-07",
+     "Client": "Dami Bello",
+     "Service": "Full face makeup",
+     "Stylist": "Blessing",
+     "Price": 20000,
+     "Discount": null,
+     "Total": 20000,
+     "Paid by": "POS",
+     "Status": "Done"
+    },
+    "81": {
+     "Date": "2026-12-09",
+     "Client": "Jadesola King",
+     "Service": "Silk press",
+     "Stylist": "Ahmed",
+     "Price": 15000,
+     "Discount": null,
+     "Total": 15000,
+     "Paid by": "POS",
+     "Status": "Done"
+    }
+   },
+   "text": []
+  }
+ },
+ "review": {
+  "must": [
+   {
+    "kind": "unreadable_value",
+    "table": "Appointments",
+    "field": "Discount",
+    "message": "'1k'",
+    "choice": "use_suggestion"
+   },
+   {
+    "kind": "reconciliation_mismatch",
+    "table": "Appointments",
+    "field": "Discount",
+    "message": "adds up",
+    "optional": true
+   }
+  ]
+ },
+ "totals": [
+  {
+   "table": "Appointments",
+   "field": "Total",
+   "value": "1081500.00"
+  },
+  {
+   "table": "Appointments",
+   "field": "Discount",
+   "value": "27500.00"
+  }
+ ],
+ "ask": [
+  {
+   "q": "How much did each stylist bring in?",
+   "query": {
+    "table": "Appointments",
+    "where": {
+     "all": [
+      {
+       "field": "Status",
+       "op": "eq",
+       "value": "Done"
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Stylist"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Total"
+     },
+     {
+      "agg": "count"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "Ahmed",
+     "239000.00",
+     20
+    ],
+    [
+     "Blessing",
+     "243000.00",
+     17
+    ],
+    [
+     "Kiki",
+     "115500.00",
+     9
+    ],
+    [
+     "Tolu",
+     "189000.00",
+     16
+    ]
+   ]
+  },
+  {
+   "q": "Which service category makes the most?",
+   "query": {
+    "table": "Appointments",
+    "where": {
+     "all": [
+      {
+       "field": "Status",
+       "op": "eq",
+       "value": "Done"
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Category",
+      "via": [
+       "Service"
+      ]
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Total"
+     }
+    ],
+    "order_by": [
+     {
+      "by": "m0",
+      "dir": "desc"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "Hair",
+     "391500.00"
+    ],
+    [
+     "Nails",
+     "266000.00"
+    ],
+    [
+     "Makeup",
+     "118000.00"
+    ],
+    [
+     "Barbing",
+     "11000.00"
+    ]
+   ],
+   "ordered": true
+  },
+  {
+   "q": "How many times has Ada Lawal visited?",
+   "query": {
+    "table": "Appointments",
+    "where": {
+     "all": [
+      {
+       "field": "Client",
+       "via": [
+        "Client"
+       ],
+       "op": "contains",
+       "value": "Ada Lawal"
+      }
+     ]
+    },
+    "measures": [
+     {
+      "agg": "count"
+     }
+    ]
+   },
+   "answer": [
+    [
+     4
+    ]
+   ]
+  }
+ ],
+ "new_records": [
+  {
+   "table": "Appointments",
+   "values": {
+    "Date": "2026-12-10",
+    "Client": "Ada Lawal",
+    "Service": "Silk press",
+    "Stylist": "Tolu",
+    "Discount": "1000",
+    "Paid by": "Transfer",
+    "Status": "Done"
+   },
+   "expect": {
+    "Price": "15000.00",
+    "Total": "14000.00"
+   },
+   "effects": [
+    {
+     "table": "Clients",
+     "key": "Client",
+     "record": "Ada Lawal",
+     "field": "Visits",
+     "value": 5
+    },
+    {
+     "table": "Clients",
+     "key": "Client",
+     "record": "Ada Lawal",
+     "field": "Total spent",
+     "value": "40500.00"
+    }
+   ]
+  }
+ ]
+}

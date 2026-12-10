@@ -1,0 +1,81 @@
+Date,Client,Service,Stylist,Price,Discount,Total,Paid By,Status
+02/09/2026,Kemi Bankole,Barbing & lining,Ahmed,"₦4,000",,"4,000",Transfer,Done
+03/09/2026,Ivie Osa,Gel manicure,Ahmed,"₦8,000",₦500,"7,500",Cash,Done
+07/09/2026,Dami Bello,Full face makeup,Blessing,"₦20,000",1k,"19,000",Cash,Done
+08/09/2026,Kemi Bankole,Knotless braids (medium),Kiki,"₦25,000","₦1,000","24,000",Transfer,Done
+09/09/2026,Ivie Osa,Pedicure,Kiki,"₦7,000","₦1,000","6,000",POS,Done
+09/09/2026,Kemi Bankole,Wash & set,Tolu,"₦6,500","₦1,000","5,500",Transfer,Done
+10/09/2026,Ivie Osa,Knotless braids (medium),Blessing,"₦25,000",,"25,000",Cash,Done
+11/09/2026,Chioma Eze,Gel manicure,Blessing,"₦8,000",,"8,000",Transfer,Done
+14/09/2026,Ada Lawal,Silk press,Ahmed,"₦15,000",,"15,000",POS,Cancelled
+16/09/2026,Ivie Osa,Knotless braids (medium),Blessing,"₦25,000",,"25,000",POS,Done
+20/09/2026,Dami Bello,Knotless braids (medium),Tolu,"₦25,000",₦500,"24,500",Cash,No show
+20/09/2026,Funke Ade,Knotless braids (medium),Blessing,"₦25,000",,"25,000",POS,No show
+20/09/2026,Funke Ade,Silk press,Blessing,"₦15,000","₦1,000","14,000",POS,Cancelled
+21/09/2026,Chioma Eze,Gel manicure,Blessing,"₦8,000",,"8,000",Transfer,Done
+25/09/2026,Funke Ade,Knotless braids (medium),Ahmed,"₦25,000",,"25,000",Transfer,Done
+25/09/2026,Ejiro Okoro,Knotless braids (medium),Tolu,"₦25,000",,"25,000",Cash,Cancelled
+26/09/2026,Ejiro Okoro,Acrylic full set,Kiki,"₦15,000","₦1,000","14,000",Cash,Done
+27/09/2026,Jadesola King,Wash & set,Blessing,"₦6,500",,"6,500",Cash,Cancelled
+28/09/2026,Dami Bello,Knotless braids (medium),Blessing,"₦25,000","₦1,000","24,000",Transfer,Cancelled
+29/09/2026,Ejiro Okoro,Full face makeup,Ahmed,"₦20,000",₦500,"19,500",Cash,Done
+01/10/2026,ada lawal ,Wash & set,Tolu,"₦6,500",,"6,500",Transfer,Done
+06/10/2026,Jadesola King,Gel manicure,Kiki,"₦8,000",,"8,000",POS,Cancelled
+06/10/2026,Dami Bello,Wash & set,Blessing,"₦6,500",,"6,500",POS,Done
+07/10/2026,Ejiro Okoro,Wash & set,Blessing,"₦6,500",,"6,500",Transfer,Done
+09/10/2026,Bisi Ogun,Gel manicure,Ahmed,"₦8,000","₦1,000","7,000",Cash,Done
+09/10/2026,Funke Ade,Wash & set,Kiki,"₦6,500",,"6,500",Cash,Done
+10/10/2026,Jadesola King,Knotless braids (medium),Tolu,"₦25,000","₦1,000","24,000",Transfer,No show
+11/10/2026,Dami Bello,Acrylic full set,Tolu,"₦15,000",,"15,000",POS,Done
+11/10/2026,Bisi Ogun,Silk press,Ahmed,"₦15,000",,"15,000",Cash,No show
+12/10/2026,Ejiro Okoro,Gel manicure,Tolu,"₦8,000",,"8,000",Cash,Done
+12/10/2026,Funke Ade,Pedicure,Tolu,"₦7,000",₦500,"6,500",Cash,Done
+13/10/2026,Dami Bello,Gel manicure,Tolu,"₦8,000",,"8,000",POS,Done
+14/10/2026,Chioma Eze,Acrylic full set,Tolu,"₦15,000",,"15,000",POS,Done
+19/10/2026,Jadesola King,Knotless braids (medium),Blessing,"₦25,000",,"25,000",Transfer,Done
+19/10/2026,Ejiro Okoro,Silk press,Ahmed,"₦15,000",,"15,000",Transfer,Done
+21/10/2026,Hadiza Musa,Pedicure,Tolu,"₦7,000",,"7,000",Cash,Done
+23/10/2026,Ada Lawal,Full face makeup,Blessing,"₦20,000",,"20,000",Transfer,Done
+25/10/2026,Ejiro Okoro,Gel manicure,Ahmed,"₦8,000","₦1,000","7,000",Transfer,No show
+27/10/2026,Ejiro Okoro,Acrylic full set,Kiki,"₦15,000",,"15,000",Cash,Done
+27/10/2026,Kemi Bankole,Gel manicure,Tolu,"₦8,000",,"8,000",Transfer,Done
+28/10/2026,Kemi Bankole,Full face makeup,Kiki,"₦20,000",,"20,000",Transfer,Done
+28/10/2026,Dami Bello,Silk press,Ahmed,"₦15,000","₦1,000","14,000",Cash,Done
+28/10/2026,Ivie Osa,Acrylic full set,Blessing,"₦15,000",,"15,000",Cash,Cancelled
+29/10/2026,Bisi Ogun,Silk press,Ahmed,"₦15,000","₦1,000","14,000",Cash,Done
+29/10/2026,Kemi Bankole,Silk press,Tolu,"₦15,000",,"15,000",POS,Done
+29/10/2026,Kemi Bankole,Gel manicure,Kiki,"₦8,000","₦1,000","7,000",Cash,Done
+31/10/2026,Ejiro Okoro,Full face makeup,Blessing,"₦20,000",,"20,000",Cash,Cancelled
+02/11/2026,ada lawal ,Acrylic full set,Ahmed,"₦15,000",,"15,000",Cash,Cancelled
+02/11/2026,Chioma Eze,Pedicure,Blessing,"₦7,000",,"7,000",Transfer,Done
+02/11/2026,Funke Ade,Wash & set,Ahmed,"₦6,500",,"6,500",Transfer,Done
+02/11/2026,Dami Bello,Full face makeup,Tolu,"₦20,000",₦500,"19,500",Cash,Done
+08/11/2026,Funke Ade,Pedicure,Tolu,"₦7,000","₦1,000","6,000",Cash,Done
+09/11/2026,Funke Ade,Acrylic full set,Ahmed,"₦15,000","₦2,000","13,000",Cash,Done
+10/11/2026,Jadesola King,Full face makeup,Blessing,"₦20,000","₦1,000","19,000",Transfer,Cancelled
+11/11/2026,Hadiza Musa,Gel manicure,Blessing,"₦8,000","₦1,000","7,000",Transfer,Done
+11/11/2026,Jadesola King,Gel manicure,Ahmed,"₦8,000","₦1,000","7,000",POS,Done
+12/11/2026,Dami Bello,Barbing & lining,Ahmed,"₦4,000",,"4,000",Cash,Done
+16/11/2026,Ejiro Okoro,Gel manicure,Blessing,"₦8,000","₦1,000","7,000",Transfer,Done
+16/11/2026,Hadiza Musa,Acrylic full set,Ahmed,"₦15,000",,"15,000",Transfer,Done
+17/11/2026,Funke Ade,Gel manicure,Kiki,"₦8,000",,"8,000",POS,Done
+17/11/2026,Ivie Osa,Knotless braids (medium),Ahmed,"₦25,000",,"25,000",Cash,Done
+17/11/2026,Ejiro Okoro,Gel manicure,Kiki,"₦8,000",,"8,000",POS,Cancelled
+20/11/2026,Bisi Ogun,Silk press,Blessing,"₦15,000",,"15,000",Transfer,Cancelled
+21/11/2026,Chioma Eze,Silk press,Kiki,"₦15,000",,"15,000",POS,Done
+21/11/2026,Funke Ade,Knotless braids (medium),Tolu,"₦25,000",,"25,000",POS,Done
+22/11/2026,Ivie Osa,Barbing & lining,Ahmed,"₦4,000","₦1,000","3,000",Cash,Done
+25/11/2026,Chioma Eze,Acrylic full set,Tolu,"₦15,000","₦1,000","14,000",Transfer,Done
+26/11/2026,Chioma Eze,Silk press,Tolu,"₦15,000",,"15,000",POS,Done
+26/11/2026,Funke Ade,Wash & set,Ahmed,"₦6,500",,"6,500",POS,Done
+29/11/2026,Kemi Bankole,Silk press,Ahmed,"₦15,000",,"15,000",POS,Done
+30/11/2026,Hadiza Musa,Silk press,Ahmed,"₦15,000",,"15,000",Transfer,Done
+30/11/2026,Ivie Osa,Gel manicure,Ahmed,"₦8,000",,"8,000",Cash,Done
+02/12/2026,Ivie Osa,Acrylic full set,Blessing,"₦15,000","₦2,000","13,000",Transfer,Done
+04/12/2026,Jadesola King,Acrylic full set,Blessing,"₦15,000","₦1,000","14,000",Cash,Done
+05/12/2026,Hadiza Musa,Acrylic full set,Blessing,"₦15,000",,"15,000",Transfer,Cancelled
+05/12/2026,Jadesola King,Pedicure,Blessing,"₦7,000",,"7,000",Transfer,Done
+06/12/2026,Jadesola King,Silk press,Tolu,"₦15,000",,"15,000",POS,Done
+07/12/2026,Funke Ade,Knotless braids (medium),Blessing,"₦25,000",,"25,000",Cash,Done
+07/12/2026,Dami Bello,Full face makeup,Blessing,"₦20,000",,"20,000",POS,Done
+09/12/2026,Jadesola King,Silk press,Ahmed,"₦15,000",,"15,000",POS,Done

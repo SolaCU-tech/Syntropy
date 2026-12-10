@@ -1,0 +1,15 @@
+{
+ "title": "Mama Nkechi Provisions (one CSV sales log, receipts with many items)",
+ "notes": "",
+ "business": {
+  "name": "Mama Nkechi Provisions",
+  "business_type": "retail_shop",
+  "description": "A provisions shop in Surulere. I write every item I sell on my sales log with the receipt number; regular customers by name, walk-ins blank.",
+  "quick_facts": [],
+  "currency": "NGN"
+ },
+ "files": [
+  "sales_log.csv"
+ ],
+ "today": "2026-12-10"
+}

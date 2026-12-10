@@ -1,0 +1,17 @@
+{
+ "title": "Glow Studio salon (CSV only, AI-reasoned rules, '1k', ₦ amounts)",
+ "notes": "",
+ "business": {
+  "name": "Glow Studio",
+  "business_type": "services",
+  "description": "A hair, nails and makeup salon in Yaba with four stylists. Clients book a service, sometimes get a small discount, and pay by transfer, POS or cash.",
+  "quick_facts": [],
+  "currency": "NGN"
+ },
+ "files": [
+  "services.csv",
+  "stylists.csv",
+  "appointments.csv"
+ ],
+ "today": "2026-12-10"
+}

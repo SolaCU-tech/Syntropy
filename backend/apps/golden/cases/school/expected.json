@@ -1,0 +1,1546 @@
+{
+ "tables": {
+  "Classes": {
+   "key": "Class",
+   "records": {
+    "JSS1 Gold": {
+     "Class": "JSS1 Gold",
+     "Form teacher": "Mrs. Adaobi Nnaji",
+     "Term fee": 185000,
+     "Students enrolled": 6,
+     "Fees expected": 1110000,
+     "Fees collected": 948500
+    },
+    "JSS1 Blue": {
+     "Class": "JSS1 Blue",
+     "Form teacher": "Mr. Kunle Ajayi",
+     "Term fee": 185000,
+     "Students enrolled": 6,
+     "Fees expected": 1110000,
+     "Fees collected": 784000
+    },
+    "JSS2": {
+     "Class": "JSS2",
+     "Form teacher": "Mrs. Fatima Garba",
+     "Term fee": 195000,
+     "Students enrolled": 6,
+     "Fees expected": 1170000,
+     "Fees collected": 1039500
+    },
+    "JSS3": {
+     "Class": "JSS3",
+     "Form teacher": "Mr. Segun Oyelaran",
+     "Term fee": 205000,
+     "Students enrolled": 6,
+     "Fees expected": 1230000,
+     "Fees collected": 1025000
+    },
+    "SS1 Science": {
+     "Class": "SS1 Science",
+     "Form teacher": "Dr. Ikenna Obi",
+     "Term fee": 230000,
+     "Students enrolled": 6,
+     "Fees expected": 1380000,
+     "Fees collected": 920000
+    },
+    "SS1 Arts": {
+     "Class": "SS1 Arts",
+     "Form teacher": "Mrs. Yewande Coker",
+     "Term fee": 220000,
+     "Students enrolled": 6,
+     "Fees expected": 1320000,
+     "Fees collected": 734000
+    },
+    "SS2": {
+     "Class": "SS2",
+     "Form teacher": "Mr. Babajide Lawal",
+     "Term fee": 240000,
+     "Students enrolled": 6,
+     "Fees expected": 1440000,
+     "Fees collected": 720000
+    },
+    "SS3": {
+     "Class": "SS3",
+     "Form teacher": "Mrs. Rukayat Bello",
+     "Term fee": 255000,
+     "Students enrolled": 6,
+     "Fees expected": 1530000,
+     "Fees collected": 930500
+    }
+   },
+   "text": []
+  },
+  "Students": {
+   "key": "Admission no",
+   "records": {
+    "SMS/2024/001": {
+     "Admission no": "SMS/2024/001",
+     "Student name": "Uchenna Ilori",
+     "Gender": "Male",
+     "Class": "JSS1 Gold",
+     "Guardian name": "Mr. Ilori",
+     "Guardian phone": "08056740170",
+     "Date admitted": "2024-09-19",
+     "Term fee": 185000,
+     "Paid this term": 185000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/002": {
+     "Admission no": "SMS/2024/002",
+     "Student name": "Kelechi Okafor",
+     "Gender": "Male",
+     "Class": "JSS1 Blue",
+     "Guardian name": "Mrs. Okafor",
+     "Guardian phone": "08039636637",
+     "Date admitted": "2024-09-14",
+     "Term fee": 185000,
+     "Paid this term": 131500,
+     "Balance": 53500,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/003": {
+     "Admission no": "SMS/2024/003",
+     "Student name": "Gbemisola Coker",
+     "Gender": "Male",
+     "Class": "JSS2",
+     "Guardian name": "Alhaji Coker",
+     "Guardian phone": "08017506108",
+     "Date admitted": "2024-10-01",
+     "Term fee": 195000,
+     "Paid this term": 64500,
+     "Balance": 130500,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/004": {
+     "Admission no": "SMS/2024/004",
+     "Student name": "Lola Ogunbiyi",
+     "Gender": "Male",
+     "Class": "JSS3",
+     "Guardian name": "Chief Ogunbiyi",
+     "Guardian phone": "08032101217",
+     "Date admitted": "2025-09-28",
+     "Term fee": 205000,
+     "Paid this term": 205000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/005": {
+     "Admission no": "SMS/2024/005",
+     "Student name": "Nnamdi Abubakar",
+     "Gender": "Male",
+     "Class": "SS1 Science",
+     "Guardian name": "Mr. Abubakar",
+     "Guardian phone": "0804 098 6414",
+     "Date admitted": "2025-06-08",
+     "Term fee": 230000,
+     "Paid this term": 230000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/006": {
+     "Admission no": "SMS/2024/006",
+     "Student name": "Uchenna Nwankwo",
+     "Gender": "Male",
+     "Class": "SS1 Arts",
+     "Guardian name": "Alhaji Nwankwo",
+     "Guardian phone": "08072359457",
+     "Date admitted": "2025-02-28",
+     "Term fee": 220000,
+     "Paid this term": 74000,
+     "Balance": 146000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/007": {
+     "Admission no": "SMS/2024/007",
+     "Student name": "Fatima Ogunbiyi",
+     "Gender": "Male",
+     "Class": "SS2",
+     "Guardian name": "Mrs. Ogunbiyi",
+     "Guardian phone": "08049623453",
+     "Date admitted": "2025-04-03",
+     "Term fee": 240000,
+     "Paid this term": 240000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/008": {
+     "Admission no": "SMS/2024/008",
+     "Student name": "Lola Eze",
+     "Gender": "Male",
+     "Class": "SS3",
+     "Guardian name": "Mr. Eze",
+     "Guardian phone": "08082655011",
+     "Date admitted": "2025-05-21",
+     "Term fee": 255000,
+     "Paid this term": 255000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/009": {
+     "Admission no": "SMS/2024/009",
+     "Student name": "Damilola Mensah",
+     "Gender": "Male",
+     "Class": "JSS1 Gold",
+     "Guardian name": "Alhaji Mensah",
+     "Guardian phone": "08064626702",
+     "Date admitted": "2024-11-16",
+     "Term fee": 185000,
+     "Paid this term": 113000,
+     "Balance": 72000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/010": {
+     "Admission no": "SMS/2024/010",
+     "Student name": "Kelechi Coker",
+     "Gender": "Female",
+     "Class": "JSS1 Blue",
+     "Guardian name": "Chief Coker",
+     "Guardian phone": "0800 166 1219",
+     "Date admitted": "2025-09-07",
+     "Term fee": 185000,
+     "Paid this term": 97500,
+     "Balance": 87500,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/011": {
+     "Admission no": "SMS/2024/011",
+     "Student name": "Ibrahim Coker",
+     "Gender": "Male",
+     "Class": "JSS2",
+     "Guardian name": "Chief Coker",
+     "Guardian phone": "08012712137",
+     "Date admitted": "2024-12-29",
+     "Term fee": 195000,
+     "Paid this term": 195000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/012": {
+     "Admission no": "SMS/2024/012",
+     "Student name": "Lola Coker",
+     "Gender": "Female",
+     "Class": "JSS3",
+     "Guardian name": "Mr. Coker",
+     "Guardian phone": "08093921726",
+     "Date admitted": "2025-03-18",
+     "Term fee": 205000,
+     "Paid this term": 205000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/013": {
+     "Admission no": "SMS/2024/013",
+     "Student name": "Zara Ilori",
+     "Gender": "Male",
+     "Class": "SS1 Science",
+     "Guardian name": "Chief Ilori",
+     "Guardian phone": "08004001746",
+     "Date admitted": "2025-10-02",
+     "Term fee": 230000,
+     "Paid this term": 230000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/014": {
+     "Admission no": "SMS/2024/014",
+     "Student name": "Ibrahim Ogunbiyi",
+     "Gender": "Male",
+     "Class": "SS1 Arts",
+     "Guardian name": "Alhaji Ogunbiyi",
+     "Guardian phone": "08057540152",
+     "Date admitted": "2025-02-14",
+     "Term fee": 220000,
+     "Paid this term": 220000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/015": {
+     "Admission no": "SMS/2024/015",
+     "Student name": "Rasheed Nwankwo",
+     "Gender": "Male",
+     "Class": "SS2",
+     "Guardian name": "Alhaji Nwankwo",
+     "Guardian phone": "0806 247 4093",
+     "Date admitted": "2025-03-10",
+     "Term fee": 240000,
+     "Paid this term": 240000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/016": {
+     "Admission no": "SMS/2024/016",
+     "Student name": "Damilola Okafor",
+     "Gender": "Female",
+     "Class": "SS3",
+     "Guardian name": "Chief Okafor",
+     "Guardian phone": "08017171840",
+     "Date admitted": "2025-09-13",
+     "Term fee": 255000,
+     "Paid this term": 255000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/017": {
+     "Admission no": "SMS/2024/017",
+     "Student name": "Rasheed Mensah",
+     "Gender": "Female",
+     "Class": "JSS1 Gold",
+     "Guardian name": "Alhaji Mensah",
+     "Guardian phone": "08030499902",
+     "Date admitted": "2025-03-19",
+     "Term fee": 185000,
+     "Paid this term": 185000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/018": {
+     "Admission no": "SMS/2024/018",
+     "Student name": "Temi Coker",
+     "Gender": "Female",
+     "Class": "JSS1 Blue",
+     "Guardian name": "Mr. Coker",
+     "Guardian phone": "08018641236",
+     "Date admitted": "2025-08-02",
+     "Term fee": 185000,
+     "Paid this term": 185000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/019": {
+     "Admission no": "SMS/2024/019",
+     "Student name": "Fatima Abubakar",
+     "Gender": "Male",
+     "Class": "JSS2",
+     "Guardian name": "Alhaji Abubakar",
+     "Guardian phone": "08091996672",
+     "Date admitted": "2024-11-05",
+     "Term fee": 195000,
+     "Paid this term": 195000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/020": {
+     "Admission no": "SMS/2024/020",
+     "Student name": "Lola Okafor",
+     "Gender": "Female",
+     "Class": "JSS3",
+     "Guardian name": "Alhaji Okafor",
+     "Guardian phone": "0806 402 8560",
+     "Date admitted": "2025-03-31",
+     "Term fee": 205000,
+     "Paid this term": 205000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/021": {
+     "Admission no": "SMS/2024/021",
+     "Student name": "Jumoke Okafor",
+     "Gender": "Male",
+     "Class": "SS1 Science",
+     "Guardian name": "Mr. Okafor",
+     "Guardian phone": "08074156829",
+     "Date admitted": "2025-05-09",
+     "Term fee": 230000,
+     "Paid this term": 230000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/022": {
+     "Admission no": "SMS/2024/022",
+     "Student name": "Emeka Eze",
+     "Gender": "Male",
+     "Class": "SS1 Arts",
+     "Guardian name": "Alhaji Eze",
+     "Guardian phone": "08007373897",
+     "Date admitted": "2025-01-31",
+     "Term fee": 220000,
+     "Paid this term": 0,
+     "Balance": 220000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/023": {
+     "Admission no": "SMS/2024/023",
+     "Student name": "Amaka Bello",
+     "Gender": "Male",
+     "Class": "SS2",
+     "Guardian name": "Mr. Bello",
+     "Guardian phone": "08080616277",
+     "Date admitted": "2025-03-12",
+     "Term fee": 240000,
+     "Paid this term": 0,
+     "Balance": 240000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/024": {
+     "Admission no": "SMS/2024/024",
+     "Student name": "Chinedu Okafor",
+     "Gender": "Female",
+     "Class": "SS3",
+     "Guardian name": "Chief Okafor",
+     "Guardian phone": "08083288441",
+     "Date admitted": "2025-06-19",
+     "Term fee": 255000,
+     "Paid this term": 0,
+     "Balance": 255000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/025": {
+     "Admission no": "SMS/2024/025",
+     "Student name": "Chinedu Ilori",
+     "Gender": "Male",
+     "Class": "JSS1 Gold",
+     "Guardian name": "Mrs. Ilori",
+     "Guardian phone": "0804 616 0266",
+     "Date admitted": "2025-10-02",
+     "Term fee": 185000,
+     "Paid this term": 185000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/026": {
+     "Admission no": "SMS/2024/026",
+     "Student name": "Damilola Coker",
+     "Gender": "Female",
+     "Class": "JSS1 Blue",
+     "Guardian name": "Alhaji Coker",
+     "Guardian phone": "08000302916",
+     "Date admitted": "2025-03-09",
+     "Term fee": 185000,
+     "Paid this term": 185000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/027": {
+     "Admission no": "SMS/2024/027",
+     "Student name": "Mariam Abubakar",
+     "Gender": "Male",
+     "Class": "JSS2",
+     "Guardian name": "Alhaji Abubakar",
+     "Guardian phone": "08005708823",
+     "Date admitted": "2024-12-01",
+     "Term fee": 195000,
+     "Paid this term": 195000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/028": {
+     "Admission no": "SMS/2024/028",
+     "Student name": "Amaka Abubakar",
+     "Gender": "Male",
+     "Class": "JSS3",
+     "Guardian name": "Chief Abubakar",
+     "Guardian phone": "08048346309",
+     "Date admitted": "2024-12-22",
+     "Term fee": 205000,
+     "Paid this term": 205000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/029": {
+     "Admission no": "SMS/2024/029",
+     "Student name": "Damilola Abubakar",
+     "Gender": "Female",
+     "Class": "SS1 Science",
+     "Guardian name": "Chief Abubakar",
+     "Guardian phone": "08031886481",
+     "Date admitted": "2024-12-31",
+     "Term fee": 230000,
+     "Paid this term": 0,
+     "Balance": 230000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/030": {
+     "Admission no": "SMS/2024/030",
+     "Student name": "Lola Ogunbiyi",
+     "Gender": "Male",
+     "Class": "SS1 Arts",
+     "Guardian name": "Alhaji Ogunbiyi",
+     "Guardian phone": "0807 058 1573",
+     "Date admitted": "2025-09-07",
+     "Term fee": 220000,
+     "Paid this term": 220000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/031": {
+     "Admission no": "SMS/2024/031",
+     "Student name": "Ibrahim Nwankwo",
+     "Gender": "Male",
+     "Class": "SS2",
+     "Guardian name": "Mr. Nwankwo",
+     "Guardian phone": "08017572535",
+     "Date admitted": "2025-04-09",
+     "Term fee": 240000,
+     "Paid this term": 240000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/032": {
+     "Admission no": "SMS/2024/032",
+     "Student name": "Mariam Ogunbiyi",
+     "Gender": "Male",
+     "Class": "SS3",
+     "Guardian name": "Chief Ogunbiyi",
+     "Guardian phone": "08061000487",
+     "Date admitted": "2024-12-04",
+     "Term fee": 255000,
+     "Paid this term": 38000,
+     "Balance": 217000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/033": {
+     "Admission no": "SMS/2024/033",
+     "Student name": "Lola Ilori",
+     "Gender": "Male",
+     "Class": "JSS1 Gold",
+     "Guardian name": "Alhaji Ilori",
+     "Guardian phone": "08042667559",
+     "Date admitted": "2025-06-20",
+     "Term fee": 185000,
+     "Paid this term": 95500,
+     "Balance": 89500,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/034": {
+     "Admission no": "SMS/2024/034",
+     "Student name": "Lola Adeyemi",
+     "Gender": "Male",
+     "Class": "JSS1 Blue",
+     "Guardian name": "Chief Adeyemi",
+     "Guardian phone": "08006357122",
+     "Date admitted": "2025-06-25",
+     "Term fee": 185000,
+     "Paid this term": 185000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/035": {
+     "Admission no": "SMS/2024/035",
+     "Student name": "Nnamdi Mensah",
+     "Gender": "Male",
+     "Class": "JSS2",
+     "Guardian name": "Mrs. Mensah",
+     "Guardian phone": "0807 615 5102",
+     "Date admitted": "2025-04-05",
+     "Term fee": 195000,
+     "Paid this term": 195000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/036": {
+     "Admission no": "SMS/2024/036",
+     "Student name": "Temi Abubakar",
+     "Gender": "Male",
+     "Class": "JSS3",
+     "Guardian name": "Mr. Abubakar",
+     "Guardian phone": "08049235328",
+     "Date admitted": "2025-08-23",
+     "Term fee": 205000,
+     "Paid this term": 0,
+     "Balance": 205000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/037": {
+     "Admission no": "SMS/2024/037",
+     "Student name": "Ibrahim Bello",
+     "Gender": "Female",
+     "Class": "SS1 Science",
+     "Guardian name": "Alhaji Bello",
+     "Guardian phone": "08086997081",
+     "Date admitted": "2025-04-29",
+     "Term fee": 230000,
+     "Paid this term": 230000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/038": {
+     "Admission no": "SMS/2024/038",
+     "Student name": "Jumoke Nwankwo",
+     "Gender": "Male",
+     "Class": "SS1 Arts",
+     "Guardian name": "Alhaji Nwankwo",
+     "Guardian phone": "08092745947",
+     "Date admitted": "2025-01-21",
+     "Term fee": 220000,
+     "Paid this term": 220000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/039": {
+     "Admission no": "SMS/2024/039",
+     "Student name": "Gbemisola Ilori",
+     "Gender": "Female",
+     "Class": "SS2",
+     "Guardian name": "Alhaji Ilori",
+     "Guardian phone": "08012805235",
+     "Date admitted": "2025-08-11",
+     "Term fee": 240000,
+     "Paid this term": 0,
+     "Balance": 240000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/040": {
+     "Admission no": "SMS/2024/040",
+     "Student name": "Emeka Okafor",
+     "Gender": "Male",
+     "Class": "SS3",
+     "Guardian name": "Mrs. Okafor",
+     "Guardian phone": "0800 523 2419",
+     "Date admitted": "2025-07-17",
+     "Term fee": 255000,
+     "Paid this term": 255000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/041": {
+     "Admission no": "SMS/2024/041",
+     "Student name": "Chinedu Coker",
+     "Gender": "Female",
+     "Class": "JSS1 Gold",
+     "Guardian name": "Alhaji Coker",
+     "Guardian phone": "08074530861",
+     "Date admitted": "2025-05-25",
+     "Term fee": 185000,
+     "Paid this term": 185000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/042": {
+     "Admission no": "SMS/2024/042",
+     "Student name": "Zara Mensah",
+     "Gender": "Male",
+     "Class": "JSS1 Blue",
+     "Guardian name": "Alhaji Mensah",
+     "Guardian phone": "08018828727",
+     "Date admitted": "2025-03-19",
+     "Term fee": 185000,
+     "Paid this term": 0,
+     "Balance": 185000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/043": {
+     "Admission no": "SMS/2024/043",
+     "Student name": "Yusuf Adeyemi",
+     "Gender": "Female",
+     "Class": "JSS2",
+     "Guardian name": "Mrs. Adeyemi",
+     "Guardian phone": "08065496483",
+     "Date admitted": "2025-07-14",
+     "Term fee": 195000,
+     "Paid this term": 195000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/044": {
+     "Admission no": "SMS/2024/044",
+     "Student name": "Rasheed Eze",
+     "Gender": "Female",
+     "Class": "JSS3",
+     "Guardian name": "Mrs. Eze",
+     "Guardian phone": "08020310896",
+     "Date admitted": "2025-02-21",
+     "Term fee": 205000,
+     "Paid this term": 205000,
+     "Balance": 0,
+     "Fee status": "Cleared"
+    },
+    "SMS/2024/045": {
+     "Admission no": "SMS/2024/045",
+     "Student name": "Yusuf Abubakar",
+     "Gender": "Male",
+     "Class": "SS1 Science",
+     "Guardian name": "Mrs. Abubakar",
+     "Guardian phone": "0805 006 1499",
+     "Date admitted": "2025-08-13",
+     "Term fee": 230000,
+     "Paid this term": 0,
+     "Balance": 230000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/046": {
+     "Admission no": "SMS/2024/046",
+     "Student name": "Ope Nwankwo",
+     "Gender": "Male",
+     "Class": "SS1 Arts",
+     "Guardian name": "Chief Nwankwo",
+     "Guardian phone": "08001983874",
+     "Date admitted": "2024-09-11",
+     "Term fee": 220000,
+     "Paid this term": 0,
+     "Balance": 220000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/047": {
+     "Admission no": "SMS/2024/047",
+     "Student name": "Uchenna Adeyemi",
+     "Gender": "Male",
+     "Class": "SS2",
+     "Guardian name": "Chief Adeyemi",
+     "Guardian phone": "08080510907",
+     "Date admitted": "2025-01-18",
+     "Term fee": 240000,
+     "Paid this term": 0,
+     "Balance": 240000,
+     "Fee status": "Owing"
+    },
+    "SMS/2024/048": {
+     "Admission no": "SMS/2024/048",
+     "Student name": "Fatima Okafor",
+     "Gender": "Male",
+     "Class": "SS3",
+     "Guardian name": "Chief Okafor",
+     "Guardian phone": "08019743424",
+     "Date admitted": "2025-07-14",
+     "Term fee": 255000,
+     "Paid this term": 127500,
+     "Balance": 127500,
+     "Fee status": "Owing"
+    }
+   },
+   "text": [
+    "Guardian phone"
+   ]
+  },
+  "Payments": {
+   "key": "Receipt no",
+   "records": {
+    "4131": {
+     "Receipt no": 4131,
+     "Student": "SMS/2024/019",
+     "Payment date": "2026-07-02",
+     "Amount": 15000,
+     "Method": "pos",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4116": {
+     "Receipt no": 4116,
+     "Student": "SMS/2024/010",
+     "Payment date": "2026-07-07",
+     "Amount": 25000,
+     "Method": "Bank transfer",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4125": {
+     "Receipt no": 4125,
+     "Student": "SMS/2024/016",
+     "Payment date": "2026-07-07",
+     "Amount": 25000,
+     "Method": "POS",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4108": {
+     "Receipt no": 4108,
+     "Student": "SMS/2024/005",
+     "Payment date": "2026-07-08",
+     "Amount": 15000,
+     "Method": "POS",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4137": {
+     "Receipt no": 4137,
+     "Student": "SMS/2024/025",
+     "Payment date": "2026-07-09",
+     "Amount": 15000,
+     "Method": "pos",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4103": {
+     "Receipt no": 4103,
+     "Student": "SMS/2024/003",
+     "Payment date": "2026-07-10",
+     "Amount": 25000,
+     "Method": "pos",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4111": {
+     "Receipt no": 4111,
+     "Student": "SMS/2024/006",
+     "Payment date": "2026-07-10",
+     "Amount": 15000,
+     "Method": "Cash",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4128": {
+     "Receipt no": 4128,
+     "Student": "SMS/2024/018",
+     "Payment date": "2026-07-10",
+     "Amount": 25000,
+     "Method": "bank transfer",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4162": {
+     "Receipt no": 4162,
+     "Student": "SMS/2024/046",
+     "Payment date": "2026-07-19",
+     "Amount": 15000,
+     "Method": "bank transfer",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4105": {
+     "Receipt no": 4105,
+     "Student": "SMS/2024/004",
+     "Payment date": "2026-07-20",
+     "Amount": 25000,
+     "Method": "POS",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4135": {
+     "Receipt no": 4135,
+     "Student": "SMS/2024/021",
+     "Payment date": "2026-07-21",
+     "Amount": 15000,
+     "Method": "pos",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4119": {
+     "Receipt no": 4119,
+     "Student": "SMS/2024/012",
+     "Payment date": "2026-07-23",
+     "Amount": 15000,
+     "Method": "POS",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4152": {
+     "Receipt no": 4152,
+     "Student": "SMS/2024/036",
+     "Payment date": "2026-07-28",
+     "Amount": 40000,
+     "Method": "pos",
+     "Term": "3rd Term 2025/26",
+     "Status": "Confirmed"
+    },
+    "4123": {
+     "Receipt no": 4123,
+     "Student": "SMS/2024/014",
+     "Payment date": "2026-09-01",
+     "Amount": 220000,
+     "Method": "POS",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4159": {
+     "Receipt no": 4159,
+     "Student": "SMS/2024/043",
+     "Payment date": "2026-09-02",
+     "Amount": 97500,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4107": {
+     "Receipt no": 4107,
+     "Student": "SMS/2024/004",
+     "Payment date": "2026-09-07",
+     "Amount": 102500,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4163": {
+     "Receipt no": 4163,
+     "Student": "SMS/2024/046",
+     "Payment date": "2026-09-07",
+     "Amount": 220000,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Pending"
+    },
+    "4157": {
+     "Receipt no": 4157,
+     "Student": "SMS/2024/041",
+     "Payment date": "2026-09-12",
+     "Amount": 185000,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4144": {
+     "Receipt no": 4144,
+     "Student": "SMS/2024/030",
+     "Payment date": "2026-09-13",
+     "Amount": 110000,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4126": {
+     "Receipt no": 4126,
+     "Student": "SMS/2024/016",
+     "Payment date": "2026-09-14",
+     "Amount": 255000,
+     "Method": "Cash",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4153": {
+     "Receipt no": 4153,
+     "Student": "SMS/2024/037",
+     "Payment date": "2026-09-15",
+     "Amount": 230000,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4136": {
+     "Receipt no": 4136,
+     "Student": "SMS/2024/021",
+     "Payment date": "2026-09-20",
+     "Amount": 230000,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4124": {
+     "Receipt no": 4124,
+     "Student": "SMS/2024/015",
+     "Payment date": "2026-09-22",
+     "Amount": 240000,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4145": {
+     "Receipt no": 4145,
+     "Student": "SMS/2024/031",
+     "Payment date": "2026-09-22",
+     "Amount": 120000,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4117": {
+     "Receipt no": 4117,
+     "Student": "SMS/2024/010",
+     "Payment date": "2026-09-23",
+     "Amount": 97500,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4151": {
+     "Receipt no": 4151,
+     "Student": "SMS/2024/035",
+     "Payment date": "2026-09-24",
+     "Amount": 97500,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4140": {
+     "Receipt no": 4140,
+     "Student": "SMS/2024/027",
+     "Payment date": "2026-09-25",
+     "Amount": 195000,
+     "Method": "POS",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4158": {
+     "Receipt no": 4158,
+     "Student": "SMS/2024/043",
+     "Payment date": "2026-09-25",
+     "Amount": 97500,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4133": {
+     "Receipt no": 4133,
+     "Student": "SMS/2024/019",
+     "Payment date": "2026-09-29",
+     "Amount": 97500,
+     "Method": "POS",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4118": {
+     "Receipt no": 4118,
+     "Student": "SMS/2024/011",
+     "Payment date": "2026-09-30",
+     "Amount": 195000,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4132": {
+     "Receipt no": 4132,
+     "Student": "SMS/2024/019",
+     "Payment date": "2026-09-30",
+     "Amount": 97500,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4110": {
+     "Receipt no": 4110,
+     "Student": "SMS/2024/005",
+     "Payment date": "2026-10-03",
+     "Amount": 115000,
+     "Method": "Cash",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4156": {
+     "Receipt no": 4156,
+     "Student": "SMS/2024/040",
+     "Payment date": "2026-10-05",
+     "Amount": 127500,
+     "Method": "POS",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4104": {
+     "Receipt no": 4104,
+     "Student": "SMS/2024/003",
+     "Payment date": "2026-10-08",
+     "Amount": 64500,
+     "Method": "POS",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4112": {
+     "Receipt no": 4112,
+     "Student": "SMS/2024/006",
+     "Payment date": "2026-10-08",
+     "Amount": 74000,
+     "Method": "POS",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4122": {
+     "Receipt no": 4122,
+     "Student": "SMS/2024/013",
+     "Payment date": "2026-10-13",
+     "Amount": 230000,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4142": {
+     "Receipt no": 4142,
+     "Student": "SMS/2024/029",
+     "Payment date": "2026-10-13",
+     "Amount": 230000,
+     "Method": "POS",
+     "Term": "1st Term 2026/27",
+     "Status": "Pending"
+    },
+    "4121": {
+     "Receipt no": 4121,
+     "Student": "SMS/2024/012",
+     "Payment date": "2026-10-16",
+     "Amount": 102500,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4130": {
+     "Receipt no": 4130,
+     "Student": "SMS/2024/018",
+     "Payment date": "2026-10-19",
+     "Amount": 92500,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4114": {
+     "Receipt no": 4114,
+     "Student": "SMS/2024/008",
+     "Payment date": "2026-10-22",
+     "Amount": 255000,
+     "Method": "Cash",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4150": {
+     "Receipt no": 4150,
+     "Student": "SMS/2024/035",
+     "Payment date": "2026-10-24",
+     "Amount": 97500,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4127": {
+     "Receipt no": 4127,
+     "Student": "SMS/2024/017",
+     "Payment date": "2026-10-25",
+     "Amount": 185000,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4134": {
+     "Receipt no": 4134,
+     "Student": "SMS/2024/020",
+     "Payment date": "2026-10-25",
+     "Amount": 205000,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4143": {
+     "Receipt no": 4143,
+     "Student": "SMS/2024/030",
+     "Payment date": "2026-10-26",
+     "Amount": 110000,
+     "Method": "Cash",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4164": {
+     "Receipt no": 4164,
+     "Student": "SMS/2024/048",
+     "Payment date": "2026-11-02",
+     "Amount": 127500,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4148": {
+     "Receipt no": 4148,
+     "Student": "SMS/2024/033",
+     "Payment date": "2026-11-06",
+     "Amount": 95500,
+     "Method": "Cash",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4102": {
+     "Receipt no": 4102,
+     "Student": "SMS/2024/002",
+     "Payment date": "2026-11-10",
+     "Amount": 131500,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4129": {
+     "Receipt no": 4129,
+     "Student": "SMS/2024/018",
+     "Payment date": "2026-11-11",
+     "Amount": 92500,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4101": {
+     "Receipt no": 4101,
+     "Student": "SMS/2024/001",
+     "Payment date": "2026-11-15",
+     "Amount": 185000,
+     "Method": "POS",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4106": {
+     "Receipt no": 4106,
+     "Student": "SMS/2024/004",
+     "Payment date": "2026-11-15",
+     "Amount": 102500,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4155": {
+     "Receipt no": 4155,
+     "Student": "SMS/2024/040",
+     "Payment date": "2026-11-15",
+     "Amount": 127500,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4115": {
+     "Receipt no": 4115,
+     "Student": "SMS/2024/009",
+     "Payment date": "2026-11-16",
+     "Amount": 113000,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4120": {
+     "Receipt no": 4120,
+     "Student": "SMS/2024/012",
+     "Payment date": "2026-11-17",
+     "Amount": 102500,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4160": {
+     "Receipt no": 4160,
+     "Student": "SMS/2024/044",
+     "Payment date": "2026-11-19",
+     "Amount": 205000,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4146": {
+     "Receipt no": 4146,
+     "Student": "SMS/2024/031",
+     "Payment date": "2026-11-21",
+     "Amount": 120000,
+     "Method": "Cash",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4138": {
+     "Receipt no": 4138,
+     "Student": "SMS/2024/025",
+     "Payment date": "2026-11-22",
+     "Amount": 185000,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4139": {
+     "Receipt no": 4139,
+     "Student": "SMS/2024/026",
+     "Payment date": "2026-11-24",
+     "Amount": 185000,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4161": {
+     "Receipt no": 4161,
+     "Student": "SMS/2024/045",
+     "Payment date": "2026-11-24",
+     "Amount": 230000,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Pending"
+    },
+    "4113": {
+     "Receipt no": 4113,
+     "Student": "SMS/2024/007",
+     "Payment date": "2026-11-28",
+     "Amount": 240000,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4165": {
+     "Receipt no": 4165,
+     "Student": "SMS/2024/048",
+     "Payment date": "2026-11-29",
+     "Amount": 127500,
+     "Method": "POS",
+     "Term": "1st Term 2026/27",
+     "Status": "Reversed"
+    },
+    "4141": {
+     "Receipt no": 4141,
+     "Student": "SMS/2024/028",
+     "Payment date": "2026-12-01",
+     "Amount": 205000,
+     "Method": "Cash",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4149": {
+     "Receipt no": 4149,
+     "Student": "SMS/2024/034",
+     "Payment date": "2026-12-01",
+     "Amount": 185000,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4147": {
+     "Receipt no": 4147,
+     "Student": "SMS/2024/032",
+     "Payment date": "2026-12-04",
+     "Amount": 38000,
+     "Method": "pos",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4109": {
+     "Receipt no": 4109,
+     "Student": "SMS/2024/005",
+     "Payment date": "2026-12-05",
+     "Amount": 115000,
+     "Method": "Bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    },
+    "4154": {
+     "Receipt no": 4154,
+     "Student": "SMS/2024/038",
+     "Payment date": "2026-12-05",
+     "Amount": 220000,
+     "Method": "bank transfer",
+     "Term": "1st Term 2026/27",
+     "Status": "Confirmed"
+    }
+   },
+   "text": [
+    "Receipt no"
+   ]
+  }
+ },
+ "totals": [
+  {
+   "table": "Payments",
+   "field": "Amount",
+   "value": "8179000.00"
+  },
+  {
+   "table": "Students",
+   "field": "Paid this term",
+   "value": "7101500.00"
+  },
+  {
+   "table": "Students",
+   "field": "Balance",
+   "value": "3188500.00"
+  },
+  {
+   "table": "Classes",
+   "field": "Fees collected",
+   "value": "7101500.00"
+  }
+ ],
+ "ask": [
+  {
+   "q": "How many students still owe fees, and how much in all?",
+   "query": {
+    "table": "Students",
+    "where": {
+     "all": [
+      {
+       "field": "Fee status",
+       "op": "eq",
+       "value": "Owing"
+      }
+     ]
+    },
+    "measures": [
+     {
+      "agg": "count"
+     },
+     {
+      "agg": "sum",
+      "field": "Balance"
+     }
+    ]
+   },
+   "answer": [
+    [
+     18,
+     "3188500.00"
+    ]
+   ]
+  },
+  {
+   "q": "How much has each class paid this term?",
+   "query": {
+    "table": "Payments",
+    "where": {
+     "all": [
+      {
+       "field": "Term",
+       "op": "eq",
+       "value": "1st Term 2026/27"
+      },
+      {
+       "field": "Status",
+       "op": "eq",
+       "value": "Confirmed"
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Class",
+      "via": [
+       "Student"
+      ]
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Amount"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "JSS1 Blue",
+     "784000.00"
+    ],
+    [
+     "JSS1 Gold",
+     "948500.00"
+    ],
+    [
+     "JSS2",
+     "1039500.00"
+    ],
+    [
+     "JSS3",
+     "1025000.00"
+    ],
+    [
+     "SS1 Arts",
+     "734000.00"
+    ],
+    [
+     "SS1 Science",
+     "920000.00"
+    ],
+    [
+     "SS2",
+     "720000.00"
+    ],
+    [
+     "SS3",
+     "930500.00"
+    ]
+   ]
+  },
+  {
+   "q": "How much came in by each payment method?",
+   "query": {
+    "table": "Payments",
+    "where": {
+     "all": [
+      {
+       "field": "Status",
+       "op": "eq",
+       "value": "Confirmed"
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Method"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Amount"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "Bank transfer",
+     "3499500.00"
+    ],
+    [
+     "Cash",
+     "1170500.00"
+    ],
+    [
+     "POS",
+     "2701500.00"
+    ]
+   ]
+  },
+  {
+   "q": "Which 4 students owe the most?",
+   "query": {
+    "table": "Students",
+    "select": [
+     {
+      "field": "Student name"
+     },
+     {
+      "field": "Admission no"
+     },
+     {
+      "field": "Balance"
+     }
+    ],
+    "order_by": [
+     {
+      "by": "s2",
+      "dir": "desc"
+     }
+    ],
+    "limit": 4
+   },
+   "answer": [
+    [
+     "Chinedu Okafor",
+     "SMS/2024/024",
+     "255000.00"
+    ],
+    [
+     "Amaka Bello",
+     "SMS/2024/023",
+     "240000.00"
+    ],
+    [
+     "Gbemisola Ilori",
+     "SMS/2024/039",
+     "240000.00"
+    ],
+    [
+     "Uchenna Adeyemi",
+     "SMS/2024/047",
+     "240000.00"
+    ]
+   ],
+   "ordered": false
+  }
+ ],
+ "new_records": [
+  {
+   "table": "Payments",
+   "values": {
+    "Receipt no": "9001",
+    "Student": "SMS/2024/002",
+    "Payment date": "2026-12-10",
+    "Amount": "53500",
+    "Method": "Cash",
+    "Term": "1st Term 2026/27",
+    "Status": "Confirmed"
+   },
+   "expect": {},
+   "effects": [
+    {
+     "table": "Students",
+     "key": "Admission no",
+     "record": "SMS/2024/002",
+     "field": "Balance",
+     "value": "0"
+    },
+    {
+     "table": "Students",
+     "key": "Admission no",
+     "record": "SMS/2024/002",
+     "field": "Fee status",
+     "value": "Cleared"
+    },
+    {
+     "table": "Classes",
+     "key": "Class",
+     "record": "JSS1 Blue",
+     "field": "Fees collected",
+     "value": "837500.00"
+    }
+   ]
+  }
+ ]
+}
