@@ -201,6 +201,9 @@ class _Parser:
                     self.pos += 1
                     args.append(self._arg())
             self.take(")")
+            if t.text.upper() in ("TRUE", "FALSE") and not args:
+                # TRUE() and FALSE(): how LibreOffice and some exports write the values.
+                return ("bool", t.text.upper() == "TRUE")
             return ("func", t.text, args)
         if t.text == "(":
             node = self.compare()
