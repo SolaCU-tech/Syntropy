@@ -370,3 +370,43 @@ def test_a_build_takes_the_choices_from_the_whole_column():
     tier = field(built.document, "Plans", "Tier")
     assert [o["label"] for o in tier["options"]] == ["Basic", "Premium", "Corporate Plus"]
     assert any(a["kind"] == "options_from_file" for a in built.assumptions)
+
+
+def test_ai_rules_name_tables_and_fields_as_the_design_does():
+    """The AI names another sheet by the table read from it, in any case or with spaces,
+    and columns by field labels: all read as the file's own sheets and columns."""
+    from apps.ingestion.formulas import translate_named
+
+    letters = {"sales_log": {"A": "Receipt No", "B": "Amount"}, "Products": {"A": "Name"}}
+    rule = translate_named(
+        "=SUMIFS(Sale items![Amount], Sale items![Receipt], [Receipt No])",
+        "sales_log",
+        letters,
+        aliases={"Sale items": "sales_log"},
+        field_names={"Sale items": {"Receipt": "Receipt No"}},
+        split=True,
+    )
+    assert rule["kind"] == "total"
+    assert translate_named("=COUNTIF(products![Name], [Receipt No])", "sales_log", letters)
+    with pytest.raises(Untranslatable):
+        translate_named(
+            "=SUMIFS(Sale items![Amount], Sale items![Receipt], [Receipt No])",
+            "sales_log",
+            letters,
+            aliases={"Sale items": "sales_log"},
+        )
+
+
+def test_a_row_with_text_where_a_number_belongs_doesnt_contradict_a_rule():
+    # "1k" in Rate is its own question; the rule isn't doubted because of that row.
+    built = _ai_build(
+        [["J1", "Plan", "2", "100", "200"], ["J2", "Build", "1", "1k", "1000"]],
+        "=[Hours]*[Rate]",
+    )
+    assert field(built.document, "Jobs", "Charge")["rule"]["kind"] == "formula"
+    assert not [f for f in built.flags if f.get("kind") == "rule_mismatch"]
+
+
+def test_false_written_as_a_function_is_an_exact_match():
+    plain = translate("=VLOOKUP(C2,Products!A:B,2,FALSE)", CTX)
+    assert translate("=VLOOKUP(C2,Products!A:B,2,FALSE())", CTX) == plain

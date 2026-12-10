@@ -111,9 +111,14 @@ class RowChecker:
         except KeyError:
             return result
         numbers = own.source.row_numbers or []
+        sums = _arithmetic_columns(rule.get("expr")) if rule["kind"] != "total" else set()
         for n, row in enumerate(own.source.rows):
             actual = own.value(row, column)
             if actual is None:
+                continue
+            if any(isinstance(own.value(row, c), str) for c in sums if c in own.columns):
+                # An input on this row isn't a readable number ("1k", "about 500"): the
+                # review asks about that value; it says nothing about the rule.
                 continue
             try:
                 expected = self.work_out(rule, own, row)
@@ -166,6 +171,20 @@ class RowChecker:
             "min": min(values),
             "max": max(values),
         }[rule["agg"]]
+
+
+def _arithmetic_columns(node: Any, inside: bool = False) -> set[str]:
+    """This row's columns that the rule adds, subtracts, multiplies or divides."""
+    out: set[str] = set()
+    if isinstance(node, list):
+        for n in node:
+            out |= _arithmetic_columns(n, inside)
+    elif isinstance(node, dict):
+        if "col" in node and "lookup" not in node and inside:
+            out.add(_norm(node["col"]))
+        for k, v in node.items():
+            out |= _arithmetic_columns(v, inside or (k == "args" and "op" in node))
+    return out
 
 
 # Column-name nodes become rule-language refs: the field is the column, and a lookup into

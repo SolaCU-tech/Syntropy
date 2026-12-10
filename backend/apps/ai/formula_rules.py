@@ -280,8 +280,22 @@ def _one_ai(document, plan, sources, item, checker, currency):
     if field.get("rule") or field.get("balance") or field["type"] == "reference":
         return None
     letters = _letters_with_new_fields(resolver, sources)
+    # The AI may name a sheet by the table read from it ("Appointments" for appointments);
+    # a table's rows come first when two tables read one sheet.
+    # Columns may be named by field labels too (Sale items![Receipt] for "Receipt No").
+    aliases: dict[str, str] = {}
+    field_names: dict[str, dict[str, str]] = {}
+    for tid, p in sorted(plan.items(), key=lambda kv: kv[1].get("one_record_per") == "row"):
+        if tid in resolver.tables and p.get("source_sheet"):
+            label = resolver.tables[tid]["label"]
+            aliases[label] = p["source_sheet"]
+            field_names[label] = _source_columns(resolver, resolver.tables[tid])
+    field_names[""] = _source_columns(resolver, table)
+    split = plan.get(table["id"], {}).get("one_record_per") == "distinct_title"
     try:
-        rule = translate_named(text, sheet, letters)
+        rule = translate_named(
+            text, sheet, letters, aliases=aliases, field_names=field_names, split=split
+        )
         ssd_rule = _resolve(resolver, table, sheet, rule)
     except Untranslatable as exc:
         return (
@@ -346,6 +360,16 @@ def _one_ai(document, plan, sources, item, checker, currency):
             "message": f"{target['label']} in {table['label']} is worked out: {words} ({how}).",
         },
     )
+
+
+def _source_columns(resolver: _Resolver, table: dict[str, Any]) -> dict[str, str]:
+    """A table's field labels -> the file columns they are read from."""
+    own = {f["id"]: f["label"] for f in table["fields"]}
+    return {
+        own[m["field"]]: m["column"]
+        for m in resolver.doc["source_mappings"]
+        if m["field"] in own and m.get("column")
+    }
 
 
 def _letters_with_new_fields(resolver: _Resolver, sources) -> dict[str, dict[str, str]]:
