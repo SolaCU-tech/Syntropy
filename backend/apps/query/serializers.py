@@ -4,12 +4,15 @@ from rest_framework import serializers
 class QueryRequestSerializer(serializers.Serializer):
     query = serializers.JSONField(
         help_text="A query AST (spec section 10): table, where, select or group_by and "
-        "measures, order_by, limit. Fields are SSD field IDs; via follows links."
+        "measures, related, order_by, limit. Fields are SSD field IDs; via follows links; "
+        "related reaches the records of another table that belong to each record."
     )
 
 
 class QueryColumnSerializer(serializers.Serializer):
-    key = serializers.CharField(help_text="g0.. for groups, m0.. for measures, s0.. fields.")
+    key = serializers.CharField(
+        help_text="g0.. for groups, m0.. for measures, s0.. fields, r0.. related columns."
+    )
     label = serializers.CharField()
     role = serializers.ChoiceField(choices=["dimension", "measure", "field"])
     type = serializers.CharField(

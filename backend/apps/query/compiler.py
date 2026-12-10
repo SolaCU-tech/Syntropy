@@ -9,7 +9,9 @@ code that validates record writes.
 Every query is scoped to one workspace and one base table (``t0``). Each ``via`` path adds a
 LEFT JOIN through ``record_relationships`` to the linked table, matched on workspace,
 relationship and target table. Links are many-to-one or one-to-one, so joins never repeat a
-base row. GROUP BY and ORDER BY use output positions, so an expression with parameters never
+base row. Related records (ADR-33) go the other way, to the records that point at a base
+record, but only inside EXISTS tests and per-record subqueries, so they never repeat a base
+row either. GROUP BY and ORDER BY use output positions, so an expression with parameters never
 has to match itself textually.
 """
 
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal, InvalidOperation
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -26,7 +29,17 @@ from apps.storage.filters import MAX_IN_VALUES, OPERATORS, _clean_value, _escape
 from apps.storage.schema import ActiveSchema
 from apps.storage.values import _Invalid
 
-from .spec import Condition, FieldRef, GroupBy, Measure, QuerySpec, Where
+from .spec import (
+    Condition,
+    FieldRef,
+    GroupBy,
+    Measure,
+    QuerySpec,
+    Related,
+    RelatedCondition,
+    RelatedMeasure,
+    Where,
+)
 
 NUMERIC = {LogicalType.INTEGER, LogicalType.DECIMAL}
 ORDERED = NUMERIC | {LogicalType.DATE, LogicalType.DATETIME}
@@ -80,6 +93,12 @@ class Compiled:
 class _Join:
     alias: str
     table: Table
+    links: str = ""  # the record_relationships alias that reached this table
+
+
+# Value matching (ADR-33) ignores case and repeated or surrounding spaces.
+def _normalized(expr: str) -> str:
+    return f"lower(regexp_replace(btrim({expr}), '\\s+', ' ', 'g'))"
 
 
 class _Compiler:
@@ -90,8 +109,13 @@ class _Compiler:
         timezone: str,
         today: date,
         allowed: frozenset[str] | None = None,
+        prefix: str = "",
     ):
         self.schema = schema
+        # Aliases start with the prefix, so a related-records subquery (ADR-33) can't clash
+        # with the query around it. Its base is still the outer t0's workspace.
+        self.prefix = prefix
+        self.related_count = 0
         self.ssd = schema.ssd
         # Table access (spec section 5): None means every table. A member limited to some
         # tables can still see the names of records their tables link to (a sale's
@@ -135,7 +159,7 @@ class _Compiler:
             raise QueryError({"via": [f"'{link.label}' doesn't link to a table."]})
         self.check_access(target, titles_only=titles_only)
         n = len(self.joins)
-        alias, links = f"t{n}", f"l{n}"
+        alias, links = f"{self.prefix}t{n}", f"{self.prefix}l{n}"
         self.join_sql.append(
             f"LEFT JOIN record_relationships {links} ON {links}.workspace_id = t0.workspace_id "
             f"AND {links}.from_record_id = {parent.alias}.id AND {links}.relationship_id = %s "
@@ -143,7 +167,7 @@ class _Compiler:
             f"AND {alias}.table_id = %s AND {alias}.id = {links}.to_record_id"
         )
         self.join_params += [rel.id, target.id]
-        joined = _Join(alias, target)
+        joined = _Join(alias, target, links)
         self.joins[path] = joined
         return joined
 
@@ -153,7 +177,7 @@ class _Compiler:
         path = (*ref.via, f.id)
         parent = self.joins[tuple(ref.via)]
         joined = self.join(path, parent, f, titles_only=True)
-        return f"l{joined.alias[1:]}", joined
+        return joined.links, joined
 
     def check_access(self, table: Table, *, titles_only: bool = False) -> None:
         if self.allowed is None or table.id in self.allowed:
@@ -188,6 +212,8 @@ class _Compiler:
         for i, child in enumerate(node.children):
             if isinstance(child, Where):
                 sql, p = self.where(child, f"{path}.{i}")
+            elif isinstance(child, RelatedCondition):
+                sql, p = self.related_condition(child, f"{path}.{i}")
             else:
                 sql, p = self.condition(child, f"{path}.{i}")
             parts.append(f"({sql})")
@@ -277,6 +303,151 @@ class _Compiler:
         except ValueError:
             raise QueryError({where: [f"'{name}' isn't a period we know."]}) from None
 
+    # --- related records (ADR-33) ---------------------------------------------------------
+
+    def related_from(self, rel: Related, where: str) -> tuple[str, list[Any], _Compiler, Table]:
+        """FROM ... WHERE ... of the records of ``rel.table`` that belong to the base record
+        (t0), and the compiler that resolves their fields."""
+        if self.prefix:
+            raise QueryError({where: ["Related records can't have related records."]})
+        base = self.joins[()].table
+        table = self.ssd.table_by_id(rel.table)
+        if table is None or (self.allowed is not None and table.id not in self.allowed):
+            raise QueryError({where: [f"There's no table '{rel.table}'."]})
+        n = self.related_count
+        self.related_count += 1
+        sub = _Compiler(
+            self.schema, self.workspace_id, str(self.tz), self.today, self.allowed, f"r{n}_"
+        )
+        alias = f"r{n}_t0"
+        sub.joins[()] = _Join(alias, table)
+        match_params: list[Any] = []
+        if rel.link is not None:
+            link = table.field_by_id(rel.link)
+            relationship = self.schema.relationship_by_field.get(rel.link)
+            if link is None or link.type != LogicalType.REFERENCE or relationship is None:
+                raise QueryError({where: [f"'{rel.link}' isn't a link in {table.label}."]})
+            if relationship.to_table != base.id:
+                raise QueryError({where: [f"{link.label} doesn't link to {base.label}."]})
+            k = f"r{n}_k"
+            match = (
+                f"JOIN record_relationships {k} ON {k}.workspace_id = t0.workspace_id "
+                f"AND {k}.from_record_id = {alias}.id AND {k}.relationship_id = %s "
+                f"AND {k}.to_record_id = t0.id"
+            )
+            match_params = [relationship.id]
+            on_sql, on_params = "TRUE", []
+        else:
+            on = table.field_by_id(rel.on or "")
+            to = base.field_by_id(rel.to) if rel.to else _title_field(base)
+            if on is None:
+                raise QueryError({where: [f"{table.label} has no field '{rel.on}'."]})
+            if to is None:
+                raise QueryError({where: [f"Say which field of {base.label} to match ('to')."]})
+            for f in (on, to):
+                if f.type == LogicalType.REFERENCE or f.computed:
+                    raise QueryError(
+                        {where: [f"Match by a field holding a value; {f.label} isn't one."]}
+                    )
+            match = ""
+            on_sql = f"{_normalized(f'{alias}.data ->> %s')} = {_normalized('t0.data ->> %s')}"
+            on_params = [on.id, to.id]
+        sub_sql, sub_params = ("TRUE", [])
+        if rel.where is not None:
+            sub_sql, sub_params = sub.where(rel.where, f"{where}.related.where")
+        sql = (
+            f"FROM business_records {alias} {match} "
+            + " ".join(sub.join_sql)
+            + f" WHERE {alias}.workspace_id = t0.workspace_id AND {alias}.table_id = %s"
+            + f" AND ({on_sql}) AND ({sub_sql})"
+        )
+        params = [*match_params, *sub.join_params, table.id, *on_params, *sub_params]
+        return sql, params, sub, table
+
+    def related_value(
+        self, item: RelatedCondition | RelatedMeasure, where: str
+    ) -> tuple[str, list[Any], FieldDef | None, Table]:
+        """A scalar subquery: ``agg`` over the base record's related records. Counts and
+        sums are 0 when there are none."""
+        from_sql, from_params, sub, table = self.related_from(item.related, where)
+        f = None
+        if item.agg == "count" and item.field is None:
+            agg_sql, agg_params = "COUNT(*)", []
+        else:
+            f = table.field_by_id(item.field or "")
+            if f is None:
+                raise QueryError({where: [f"{table.label} has no field '{item.field}'."]})
+            if f.type == LogicalType.REFERENCE:
+                raise QueryError({where: ["Count the related records, not their links."]})
+            if item.agg in ("count", "count_distinct"):
+                expr, agg_params = sub.value(sub.joins[()].alias, f)
+                fn = "COUNT(DISTINCT" if item.agg == "count_distinct" else "COUNT("
+                agg_sql = f"{fn} {expr})"
+            else:
+                allowed = NUMERIC if item.agg in ("sum", "avg") else ORDERED
+                if f.type not in allowed:
+                    kind = "numbers" if item.agg in ("sum", "avg") else "numbers or dates"
+                    raise QueryError({where: [f"{item.agg} works on {kind}; {f.label} isn't one."]})
+                expr, agg_params = sub.value(sub.joins[()].alias, f)
+                agg_sql = f"{_AGG_SQL[item.agg]}({expr})"
+        sql = f"(SELECT {agg_sql} {from_sql})"
+        if item.agg in ("count", "count_distinct", "sum"):
+            sql = f"COALESCE({sql}, 0)"
+        return sql, [*agg_params, *from_params], f, table
+
+    def related_condition(self, c: RelatedCondition, where: str) -> tuple[str, list[Any]]:
+        if c.has in ("none", "any"):
+            from_sql, params, _sub, _table = self.related_from(c.related, where)
+            exists = f"EXISTS (SELECT 1 {from_sql})"
+            return (f"NOT {exists}" if c.has == "none" else exists), params
+        expr, params, f, _table = self.related_value(c, where)
+        if f is not None and f.type in DATED and c.agg in ("min", "max"):
+            value, rhs = self.clean(f, c.value, where), "%s::date"
+            if f.type == LogicalType.DATETIME:
+                rhs = "%s::timestamptz"
+        else:
+            try:
+                value = str(Decimal(str(c.value).replace(",", "")))
+            except (InvalidOperation, ValueError):
+                raise QueryError({where: ["Compare with a number."]}) from None
+            rhs = "%s::numeric"
+        return f"{expr} {_SQL_OPS[c.has]} {rhs}", [*params, value]
+
+    def related_column(self, m: RelatedMeasure, i: int, select, params, columns) -> None:
+        where = f"related.{i}"
+        key = f"r{i}"
+        expr, ep, f, table = self.related_value(m, where)
+        select.append(f'{expr} AS "{key}"')
+        params += ep
+        noun = table.label.lower()
+        if f is None:
+            label, column_type = f"Number of {noun}", "count"
+        elif m.agg in ("count", "count_distinct"):
+            label = f"{_AGG_WORDS.get(m.agg, 'Number of')} {f.label.lower()} ({noun})"
+            if m.agg == "count":
+                label = f"Number of {noun} with {f.label.lower()}"
+            column_type = "count"
+        else:
+            if m.agg == "sum" and f.label.lower().startswith("total"):
+                label = f"{f.label} ({noun})"  # "Total (sales)", not "Total total"
+            else:
+                label = f"{_AGG_WORDS[m.agg]} {f.label.lower()} ({noun})"
+            column_type = "money" if f.currency else str(f.type.value)
+        columns.append(
+            Column(
+                key=key,
+                label=label,
+                role="field",
+                type=column_type,
+                field_id=f.id if f else None,
+                table_id=table.id,
+                currency=f.currency if f else None,
+                scale=f.scale if f else None,
+                agg=m.agg,
+                output=[key],
+            )
+        )
+
     # --- compile ----------------------------------------------------------------------------
 
     def compile(self, spec: QuerySpec) -> Compiled:
@@ -300,6 +471,8 @@ class _Compiler:
             select.append('t0.id AS "id"')
             for i, ref in enumerate(refs):
                 self.selected(ref, i, select, select_params, columns)
+            for i, m in enumerate(spec.related):
+                self.related_column(m, i, select, select_params, columns)
 
         where_sql, where_params = ("TRUE", [])
         if spec.where is not None:
@@ -510,6 +683,10 @@ class _Compiler:
             rel = self.schema.relationship_by_field.get(step)
             last = self.ssd.table_by_id(rel.to_table) if rel else last
         return " ".join([*names, f.label.lower()])
+
+
+def _title_field(table: Table) -> FieldDef | None:
+    return next((f for f in table.fields if f.display_role == "title"), None)
 
 
 def period_range(name: str, today: date) -> tuple[date, date]:

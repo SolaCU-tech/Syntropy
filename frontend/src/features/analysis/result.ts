@@ -11,9 +11,11 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export type Ref = { field: string; via?: string[] }
 type Condition = Ref & { op: string; value?: unknown }
-type Where = { all?: (Condition | Where)[]; any?: (Condition | Where)[] }
+// Related-record conditions (ADR-33) can't become a table filter, so drill-down skips them.
+type RelatedCondition = { related: unknown; has: string }
+type Where = { all?: (Condition | RelatedCondition | Where)[]; any?: (Condition | RelatedCondition | Where)[] }
 type GroupBy = Ref & { bucket?: string | null }
-export type QueryAst = { table: string; where?: Where; group_by?: GroupBy[]; measures?: unknown[]; select?: Ref[] }
+export type QueryAst = { table: string; where?: Where; group_by?: GroupBy[]; measures?: unknown[]; select?: Ref[]; related?: unknown[] }
 
 /** A date bucket's label: "Mar 2026", "Q1 2026", "2026", or the day. */
 export function formatBucket(value: string, bucket: string | null): string {

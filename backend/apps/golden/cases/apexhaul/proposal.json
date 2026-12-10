@@ -318,6 +318,330 @@
     }
    ],
    "icon": "truck"
+  },
+  {
+   "label": "Clients",
+   "source_file": "ApexHaul_Logistics_Haulage_Operations.xlsx",
+   "source_sheet": "Clients",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Client name",
+     "kind": "text",
+     "source_column": "Client_Name",
+     "required": true,
+     "unique": false,
+     "role": "title"
+    },
+    {
+     "label": "Industry segment",
+     "kind": "text",
+     "source_column": "Industry_Segment",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Contact email",
+     "kind": "text",
+     "source_column": "Contact_Email",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Country",
+     "kind": "text",
+     "source_column": "Country",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Hub city",
+     "kind": "text",
+     "source_column": "Hub_City",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Acquisition channel",
+     "kind": "enum",
+     "source_column": "Acquisition_Channel",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Corporate Tender Desk",
+      "Direct Sales Outreach",
+      "Existing Contract Renewal",
+      "Port Clearing Agent Referral",
+      "LinkedIn B2B Logistics"
+     ]
+    },
+    {
+     "label": "Referred by broker",
+     "kind": "text",
+     "source_column": "Referred_By_Broker",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Client tier",
+     "kind": "enum",
+     "source_column": "Client_Tier",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Enterprise Contract",
+      "Commercial Account",
+      "Key Corporate",
+      "Spot Shipper"
+     ]
+    },
+    {
+     "label": "First waybill date",
+     "kind": "date",
+     "source_column": "First_Waybill_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Total waybills",
+     "kind": "money",
+     "source_column": "Total_Waybills",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Lifetime freight spend",
+     "kind": "money",
+     "source_column": "Lifetime_Freight_Spend_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Avg waybill value",
+     "kind": "money",
+     "source_column": "Avg_Waybill_Value_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Approved credit limit",
+     "kind": "money",
+     "source_column": "Approved_Credit_Limit_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Open credit balance",
+     "kind": "money",
+     "source_column": "Open_Credit_Balance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Available credit",
+     "kind": "money",
+     "source_column": "Available_Credit_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Primary cargo type",
+     "kind": "text",
+     "source_column": "Primary_Cargo_Type",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "users"
+  },
+  {
+   "label": "Credit sales",
+   "source_file": "ApexHaul_Logistics_Haulage_Operations.xlsx",
+   "source_sheet": "Credit_Sales",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Credit ref",
+     "kind": "text",
+     "source_column": "Credit_Ref",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Waybill number",
+     "kind": "text",
+     "source_column": "Waybill_Number",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Client name",
+     "kind": "text",
+     "source_column": "Client_Name",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Credit plan type",
+     "kind": "enum",
+     "source_column": "Credit_Plan_Type",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Credit - Net 30 Corporate",
+      "Credit - Net 60 Key Account",
+      "Credit - 50% Advance / Net 30",
+      "Credit - 30% Advance / Net 45"
+     ]
+    },
+    {
+     "label": "Dispatch date",
+     "kind": "date",
+     "source_column": "Dispatch_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Due date",
+     "kind": "date",
+     "source_column": "Due_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Credit term days",
+     "kind": "integer",
+     "source_column": "Credit_Term_Days",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Waybill total",
+     "kind": "money",
+     "source_column": "Waybill_Total_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Advance deposit",
+     "kind": "money",
+     "source_column": "Advance_Deposit_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Installments cleared",
+     "kind": "money",
+     "source_column": "Installments_Cleared_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Total collected",
+     "kind": "money",
+     "source_column": "Total_Collected_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Outstanding balance",
+     "kind": "money",
+     "source_column": "Outstanding_Balance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Installment count",
+     "kind": "integer",
+     "source_column": "Installment_Count",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Next payment due",
+     "kind": "money",
+     "source_column": "Next_Payment_Due_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Days past due",
+     "kind": "integer",
+     "source_column": "Days_Past_Due",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Aging bucket",
+     "kind": "enum",
+     "source_column": "Aging_Bucket",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Settled",
+      "1-30 Days Overdue",
+      "Current (Not Due)"
+     ]
+    },
+    {
+     "label": "Credit controller",
+     "kind": "enum",
+     "source_column": "Credit_Controller",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Amina Yusuf",
+      "Dapo Martins",
+      "Tunde Balogun"
+     ]
+    },
+    {
+     "label": "Credit status",
+     "kind": "enum",
+     "source_column": "Credit_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Paid in Full",
+      "Overdue",
+      "Active Credit"
+     ]
+    }
+   ],
+   "icon": "credit-card"
   }
  ]
 }

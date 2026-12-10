@@ -93,6 +93,33 @@ describe('the interpretation strip', () => {
     expect(byMonth.remove!()).toMatchObject({ group_by: [{ field: 'fld_sale_product' }], order_by: [{ by: 'g0', dir: 'asc' }] })
   })
 
+  it('reads related-record conditions and columns, and removes a column with its sort', () => {
+    const related: Ast = {
+      table: 'tbl_customers',
+      where: {
+        all: [
+          { related: { table: 'tbl_sales', link: 'fld_sale_customer' }, has: 'none' },
+          { related: { table: 'tbl_sales', link: 'fld_sale_customer' }, has: 'gt', value: 3 },
+          { related: { table: 'tbl_sales', link: 'fld_sale_customer' }, has: 'gte', agg: 'sum', field: 'fld_sale_total_amount', value: 50000 },
+        ],
+      },
+      select: [{ field: 'fld_customer_name' }],
+      related: [{ related: { table: 'tbl_sales', link: 'fld_sale_customer' } }],
+      order_by: [{ by: 'r0', dir: 'desc' }],
+    }
+    const out = chips(retailSSD, related)
+    expect(out.map((c) => c.label)).toEqual([
+      'Customers',
+      'No sales',
+      'More than 3 sales',
+      'Total sales at least 50,000',
+      'Show name',
+      'Show number of sales',
+      'Highest first',
+    ])
+    expect(out.find((c) => c.key === 'r0')!.remove!()).toEqual({ ...related, related: undefined, order_by: [] })
+  })
+
   it('offers fields one link away in the builder', () => {
     const labels = fieldChoices(retailSSD, retailSSD.tables.find((t) => t.id === 'tbl_sales')!).map((c) => c.label)
     expect(labels).toContain('Customer area')
