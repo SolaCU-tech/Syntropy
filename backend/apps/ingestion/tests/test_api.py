@@ -6,7 +6,7 @@ import pytest
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from apps.ai.evaluation.runner import load_cases
+from apps.ai.evaluation.runner import case_files, load_cases
 from apps.ai.models import AIUsage
 from apps.ai.providers import FakeProvider, ProviderError, override_provider
 from apps.ingestion.models import BusinessProfile, GenerationJob, ReviewItem, SourceFile
@@ -67,8 +67,7 @@ def onboard(client, *, files=("01",), consent=True):
     assert response.status_code == 200, response.data
     for slug in files:
         c = case(slug)
-        for name in c["files"]:
-            data = (c["dir"] / "files" / name).read_bytes()
+        for name, data in case_files(c).items():  # files, or a workbook built from the case
             assert upload(client, ws, name, data).status_code == 201
     return ws
 

@@ -25,6 +25,11 @@ export function relationshipFor(ssd: SSD, fieldId: string): Relationship | undef
   return ssd.relationships?.find((r) => r.from_field === fieldId)
 }
 
+/** A record's lines (ADR-31), such as a sale's items: entered inside it, deleted with it. */
+export function lineRelationships(ssd: SSD, tableId: string): Relationship[] {
+  return (ssd.relationships ?? []).filter((r) => r.to_table === tableId && r.lines)
+}
+
 /** Relationships whose links point at records of this table ("sales for this customer"). */
 export function incomingRelationships(ssd: SSD, tableId: string): Relationship[] {
   return (ssd.relationships ?? []).filter((r) => r.to_table === tableId)

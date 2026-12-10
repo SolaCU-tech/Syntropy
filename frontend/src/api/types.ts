@@ -2093,6 +2093,11 @@ export interface components {
             on_delete: components["schemas"]["DeletePolicy"];
             /** Description */
             description: string;
+            /**
+             * Lines
+             * @default false
+             */
+            lines: boolean;
         };
         Report: {
             /** Format: uuid */

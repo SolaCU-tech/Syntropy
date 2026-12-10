@@ -635,7 +635,9 @@ class _Mapper:
 
         # Possible duplicates: one item per group, merge or keep separate.
         canonical = {norm: norm for norm in groups}
-        for members in duplicate_groups(names):
+        # An identifier (a receipt or order number) is exact: SAL-10001 and SAL-10002 are
+        # never "possibly the same". Names (customers) are checked.
+        for members in [] if title.unique else duplicate_groups(names):
             fp = f"duplicate|{table.id}|{'|'.join(members)}"
             choice = (self.decision(fp) or {}).get("choice")
             self.add(
@@ -674,8 +676,20 @@ class _Mapper:
                 result.records[record_key] = record
             record.source_rows.extend(r.number for r in rows)
             first = groups[target][0] if target in groups else rows[0]
-            for _m, f, idx in columns:
-                if f.id == title.id or f.id in record.values:
+            for m, f, idx in columns:
+                if f.id == title.id or f.id in record.values or f.id in record.links:
+                    continue
+                if f.type == LogicalType.REFERENCE:
+                    # A receipt's customer: matched like any link, from its first row.
+                    raw = next((r.get(idx) for r in rows if not cells.is_blank(r.get(idx))), None)
+                    row = next((r for r in rows if not cells.is_blank(r.get(idx))), first)
+                    rel = self.links.get(f.id)
+                    if raw is None or rel is None:
+                        continue
+                    if rel.to_table in self.unmapped and rel.to_table != table.id:
+                        self.deferred.append((table, f, raw, key, row, m.column, record))
+                    else:
+                        self.link_value(table, f, raw, key, row, m.column, record)
                     continue
                 order = (
                     self.date_order(table, f, key, sheet, idx)

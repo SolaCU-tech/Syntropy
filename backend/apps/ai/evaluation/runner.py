@@ -248,6 +248,18 @@ def score_case(case, document, mapping, items) -> tuple[dict[str, float], list[s
     wanted = {(r["from"], r["to"]) for r in expected["relationships"]}
     for pair in wanted - produced:
         notes.append(f"Missing link: {pair[0]} -> {pair[1]}")
+    # A receipt's items (ADR-31): the link must be marked as lines, or not, as expected.
+    lines = {
+        (ids.get(r["from_table"]), ids.get(r["to_table"])): bool(r.get("lines"))
+        for r in document["relationships"]
+    }
+    for r in expected["relationships"]:
+        pair = (r["from"], r["to"])
+        if pair in lines and lines[pair] != bool(r.get("lines")):
+            produced.discard(pair)
+            notes.append(
+                f"Link {pair[0]} -> {pair[1]}: lines {lines[pair]}, expected {bool(r.get('lines'))}"
+            )
     rel_score = _f1(len(wanted & produced), len(wanted), len(document["relationships"]))
 
     # Reconciliation: record counts and money totals equal the hand-computed answers.

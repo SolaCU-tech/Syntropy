@@ -11,6 +11,7 @@ from apps.notifications.models import Notification
 from apps.schema_registry.models import SchemaVersion
 from apps.storage.errors import ImportValidationError
 from apps.storage.models import BusinessRecord, RecordFlag, RecordOrigin, RecordRelationship
+from apps.storage.store import get_record_store
 from apps.tenancy.models import Membership, Workspace
 
 from .test_api import case, generate, onboard
@@ -402,3 +403,27 @@ def test_a_question_found_at_activation_is_kept_for_the_review(owner_client):
     decide(client, ws, item, "allow_repeats")
     assert activate(client, ws).status_code == 202
     assert latest_job(client, ws)["activation_status"] == "done"
+
+
+def test_an_order_with_many_items_activates_and_deletes_with_its_items(owner_client):
+    """ADR-31 end to end: rows grouped by order number into orders, each with its items."""
+    client, user = owner_client
+    ws = onboard(client, files=("11",))
+    generate(client, ws, case("11")["gold_proposal"])
+    review = client.get(f"/api/workspaces/{ws}/review/").data
+    assert review["can_activate"], [i["message"] for g in review["groups"] for i in g["items"]]
+    assert activate(client, ws).status_code == 202
+    assert latest_job(client, ws)["activation_status"] == "done"
+    orders = next(t for t in review["tables"] if t["label"] == "Orders")
+    items = next(t for t in review["tables"] if t["label"] == "Order items")
+    assert BusinessRecord.objects.filter(workspace_id=ws, table_id=orders["id"]).count() == 3
+    assert BusinessRecord.objects.filter(workspace_id=ws, table_id=items["id"]).count() == 6
+    # ORD-503 holds three items; deleting it deletes them (they are its lines).
+    store = get_record_store(Workspace.objects.get(pk=ws))
+    order = next(
+        r
+        for r in BusinessRecord.objects.filter(workspace_id=ws, table_id=orders["id"])
+        if "ORD-503" in r.data.values()
+    )
+    store.delete(orders["id"], order.id, expected_version=order.version, actor=user)
+    assert BusinessRecord.objects.filter(workspace_id=ws, table_id=items["id"]).count() == 3
