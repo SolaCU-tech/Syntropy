@@ -78,7 +78,7 @@ def table_rules(workspace, table_id: str) -> dict[str, Any]:
                 "live": bool(rule) and rule["kind"] != "fill",
                 "can_have_rule": not f.get("balance")
                 and not f.get("generated")
-                and f["type"] in ("integer", "decimal", "text", "enum"),
+                and f["type"] in ("integer", "decimal", "text", "enum", "reference"),
             }
         )
     links = []
@@ -90,7 +90,7 @@ def table_rules(workspace, table_id: str) -> dict[str, Any]:
                 {
                     "field": f["label"],
                     "table": target["label"],
-                    "fields": [x["label"] for x in target["fields"] if x["type"] != "reference"],
+                    "fields": [x["label"] for x in target["fields"]],
                 }
             )
     linked_here = []
@@ -166,7 +166,7 @@ def build_rule(
 
     _version, document = _document(workspace)
     table, field = _find(document, table_id, field_id)
-    if field.get("balance") or field.get("generated") or field["type"] == "reference":
+    if field.get("balance") or field.get("generated"):
         raise RuleEditError(f"{field['label']} is already worked out another way.")
     text = (formula or "").strip()
     if not text:
@@ -309,6 +309,16 @@ def _fill_blanks(store, table_id: str, field_id: str) -> None:
 
     table = store.schema.table(table_id)
     rows = list(store.queryset(table_id))
+    field = table.field_by_id(field_id)
+    if field is not None and field in fills.link_fill_fields(table):
+        # A link: copied from the linked record's link, onto records with none yet.
+        for stored in store.hydrate(table_id, rows):
+            if stored.values.get(field_id):
+                continue
+            found = fills.linked_links(store.workspace, store.schema.ssd, table, stored.values)
+            if found.get(field_id):
+                store._write_links(table, stored.id, {field_id: found[field_id]})
+        return
     values = {}
     for stored in store.hydrate(table_id, rows):
         if stored.values.get(field_id) is not None:

@@ -51,6 +51,7 @@ Operator = Literal[
     "lt",
     "lte",
     "in",
+    "not_in",
     "contains",
     "starts_with",
     "is_empty",

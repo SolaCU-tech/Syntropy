@@ -68,7 +68,9 @@ jobs:
           python manage.py spectacular --file schema.yml --validate
           git diff --exit-code schema.yml || (echo "::error::backend/schema.yml is stale. Run: python manage.py spectacular --file schema.yml" && exit 1)
       - name: Tests
-        run: pytest --cov=apps --cov=config --cov-report=term-missing
+        run: pytest -m "not golden" --cov=apps --cov=config --cov-report=term-missing
+      - name: Golden workbooks (whole pipeline, recorded AI answers)
+        run: pytest -m golden -q
 
   frontend:
     name: Frontend (lint, types, tests, build)

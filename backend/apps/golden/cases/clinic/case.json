@@ -1,0 +1,17 @@
+{
+ "title": "Sunrise Family Clinic (saved results, title and totals rows, phone numbers)",
+ "notes": "",
+ "business": {
+  "name": "Sunrise Family Clinic",
+  "business_type": "services",
+  "description": "A small family clinic in Surulere. Patients come for consultations, lab tests, antenatal care and small procedures. We bill per visit and many patients pay part now and the rest later, so we track what each one owes.",
+  "quick_facts": [
+   "Patients pay in parts"
+  ],
+  "currency": "NGN"
+ },
+ "files": [
+  "Sunrise_Clinic_2026.xlsx"
+ ],
+ "today": "2026-12-10"
+}

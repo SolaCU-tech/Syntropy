@@ -1,0 +1,1957 @@
+{
+ "abstain": false,
+ "business_summary": "A bespoke furniture workshop with a Lekki showroom that builds collections in production batches and sells to homeowners and trade clients, upfront or on credit.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Collections",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Design_Collections",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Collection code",
+     "kind": "text",
+     "source_column": "Collection_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Collection name",
+     "kind": "text",
+     "source_column": "Collection_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Launch season",
+     "kind": "text",
+     "source_column": "Launch_Season",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Year",
+     "kind": "integer",
+     "source_column": "Year",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Design theme",
+     "kind": "text",
+     "source_column": "Design_Theme",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Lead designer",
+     "kind": "link",
+     "source_column": "Lead_Designer",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Tunde Adeyemi",
+      "Amaka Okafor",
+      "Kunle Balogun"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each collection has one lead designer"
+    },
+    {
+     "label": "Start date",
+     "kind": "date",
+     "source_column": "Start_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "End date",
+     "kind": "date",
+     "source_column": "End_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Target pieces planned",
+     "kind": "integer",
+     "source_column": "Target_Pieces_Planned",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Active sku count",
+     "kind": "integer",
+     "source_column": "Active_SKU_Count",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Production budget",
+     "kind": "money",
+     "source_column": "Production_Budget_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Actual production spend",
+     "kind": "money",
+     "source_column": "Actual_Production_Spend_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Budget variance",
+     "kind": "money",
+     "source_column": "Budget_Variance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Realized revenue",
+     "kind": "money",
+     "source_column": "Realized_Revenue_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Collection status",
+     "kind": "enum",
+     "source_column": "Collection_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Completed",
+      "Active"
+     ]
+    }
+   ],
+   "icon": "layers"
+  },
+  {
+   "label": "Products",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Furniture_Catalog",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "SKU code",
+     "kind": "text",
+     "source_column": "SKU_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Collection",
+     "kind": "link",
+     "source_column": "Collection_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Jan Executive Office Suite",
+      "Feb Lekki Contemporary Living",
+      "Mar Grand Family Dining",
+      "Apr Serenity Master Bedroom",
+      "May Courtyard & Poolside Lounge",
+      "Jun Compact Apartment Modular"
+     ],
+     "links_to": "Collections",
+     "link_sentence": "Each record belongs to one collection"
+    },
+    {
+     "label": "Product name",
+     "kind": "text",
+     "source_column": "Product_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Category",
+     "kind": "enum",
+     "source_column": "Category",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Living Room",
+      "Dining Room",
+      "Bedroom",
+      "Home & Office",
+      "Outdoor & Patio",
+      "Kids & Study"
+     ]
+    },
+    {
+     "label": "Subcategory",
+     "kind": "text",
+     "source_column": "Subcategory",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Primary material",
+     "kind": "link",
+     "source_column": "Primary_Material_Item",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Materials",
+     "link_sentence": "Each product is made mainly from one material"
+    },
+    {
+     "label": "Dimensions spec",
+     "kind": "text",
+     "source_column": "Dimensions_Spec",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Lead artisan",
+     "kind": "link",
+     "source_column": "Lead_Artisan",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Blessing Eze",
+      "Ibrahim Suleiman",
+      "Chinedu Nwosu",
+      "Segun Akinyemi",
+      "Zainab Danladi",
+      "Femi Ogunleye"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each product has one lead artisan"
+    },
+    {
+     "label": "Material cost",
+     "kind": "money",
+     "source_column": "Material_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Labor finishing cost",
+     "kind": "money",
+     "source_column": "Labor_Finishing_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Total unit cost",
+     "kind": "money",
+     "source_column": "Total_Unit_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Trade showroom price",
+     "kind": "money",
+     "source_column": "Trade_Showroom_Price_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Retail price",
+     "kind": "money",
+     "source_column": "Retail_Price_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Gross margin pct",
+     "kind": "decimal",
+     "source_column": "Gross_Margin_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Finish style",
+     "kind": "text",
+     "source_column": "Finish_Style",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Demand tier",
+     "kind": "enum",
+     "source_column": "Demand_Tier",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "A",
+      "B"
+     ]
+    },
+    {
+     "label": "Units produced",
+     "kind": "integer",
+     "source_column": "Units_Produced",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Units sold",
+     "kind": "integer",
+     "source_column": "Units_Sold",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Showroom stock on hand",
+     "kind": "integer",
+     "source_column": "Showroom_Stock_On_Hand",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "sofa"
+  },
+  {
+   "label": "Suppliers",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Timber_Suppliers",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Supplier name",
+     "kind": "text",
+     "source_column": "Supplier_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Country",
+     "kind": "text",
+     "source_column": "Country",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "City",
+     "kind": "text",
+     "source_column": "City",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Specialty materials",
+     "kind": "text",
+     "source_column": "Specialty_Materials",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Lead time days",
+     "kind": "integer",
+     "source_column": "Lead_Time_Days",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Minimum order",
+     "kind": "money",
+     "source_column": "Min_Order_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Payment terms",
+     "kind": "enum",
+     "source_column": "Payment_Terms",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Net 14",
+      "Net 7",
+      "Instant NIP",
+      "50% Advance",
+      "Cash / Instant NIP",
+      "Cash on Delivery"
+     ]
+    },
+    {
+     "label": "Quality certification",
+     "kind": "text",
+     "source_column": "Quality_Certification",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Reliability score",
+     "kind": "decimal",
+     "source_column": "Reliability_Score",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Defect return pct",
+     "kind": "decimal",
+     "source_column": "Defect_Return_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Supplied materials count",
+     "kind": "integer",
+     "source_column": "Supplied_Materials_Count",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Current stock value",
+     "kind": "money",
+     "source_column": "Current_Stock_Value_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Contact email",
+     "kind": "text",
+     "source_column": "Contact_Email",
+     "required": false,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Contract status",
+     "kind": "enum",
+     "source_column": "Contract_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Active",
+      "Under Review",
+      "Probation"
+     ]
+    }
+   ],
+   "icon": "truck"
+  },
+  {
+   "label": "Materials",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Material_Inventory",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Material code",
+     "kind": "text",
+     "source_column": "Material_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Supplier",
+     "kind": "link",
+     "source_column": "Supplier_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Suppliers",
+     "link_sentence": "Each material comes from one supplier"
+    },
+    {
+     "label": "Material name",
+     "kind": "text",
+     "source_column": "Material_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Material category",
+     "kind": "enum",
+     "source_column": "Material_Category",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Hardwood Timber",
+      "Boards & Veneers",
+      "Foam & Cushioning",
+      "Fabrics & Leather",
+      "Hardware & Fittings",
+      "Metal & Stone Tops"
+     ]
+    },
+    {
+     "label": "Unit of measure",
+     "kind": "text",
+     "source_column": "Unit_Of_Measure",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Warehouse bay",
+     "kind": "text",
+     "source_column": "Warehouse_Bay",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Shelf life days",
+     "kind": "integer",
+     "source_column": "Shelf_Life_Days",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Unit cost",
+     "kind": "money",
+     "source_column": "Unit_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Qty on hand",
+     "kind": "integer",
+     "source_column": "Qty_On_Hand",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Reorder threshold",
+     "kind": "integer",
+     "source_column": "Reorder_Threshold",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Stock status",
+     "kind": "enum",
+     "source_column": "Stock_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "In Stock",
+      "Reorder Needed"
+     ]
+    },
+    {
+     "label": "Inventory value",
+     "kind": "money",
+     "source_column": "Inventory_Value_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Last delivery date",
+     "kind": "date",
+     "source_column": "Last_Delivery_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    }
+   ],
+   "icon": "warehouse"
+  },
+  {
+   "label": "Staff",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Workshop_Staff",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Full name",
+     "kind": "text",
+     "source_column": "Full_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Role",
+     "kind": "text",
+     "source_column": "Role",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Primary specialty",
+     "kind": "text",
+     "source_column": "Primary_Specialty",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Workshop zone",
+     "kind": "text",
+     "source_column": "Workshop_Zone",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Experience years",
+     "kind": "integer",
+     "source_column": "Experience_Years",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Hourly wage",
+     "kind": "money",
+     "source_column": "Hourly_Wage_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Assigned machine",
+     "kind": "link",
+     "source_column": "Assigned_Machine_Tag",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Machines",
+     "link_sentence": "Each staff member runs one machine"
+    },
+    {
+     "label": "Craft grade",
+     "kind": "enum",
+     "source_column": "Craft_Grade",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Master",
+      "Senior",
+      "Artisan"
+     ]
+    },
+    {
+     "label": "Qc pass rate pct",
+     "kind": "decimal",
+     "source_column": "QC_Pass_Rate_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Skus led",
+     "kind": "integer",
+     "source_column": "SKUs_Led",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Total pieces built",
+     "kind": "integer",
+     "source_column": "Total_Pieces_Built",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Hire date",
+     "kind": "date",
+     "source_column": "Hire_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Shift pattern",
+     "kind": "text",
+     "source_column": "Shift_Pattern",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "users"
+  },
+  {
+   "label": "Machines",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Workshop_Machinery",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Machine tag",
+     "kind": "text",
+     "source_column": "Machine_Tag",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Brand",
+     "kind": "text",
+     "source_column": "Brand",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Model",
+     "kind": "text",
+     "source_column": "Model",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Equipment type",
+     "kind": "text",
+     "source_column": "Equipment_Type",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Workshop zone",
+     "kind": "text",
+     "source_column": "Workshop_Zone",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Assigned operator",
+     "kind": "link",
+     "source_column": "Assigned_Operator",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Staff",
+     "link_sentence": "Each machine has one operator"
+    },
+    {
+     "label": "Purchase date",
+     "kind": "date",
+     "source_column": "Purchase_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Purchase cost",
+     "kind": "money",
+     "source_column": "Purchase_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Power watt rating",
+     "kind": "integer",
+     "source_column": "Power_Watt_Rating",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Operating hours logged",
+     "kind": "integer",
+     "source_column": "Operating_Hours_Logged",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Last service date",
+     "kind": "date",
+     "source_column": "Last_Service_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Next service due",
+     "kind": "date",
+     "source_column": "Next_Service_Due",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Maintenance cost ytd",
+     "kind": "money",
+     "source_column": "Maintenance_Cost_YTD_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Batches completed",
+     "kind": "integer",
+     "source_column": "Batches_Completed",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Operational status",
+     "kind": "enum",
+     "source_column": "Operational_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Operational",
+      "Maintenance Due",
+      "In Repair",
+      "Standby"
+     ]
+    }
+   ],
+   "icon": "wrench"
+  },
+  {
+   "label": "Production batches",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Production_Batches",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Batch ref",
+     "kind": "text",
+     "source_column": "Batch_Ref",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Product",
+     "kind": "link",
+     "source_column": "Product_Name",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Products",
+     "link_sentence": "Each batch builds one product"
+    },
+    {
+     "label": "Collection",
+     "kind": "link",
+     "source_column": "Collection_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Jan Executive Office Suite",
+      "Feb Lekki Contemporary Living",
+      "Mar Grand Family Dining",
+      "Apr Serenity Master Bedroom",
+      "May Courtyard & Poolside Lounge",
+      "Jun Compact Apartment Modular"
+     ],
+     "links_to": "Collections",
+     "link_sentence": "Each record belongs to one collection"
+    },
+    {
+     "label": "Lead artisan",
+     "kind": "link",
+     "source_column": "Lead_Artisan",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Blessing Eze",
+      "Ibrahim Suleiman",
+      "Chinedu Nwosu",
+      "Segun Akinyemi",
+      "Zainab Danladi",
+      "Femi Ogunleye"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each batch has one lead artisan"
+    },
+    {
+     "label": "Machine",
+     "kind": "link",
+     "source_column": "Machine_Tag",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "TC-SEW-01",
+      "TC-CNC-01",
+      "TC-PLN-01",
+      "TC-MOLD-01",
+      "TC-SEW-02",
+      "TC-EDG-01"
+     ],
+     "links_to": "Machines",
+     "link_sentence": "Each batch uses one machine"
+    },
+    {
+     "label": "Start date",
+     "kind": "date",
+     "source_column": "Start_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Completion date",
+     "kind": "date",
+     "source_column": "Completion_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Units scheduled",
+     "kind": "integer",
+     "source_column": "Units_Scheduled",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Units passed QC",
+     "kind": "integer",
+     "source_column": "Units_Passed_QC",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Rework scrap units",
+     "kind": "integer",
+     "source_column": "Rework_Scrap_Units",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Scrap rate pct",
+     "kind": "decimal",
+     "source_column": "Scrap_Rate_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Batch build cost",
+     "kind": "money",
+     "source_column": "Batch_Build_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Inspected by",
+     "kind": "link",
+     "source_column": "Inspected_By",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Ngozi Umeh",
+      "Chinedu Nwosu",
+      "Tunde Adeyemi",
+      "Kunle Balogun"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each batch is inspected by one staff member"
+    },
+    {
+     "label": "Batch status",
+     "kind": "enum",
+     "source_column": "Batch_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Completed",
+      "QC Rework"
+     ]
+    }
+   ],
+   "icon": "hammer"
+  },
+  {
+   "label": "Customers",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Customers",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Customer name",
+     "kind": "text",
+     "source_column": "Customer_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Buyer segment",
+     "kind": "enum",
+     "source_column": "Buyer_Segment",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Boutique Hotel",
+      "Real Estate Developer",
+      "Corporate Office",
+      "Hospitality & Dining",
+      "Full-Home Furnishing",
+      "Luxury Homeowner"
+     ]
+    },
+    {
+     "label": "Phone or email",
+     "kind": "text",
+     "source_column": "Phone_Or_Email",
+     "required": false,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Country",
+     "kind": "text",
+     "source_column": "Country",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "City district",
+     "kind": "enum",
+     "source_column": "City_District",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Ikoyi",
+      "Eko Atlantic",
+      "Victoria Island",
+      "Banana Island",
+      "Lekki Phase 1",
+      "Chevron Drive"
+     ]
+    },
+    {
+     "label": "Acquisition channel",
+     "kind": "enum",
+     "source_column": "Acquisition_Channel",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Trade Procurement Desk",
+      "Design Partner Referral",
+      "Lekki Showroom Walk-In",
+      "Show-Home Event",
+      "Google Local Search",
+      "Instagram & WhatsApp Bespoke"
+     ]
+    },
+    {
+     "label": "Referred by",
+     "kind": "link",
+     "source_column": "Referred_By",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Zainab Decor & Living",
+      "Ikoyi Club Penthouse Stagers",
+      "Lekki Gardens Developer Desk",
+      "Studio Kemi Interiors",
+      "Aunty Funmi Family Spaces",
+      "Mrs. Danjuma Diplomatic Furnishing"
+     ],
+     "links_to": "Design partners",
+     "link_sentence": "A customer may be referred by one partner"
+    },
+    {
+     "label": "Loyalty tier",
+     "kind": "enum",
+     "source_column": "Loyalty_Tier",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Trade & Hospitality Partner",
+      "Signature Collector",
+      "Premier Home",
+      "Studio Member"
+     ]
+    },
+    {
+     "label": "First order date",
+     "kind": "date",
+     "source_column": "First_Order_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Total orders",
+     "kind": "integer",
+     "source_column": "Total_Orders",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Lifetime spend",
+     "kind": "money",
+     "source_column": "Lifetime_Spend_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Avg order value",
+     "kind": "money",
+     "source_column": "Avg_Order_Value_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Approved credit limit",
+     "kind": "money",
+     "source_column": "Approved_Credit_Limit_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Open credit balance",
+     "kind": "money",
+     "source_column": "Open_Credit_Balance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Available credit",
+     "kind": "money",
+     "source_column": "Available_Credit_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Preferred style",
+     "kind": "enum",
+     "source_column": "Preferred_Style",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Solid Iroko Heritage",
+      "Executive Leather",
+      "Coastal Rattan & Teak",
+      "Minimalist Sintered Stone",
+      "Contemporary Walnut",
+      "Boucle & Brass"
+     ]
+    }
+   ],
+   "icon": "user"
+  },
+  {
+   "label": "Orders",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Customer_Orders",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Invoice number",
+     "kind": "text",
+     "source_column": "Invoice_Number",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Customer",
+     "kind": "link",
+     "source_column": "Customer_Name",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Customers",
+     "link_sentence": "Each order is for one customer"
+    },
+    {
+     "label": "Collection",
+     "kind": "link",
+     "source_column": "Collection_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Jan Executive Office Suite",
+      "Aug Boutique Hotel & Lounge",
+      "Mar Grand Family Dining",
+      "Oct Minimalist Oak & Brass",
+      "May Courtyard & Poolside Lounge",
+      "Dec Festive Hosting & Luxury"
+     ],
+     "links_to": "Collections",
+     "link_sentence": "Each record belongs to one collection"
+    },
+    {
+     "label": "Product",
+     "kind": "link",
+     "source_column": "Product_Name",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Products",
+     "link_sentence": "Each order is for one product"
+    },
+    {
+     "label": "Order date",
+     "kind": "date",
+     "source_column": "Order_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Sales channel",
+     "kind": "enum",
+     "source_column": "Sales_Channel",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Trade & Hospitality Project",
+      "Lekki Showroom Floor",
+      "Bespoke WhatsApp & CAD Order",
+      "Interior Partner Referral"
+     ]
+    },
+    {
+     "label": "Quantity",
+     "kind": "integer",
+     "source_column": "Quantity",
+     "required": true,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Unit price",
+     "kind": "money",
+     "source_column": "Unit_Price_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Discount pct",
+     "kind": "decimal",
+     "source_column": "Discount_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Net revenue",
+     "kind": "money",
+     "source_column": "Net_Revenue_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Cogs total",
+     "kind": "money",
+     "source_column": "COGS_Total_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Gross profit",
+     "kind": "money",
+     "source_column": "Gross_Profit_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Sale terms",
+     "kind": "enum",
+     "source_column": "Sale_Terms",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Credit / Installment",
+      "Upfront Paid"
+     ]
+    },
+    {
+     "label": "Payment method",
+     "kind": "enum",
+     "source_column": "Payment_Method",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Credit - 60% Deposit / 60-Day Corporate Net",
+      "Credit - 30-Day Trade Net",
+      "Corporate Bank Transfer (NIP)",
+      "Bank Transfer (NIP)",
+      "Credit - 40% Deposit / 3-Mo Installment",
+      "Showroom POS Card"
+     ]
+    },
+    {
+     "label": "Amount paid",
+     "kind": "money",
+     "source_column": "Amount_Paid_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Balance due",
+     "kind": "money",
+     "source_column": "Balance_Due_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Order status",
+     "kind": "enum",
+     "source_column": "Order_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Delivered & Installed",
+      "Completed",
+      "In Workshop",
+      "Returned",
+      "Cancelled"
+     ]
+    }
+   ],
+   "icon": "receipt"
+  },
+  {
+   "label": "Credit sales",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Credit_Sales",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Credit ref",
+     "kind": "text",
+     "source_column": "Credit_Ref",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Order",
+     "kind": "link",
+     "source_column": "Invoice_Number",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Orders",
+     "link_sentence": "Each credit sale is for one order"
+    },
+    {
+     "label": "Customer",
+     "kind": "link",
+     "source_column": "Customer_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Customers",
+     "link_sentence": "Each credit sale is to one customer"
+    },
+    {
+     "label": "Credit plan type",
+     "kind": "enum",
+     "source_column": "Credit_Plan_Type",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Credit - 60% Deposit / 60-Day Corporate Net",
+      "Credit - 30-Day Trade Net",
+      "Credit - 40% Deposit / 3-Mo Installment",
+      "Credit - 50% Deposit / 2-Mo Installment"
+     ]
+    },
+    {
+     "label": "Order date",
+     "kind": "date",
+     "source_column": "Order_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Due date",
+     "kind": "date",
+     "source_column": "Due_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Credit term days",
+     "kind": "integer",
+     "source_column": "Credit_Term_Days",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Invoice total",
+     "kind": "money",
+     "source_column": "Invoice_Total_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Down payment",
+     "kind": "money",
+     "source_column": "Down_Payment_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Installments paid",
+     "kind": "money",
+     "source_column": "Installments_Paid_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Total collected",
+     "kind": "money",
+     "source_column": "Total_Collected_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Outstanding balance",
+     "kind": "money",
+     "source_column": "Outstanding_Balance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Installment count",
+     "kind": "integer",
+     "source_column": "Installment_Count",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Next installment",
+     "kind": "money",
+     "source_column": "Next_Installment_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Days past due",
+     "kind": "integer",
+     "source_column": "Days_Past_Due",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Aging bucket",
+     "kind": "enum",
+     "source_column": "Aging_Bucket",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Settled",
+      "Current (Not Due)",
+      "60+ Days Overdue"
+     ]
+    },
+    {
+     "label": "Credit officer",
+     "kind": "link",
+     "source_column": "Credit_Officer",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Hauwa Bello",
+      "Amaka Okafor",
+      "Tunde Adeyemi"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each credit sale has one credit officer"
+    },
+    {
+     "label": "Credit status",
+     "kind": "enum",
+     "source_column": "Credit_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Paid in Full",
+      "Active Installment",
+      "Overdue"
+     ]
+    }
+   ],
+   "icon": "credit-card"
+  },
+  {
+   "label": "Repayments",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Credit_Repayments",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Receipt ref",
+     "kind": "text",
+     "source_column": "Receipt_Ref",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Credit sale",
+     "kind": "link",
+     "source_column": "Credit_Ref",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Credit sales",
+     "link_sentence": "Each repayment is for one credit sale"
+    },
+    {
+     "label": "Order",
+     "kind": "link",
+     "source_column": "Invoice_Number",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Orders",
+     "link_sentence": "Each repayment is for one order"
+    },
+    {
+     "label": "Customer",
+     "kind": "link",
+     "source_column": "Customer_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Customers",
+     "link_sentence": "Each repayment is from one customer"
+    },
+    {
+     "label": "Payment date",
+     "kind": "date",
+     "source_column": "Payment_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Installment amount",
+     "kind": "money",
+     "source_column": "Installment_Amount_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Installment no",
+     "kind": "text",
+     "source_column": "Installment_No",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Final Trade Settlement",
+      "Installment 1 of 3",
+      "Installment 2 of 3",
+      "Installment 3 of 3",
+      "Installment 1 of 2",
+      "Installment 2 of 2"
+     ]
+    },
+    {
+     "label": "Payment channel",
+     "kind": "enum",
+     "source_column": "Payment_Channel",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Showroom POS Card",
+      "Cheque / Direct Debit",
+      "Corporate Bank Transfer (NIP)"
+     ]
+    },
+    {
+     "label": "Verified by",
+     "kind": "link",
+     "source_column": "Verified_By",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Hauwa Bello",
+      "Amaka Okafor",
+      "Tunde Adeyemi"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each repayment is verified by one staff member"
+    },
+    {
+     "label": "Repayment status",
+     "kind": "enum",
+     "source_column": "Repayment_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Cleared",
+      "Pending Clearance"
+     ]
+    }
+   ],
+   "icon": "banknote"
+  },
+  {
+   "label": "Campaigns",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Marketing_Campaigns",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Campaign name",
+     "kind": "text",
+     "source_column": "Campaign_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Channel platform",
+     "kind": "text",
+     "source_column": "Channel_Platform",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Media type",
+     "kind": "text",
+     "source_column": "Media_Type",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Promoted collection",
+     "kind": "link",
+     "source_column": "Promoted_Collection",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Collections",
+     "link_sentence": "Each record belongs to one collection"
+    },
+    {
+     "label": "Start date",
+     "kind": "date",
+     "source_column": "Start_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "End date",
+     "kind": "date",
+     "source_column": "End_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Ad spend",
+     "kind": "money",
+     "source_column": "Ad_Spend_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Impressions",
+     "kind": "integer",
+     "source_column": "Impressions",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Clicks",
+     "kind": "integer",
+     "source_column": "Clicks",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Ctr pct",
+     "kind": "decimal",
+     "source_column": "CTR_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Attributed orders",
+     "kind": "integer",
+     "source_column": "Attributed_Orders",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Attributed revenue",
+     "kind": "money",
+     "source_column": "Attributed_Revenue_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Roas",
+     "kind": "decimal",
+     "source_column": "ROAS",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Cpa",
+     "kind": "money",
+     "source_column": "CPA_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Campaign status",
+     "kind": "enum",
+     "source_column": "Campaign_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Completed",
+      "Active"
+     ]
+    }
+   ],
+   "icon": "megaphone"
+  },
+  {
+   "label": "Design partners",
+   "source_file": "TimberCraft_Operations.xlsx",
+   "source_sheet": "Design_Partners",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Full name",
+     "kind": "text",
+     "source_column": "Full_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Studio or handle",
+     "kind": "text",
+     "source_column": "Studio_Or_Handle",
+     "required": false,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Partner role",
+     "kind": "text",
+     "source_column": "Partner_Role",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Featured collection",
+     "kind": "link",
+     "source_column": "Featured_Collection",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Collections",
+     "link_sentence": "Each record belongs to one collection"
+    },
+    {
+     "label": "Country",
+     "kind": "text",
+     "source_column": "Country",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Audience reach",
+     "kind": "integer",
+     "source_column": "Audience_Reach",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Engagement rate pct",
+     "kind": "decimal",
+     "source_column": "Engagement_Rate_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Retainer fee",
+     "kind": "money",
+     "source_column": "Retainer_Fee_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Trade commission pct",
+     "kind": "decimal",
+     "source_column": "Trade_Commission_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Referred clients",
+     "kind": "integer",
+     "source_column": "Referred_Clients",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Attributed sales",
+     "kind": "money",
+     "source_column": "Attributed_Sales_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Total payout",
+     "kind": "money",
+     "source_column": "Total_Payout_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Net roi",
+     "kind": "decimal",
+     "source_column": "Net_ROI",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Partner status",
+     "kind": "enum",
+     "source_column": "Partner_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Active",
+      "Completed",
+      "Negotiating"
+     ]
+    }
+   ],
+   "icon": "handshake"
+  }
+ ]
+}

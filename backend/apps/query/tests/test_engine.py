@@ -348,3 +348,21 @@ def test_an_over_budget_query_is_refused_before_it_runs(store, shop, settings):
     settings.QUERY_MAX_COST = 0.01
     with pytest.raises(QueryTooExpensive):
         q(store, {"table": SALES, "measures": [{"agg": "count"}]})
+
+
+def test_none_of_these_choices(store, shop):
+    """ "Not cancelled or returned": not_in leaves those out and keeps empty values."""
+    result = q(
+        store,
+        {
+            "table": SALES,
+            "where": {
+                "all": [
+                    {"field": "fld_sale_payment_status", "op": "not_in", "value": ["paid"]},
+                ]
+            },
+            "measures": [{"agg": "count"}],
+        },
+    )
+    expected = sum(1 for s in shop["sales"] if s.values.get("fld_sale_payment_status") != "paid")
+    assert result.rows[0]["m0"] == expected

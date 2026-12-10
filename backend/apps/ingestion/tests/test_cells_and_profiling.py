@@ -161,3 +161,10 @@ def test_unsupported_and_broken_files():
         read_file("notes.txt", b"hello")
     with pytest.raises(UnreadableFile):
         read_file("broken.xlsx", b"not a zip")
+
+
+def test_a_percent_is_read_as_its_fraction():
+    # "10%" is kept as 0.1, as a spreadsheet keeps it; an amount of money never is.
+    assert cells.parse_number("10%", scale=2).value == "0.10"
+    assert cells.parse_number("12.5%").value == "0.125"
+    assert cells.parse_number("10%", money=True).certainty == Certainty.UNREADABLE

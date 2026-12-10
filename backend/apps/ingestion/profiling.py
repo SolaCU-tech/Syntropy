@@ -164,15 +164,6 @@ def split_sheet(raw: RawSheet) -> SheetData:
         name=raw.name, header_row=header_index + 1, headers=headers, truncated=raw.truncated
     )
     sheet.letters = {column_letter(i): h for i, h in enumerate(headers)}
-    for c, samples in raw.formulas.items():
-        data = [(r, text) for r, text in samples if r > header_index]
-        if c < len(headers) and data:
-            r, text = data[0]
-            per_row = {row + 1: t for row, t in data}
-            shapes = {formula_shape(t, row) for row, t in per_row.items()}
-            sheet.formulas[headers[c]] = SheetFormula(
-                text, r + 1, raw.formula_counts.get(c, 0), per_row, len(shapes) > 1
-            )
     for offset, row in enumerate(raw.rows[header_index + 1 :]):
         number = header_index + 2 + offset
         padded = [*row, *([""] * (width - len(row)))]
@@ -182,6 +173,18 @@ def split_sheet(raw: RawSheet) -> SheetData:
             sheet.totals_rows.append(DataRow(number, padded))
         else:
             sheet.rows.append(DataRow(number, padded))
+    # A column's formula is the one on its data rows: a TOTAL row's =SUM(H4:H123) is not
+    # how each row is worked out, and a column with no other formula has none.
+    totals = {r.number for r in sheet.totals_rows}
+    for c, samples in raw.formulas.items():
+        data = [(r, text) for r, text in samples if r > header_index and r + 1 not in totals]
+        if c < len(headers) and data:
+            r, text = data[0]
+            per_row = {row + 1: t for row, t in data}
+            shapes = {formula_shape(t, row) for row, t in per_row.items()}
+            sheet.formulas[headers[c]] = SheetFormula(
+                text, r + 1, len(data), per_row, len(shapes) > 1
+            )
 
     # Drop columns with neither a real header nor any values.
     keep = [

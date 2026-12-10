@@ -72,6 +72,7 @@ _CURRENCY = r"(?:₦|ngn|n(?=\s?\d)|naira|#)"
 _PLAIN_NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 _GROUPED_NUMBER = re.compile(r"^-?\d{1,3}(,\d{3})+(\.\d+)?$")
 _SUFFIX_NUMBER = re.compile(r"^(-?\d+(?:\.\d+)?)\s*(k|m)$", re.IGNORECASE)
+_PERCENT_NUMBER = re.compile(r"^-?\d+(\.\d+)?%$")
 _SUFFIXES = {"k": Decimal(1000), "m": Decimal(1_000_000)}
 
 
@@ -104,6 +105,9 @@ def parse_number(raw: str | None, *, scale: int | None = None, money: bool = Fal
         except InvalidOperation:
             return unreadable("Not a number")
         return _fit_scale(d, scale)
+    if not money and _PERCENT_NUMBER.fullmatch(stripped):
+        # "10%" is the fraction 0.1, as a spreadsheet keeps it (shown as a percent).
+        return _fit_scale(Decimal(stripped[:-1].replace(",", "")) / 100, scale)
     suffix = _SUFFIX_NUMBER.fullmatch(stripped)
     if suffix:
         d = Decimal(suffix.group(1)) * _SUFFIXES[suffix.group(2).lower()]

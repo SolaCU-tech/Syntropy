@@ -50,7 +50,7 @@ this_month, last_month, this_quarter, last_quarter, this_year, last_year, last_7
 last_30_days, last_90_days, last_365_days. For a named month or exact dates, use gte and lt \
 with YYYY-MM-DD values. Today's date is given.
 - Choices (enum fields) are matched by their key, not their label. Use "in" with values for \
-several keys.
+several keys, and "not_in" with values to leave some out ("not cancelled or returned").
 - "Best", "most", "top" mean order_by the measure descending ("m0" is the first measure), \
 with a limit (10 unless a number is asked for). Group keys are "g0", "g1"; for a plain list \
 of records, put the fields in select and sort by "s0", "s1"...
@@ -218,7 +218,7 @@ def to_ast(answer: AskContract) -> dict[str, Any]:
             cond: dict[str, Any] = {"field": c.field, "op": c.op}
             if c.via:
                 cond["via"] = c.via
-            if c.op == "in":
+            if c.op in ("in", "not_in"):
                 cond["value"] = c.values if c.values is not None else c.value
             elif c.op not in ("is_empty", "not_empty"):
                 cond["value"] = c.value

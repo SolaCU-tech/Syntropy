@@ -1,0 +1,18 @@
+{
+ "title": "TimberCraft furniture workshop (credit sales, formulas without saved results)",
+ "notes": "",
+ "business": {
+  "name": "TimberCraft Living & Bespoke Furniture",
+  "business_type": "other",
+  "description": "A furniture workshop in Ajah with a showroom in Lekki Phase 1. We design collections, build them in production batches from timber and fabric we buy, and sell to homeowners, hotels and developers, upfront or on credit with deposits and installments.",
+  "quick_facts": [
+   "I sell on credit",
+   "I keep stock"
+  ],
+  "currency": "NGN"
+ },
+ "files": [
+  "TimberCraft_Operations.xlsx"
+ ],
+ "today": "2026-12-10"
+}

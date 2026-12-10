@@ -1,0 +1,92 @@
+# Golden workbooks
+
+The golden workbooks are whole-pipeline tests. Each one is a real-looking business file that
+goes through everything an owner does: describe the business, upload the files, let the AI
+design the workspace, answer the review, activate, then open tables, ask questions and look
+at the starter reports. Every value Syntropy shows is compared with an answer worked out from
+the spreadsheet itself, never from Syntropy's own output.
+
+They run in CI on every pull request (the "Golden workbooks" step of the backend job). In CI
+the AI's answers are **replayed** from recordings, so the run is the same every time and costs
+nothing.
+
+## The cases
+
+| Case | Business | What it tests |
+| --- | --- | --- |
+| `greenbasket` | Grocery (Sola's workbook) | 11 sheets, stock on hand, wholesale prices, cancelled/returned sales |
+| `timbercraft` | Furniture workshop (Sola's workbook) | Credit sales and repayments, formulas with no saved results, aging |
+| `clinic` | Family clinic | Saved results, a title row and a TOTAL row, phone numbers as text, VLOOKUP |
+| `school` | School fees | `SMS/2024/001` admission numbers, a repeated student name, SUMIFS by term |
+| `logistics` | Haulage | No saved results, waybills with a leading 0, INDEX/MATCH, ROUND |
+| `salon` | Hair salon (CSV only) | No formulas: the AI's own rules, `₦` amounts, `1k`, `10%`, name variants |
+| `shop` | Provisions shop (one CSV) | Receipts with many items split out of one sales log, walk-in sales |
+
+Each case checks:
+
+- every record of every table, field by field, including worked-out values;
+- table totals, stock ("In stock" against the file's stock on hand), links pointing to the
+  right records, unique fields that never repeat, choice lists holding every value in the file,
+  and codes, phone numbers and receipt numbers kept as text;
+- the review: every question the owner should be asked, and **no other question**;
+- Ask answers to a set of questions, and the starter reports;
+- adding a new record: its worked-out values, and the totals it changes elsewhere.
+
+## Running them
+
+All cases, replayed (what CI runs):
+
+```
+cd backend
+pytest -m golden
+```
+
+One case, with every difference listed:
+
+```
+python manage.py run_golden salon
+```
+
+### Live AI run (opt-in)
+
+This asks the AI provider in your `.env` (`AI_PROVIDER`, `GEMINI_API_KEY`) for the design and
+every Ask answer, and scores what it says against the same expected answers. It costs about 2
+AI calls per case plus 1 per Ask question. On the free tier Gemini may answer "busy" or
+"quota", so run one case at a time:
+
+```
+python manage.py run_golden greenbasket --live
+```
+
+A live run often shows differences that are only naming (the AI calls a table "Orders" where
+the recording says "Sales"). Read them as a score, not as bugs. If a prompt change makes a
+recording out of date, `--live --record` saves the AI's new design as the recording. Check the
+case passes afterwards before you commit it.
+
+Nothing is kept: each case runs in a database transaction that is rolled back.
+
+## How the expected answers are made
+
+Each case has a builder in `backend/apps/golden/build/` (`python -m apps.golden.build.salon`).
+A builder writes the business's files from seeded data and works out the expected values in
+plain Python. For workbooks, LibreOffice recalculates the file (`soffice --headless`) and the
+build stops if Python and LibreOffice disagree on any cell. The case folder then holds:
+
+- `files/`: the uploads;
+- `proposal.json`: the AI design that is replayed;
+- `expected.json`: every record, plus the curated checks (totals, review questions, Ask, reports,
+  new records);
+- `case.json`: the business description and the date the case runs on.
+
+You only need LibreOffice to rebuild a case, not to run the tests.
+
+## Known gaps
+
+A case can list known gaps in its notes (`known_gaps` in expected.json): they are printed with
+its results rather than failing. None are listed now.
+
+## Rules for new cases
+
+- No business-specific code in Syntropy to make a case pass. A fix must work for any business.
+- Expected values come from the files, never from what Syntropy produced.
+- Top-N questions must not have a tie at the cut-off (the build stops if they do).

@@ -1,0 +1,17 @@
+{
+ "title": "Bright Stars College fees (saved results, slashed IDs, numeric receipt numbers)",
+ "notes": "",
+ "business": {
+  "name": "Bright Stars College",
+  "business_type": "services",
+  "description": "A private secondary school in Ibadan. Each class has a fee per term and parents pay in full or in parts by transfer, POS or cash. I need to know who has cleared their fees and who still owes.",
+  "quick_facts": [
+   "Parents pay in parts"
+  ],
+  "currency": "NGN"
+ },
+ "files": [
+  "BrightStars_Fees_2026.xlsx"
+ ],
+ "today": "2026-12-10"
+}

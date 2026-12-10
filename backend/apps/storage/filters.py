@@ -52,7 +52,7 @@ OPERATORS: dict[LogicalType, set[str]] = {
     LogicalType.DATE: COMPARISON | EMPTINESS,
     LogicalType.DATETIME: {"gt", "gte", "lt", "lte"} | EMPTINESS,
     LogicalType.BOOLEAN: {"eq"} | EMPTINESS,
-    LogicalType.ENUM: {"eq", "neq", "in"} | EMPTINESS,
+    LogicalType.ENUM: {"eq", "neq", "in", "not_in"} | EMPTINESS,
     LogicalType.REFERENCE: {"eq"} | EMPTINESS,
 }
 # Fields every record has, besides its SSD fields.
@@ -165,12 +165,14 @@ def _condition(schema: ActiveSchema, table: Table, spec: Any, index: int) -> Q:
         return present
 
     try:
-        if op == "in":
+        if op in ("in", "not_in"):
             values = spec.get("value")
             if not isinstance(values, list) or not values or len(values) > MAX_IN_VALUES:
                 raise _Invalid(f"Must be a list of 1 to {MAX_IN_VALUES} values.")
             cleaned = [_clean_value(field, v) for v in values]
-            return Q(**{f"data__{field.id}__in": cleaned})
+            listed = Q(**{f"data__{field.id}__in": cleaned})
+            # "None of these" includes records where the field is empty, as "is not" does.
+            return listed if op == "in" else ~listed | ~present
         value = _clean_value(field, spec.get("value"))
     except _Invalid as exc:
         raise FilterError({where: [str(exc)]}) from None

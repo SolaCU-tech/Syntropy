@@ -201,6 +201,9 @@ class _Parser:
                     self.pos += 1
                     args.append(self._arg())
             self.take(")")
+            if t.text.upper() in ("TRUE", "FALSE") and not args:
+                # TRUE() and FALSE(): how LibreOffice and some exports write the values.
+                return ("bool", t.text.upper() == "TRUE")
             return ("func", t.text, args)
         if t.text == "(":
             node = self.compare()
@@ -222,6 +225,9 @@ class Context:
     row: int  # the row it was written for
     # Per sheet: column letters -> header.
     letters: dict[str, dict[str, str]]
+    # The formula's table is split out of its sheet (one record per distinct name), so a
+    # total over that same sheet's rows is a total of the records that link to it.
+    split: bool = False
 
 
 _COMPARE = {"=": "eq", "<>": "ne", "<": "lt", ">": "gt", "<=": "lte", ">=": "gte"}
@@ -482,7 +488,7 @@ def _total(node: Any, ctx: Context) -> dict[str, Any]:
             raise Untranslatable("a total with a condition we can't read")
     if sheet is None or key is None or match is None:
         raise Untranslatable("a total that isn't matched to this row")
-    if sheet == ctx.sheet:
+    if sheet == ctx.sheet and not ctx.split:
         raise Untranslatable("a total over the same sheet")
     rule: dict[str, Any] = {"kind": "total", "sheet": sheet, "agg": agg, "key": key, "match": match}
     if sum_range is not None:
@@ -514,27 +520,60 @@ def _criterion(header: str, crit: Any) -> dict[str, Any]:
     return {"left": {"col": header}, "is": _COMPARE[op], "right": right}
 
 
-def translate_named(text: str, sheet: str, letters: dict[str, dict[str, str]]) -> dict[str, Any]:
+def translate_named(
+    text: str,
+    sheet: str,
+    letters: dict[str, dict[str, str]],
+    *,
+    aliases: dict[str, str] | None = None,
+    field_names: dict[str, dict[str, str]] | None = None,
+    split: bool = False,
+) -> dict[str, Any]:
     """A formula written in column names (``=[Qty]*[Unit price]``, ``Sales![Amount]``), as
-    the design step's AI writes them, read like any spreadsheet formula."""
+    the design step's AI writes them, read like any spreadsheet formula.
+
+    A sheet may be named in any case, or by the label of a table read from it (``aliases``:
+    plain label -> sheet), as the AI often names "appointments" Appointments. ``split``: the
+    formula's table is split out of ``sheet`` (one record per distinct name), so a column
+    named with its sheet (``Appointments![Total]``) means that sheet's rows, not this
+    record's own value. ``field_names``: a column may also be named by a field's label
+    (``Sales![Customer]`` for the column "Cust Name"), per table label ("" for the
+    formula's own table): plain label -> {plain field label: column header}."""
     columns = {name: {h: c for c, h in cols.items()} for name, cols in letters.items()}
+    by_plain = {_plain(name): name for name in columns}
+    aliases = {_plain(k): v for k, v in (aliases or {}).items()}
+    field_names = {
+        _plain(k): {_plain(f): h for f, h in v.items()} for k, v in (field_names or {}).items()
+    }
+
+    def column_of(target: str, header: str) -> str | None:
+        found = columns.get(target, {})
+        if header in found:
+            return found[header]
+        return next((c for h, c in found.items() if _plain(h) == _plain(header)), None)
+
+    def sheet_named(name: str) -> str:
+        if name in columns:
+            return name
+        return by_plain.get(_plain(name)) or aliases.get(_plain(name)) or name
 
     def cell(m: re.Match) -> str:
         target = m.group("sheet")
         header = m.group("header").replace("]]", "]")
+        written = ""
         if target:
-            target = target[:-1]
+            target = target[:-1].strip()
             if target.startswith("'"):
                 target = target[1:-1].replace("''", "'")
-        col = columns.get(target or sheet, {}).get(header)
+            written = target
+            target = sheet_named(target)
+        col = column_of(target or sheet, header)
         if col is None:
-            for h, c in columns.get(target or sheet, {}).items():
-                if _plain(h) == _plain(header):
-                    col = c
-                    break
+            named = field_names.get(_plain(written), {}).get(_plain(header))
+            col = column_of(target or sheet, named) if named else None
         if col is None:
             raise Untranslatable(f"it names a column '{header}' that isn't there")
-        if target and target != sheet:
+        if target and (target != sheet or split):
             quoted = "'" + target.replace("'", "''") + "'"
             return f"{quoted}!${col}:${col}"
         return f"{col}2"
@@ -543,10 +582,10 @@ def translate_named(text: str, sheet: str, letters: dict[str, dict[str, str]]) -
     body = "".join(p if p.startswith('"') else _NAMED.sub(cell, p) for p in parts)
     if not body.startswith("="):
         body = "=" + body
-    return translate(body, Context(sheet, 2, letters))
+    return translate(body, Context(sheet, 2, letters, split))
 
 
-_NAMED = re.compile(r"(?P<sheet>'(?:[^']|'')+'!|[A-Za-z_][\w.]*!)?\[(?P<header>(?:[^\]]|\]\])+)\]")
+_NAMED = re.compile(r"(?P<sheet>'(?:[^']|'')+'!|[A-Za-z_][\w. ]*!)?\[(?P<header>(?:[^\]]|\]\])+)\]")
 
 
 def _plain(text: str) -> str:

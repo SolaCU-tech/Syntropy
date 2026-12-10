@@ -50,7 +50,68 @@ class FillResult:
 
 
 def fill_fields(table: Table) -> list[FieldDef]:
-    return [f for f in table.fields if f.rule is not None and f.rule.kind == "fill"]
+    """Filled-in values kept in the record's data (links are filled in by fill_links)."""
+    return [
+        f
+        for f in table.fields
+        if f.rule is not None and f.rule.kind == "fill" and f.type != LogicalType.REFERENCE
+    ]
+
+
+def link_fill_fields(table: Table) -> list[FieldDef]:
+    """Links filled in from a linked record's own link (a repayment's customer, copied from
+    the invoice it pays)."""
+    return [
+        f
+        for f in table.fields
+        if f.rule is not None and f.rule.kind == "fill" and f.type == LogicalType.REFERENCE
+    ]
+
+
+def linked_links(workspace: Workspace, ssd: Any, table: Table, links: dict[str, Any]) -> dict:
+    """Every link-fill field of ``table`` worked out from this record's ``links`` (field ID
+    -> record ID): the record each one's link points at, or None."""
+    from .models import RecordRelationship
+
+    rels = {r.from_field: r for r in ssd.relationships}
+    out: dict[str, UUID | None] = {}
+    for f in link_fill_fields(table):
+        expr = f.rule.expr or {}  # type: ignore[union-attr]
+        target = links.get(expr.get("via"))
+        hop = rels.get(expr.get("field"))
+        if not target or hop is None:
+            out[f.id] = None
+            continue
+        out[f.id] = (
+            RecordRelationship.objects.filter(
+                workspace=workspace, from_record_id=target, relationship_id=hop.id
+            )
+            .values_list("to_record_id", flat=True)
+            .first()
+        )
+    return out
+
+
+def fill_links(
+    workspace: Workspace,
+    ssd: Any,
+    table: Table,
+    links: dict[str, Any],
+    *,
+    sent: set[str],
+    changed: set[str] | None,
+) -> dict[str, UUID]:
+    """The links a save should fill in: on create, and again when the link it is copied
+    through changed, unless the person picked one of their own."""
+    out: dict[str, UUID] = {}
+    for fid, value in linked_links(workspace, ssd, table, links).items():
+        f = table.field_by_id(fid)
+        via = (f.rule.expr or {}).get("via")  # type: ignore[union-attr]
+        if value is None or (fid in sent and links.get(fid)):
+            continue
+        if changed is None or via in changed:
+            out[fid] = value
+    return out
 
 
 def inputs(f: FieldDef) -> set[str]:
@@ -231,6 +292,9 @@ def preview(workspace: Workspace, ssd: Any, table: Table, raw: dict[str, Any]) -
             continue
         current[f.id] = str(value) if f.type == LogicalType.REFERENCE else value
     shown: dict[str, Any] = {}
+    for fid, target in linked_links(workspace, ssd, table, current).items():
+        if target is not None and fid not in current:
+            shown[fid] = str(target)
     for fid, value in work_out(workspace, table, current, ssd=ssd).items():
         if fid not in current:
             current[fid] = value

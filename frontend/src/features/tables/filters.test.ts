@@ -21,6 +21,9 @@ describe('filters', () => {
     expect(describeFilter(sales, { field: total.id, op: 'gte', value: '1000.00' })).toBe('Total at least ₦1,000.00')
     expect(describeFilter(sales, { field: 'fld_sale_date', op: 'lt', value: '2026-11-01' })).toBe('Date before 1 Nov 2026')
     expect(describeFilter(sales, { field: 'fld_sale_customer', op: 'is_empty' })).toBe('Customer is empty')
+    expect(describeFilter(sales, { field: 'fld_sale_payment_status', op: 'not_in', value: ['paid'] })).toBe(
+      'Payment is none of Paid',
+    )
   })
 
   it('validates values with the form rules, minus ranges', () => {

@@ -199,7 +199,7 @@ class _Compiler:
         join, f = self.resolve(c, where)
         allowed = set(OPERATORS[f.type]) | ({"in_period"} if f.type in DATED else set())
         if f.type == LogicalType.TEXT:
-            allowed.add("in")
+            allowed |= {"in", "not_in"}
         if c.op not in allowed:
             raise QueryError({where: [f"Use one of: {', '.join(sorted(allowed))}."]})
 
@@ -230,14 +230,19 @@ class _Compiler:
                 hi = datetime.combine(end, time.min, self.tz)
                 return f"{expr} >= %s AND {expr} < %s", [*ep, lo, *ep, hi]
             return f"{expr} >= %s AND {expr} < %s", [*ep, start, *ep, end]
-        if c.op == "in":
+        if c.op in ("in", "not_in"):
             values = c.value
             if not isinstance(values, list) or not values or len(values) > MAX_IN_VALUES:
                 raise QueryError({where: [f"Give a list of 1 to {MAX_IN_VALUES} values."]})
             cleaned = [self.clean(f, v, where) for v in values]
             if f.type == LogicalType.TEXT:
-                return f"lower({expr}) = ANY(%s)", [*ep, [str(v).lower() for v in cleaned]]
-            return f"{expr} = ANY(%s)", [*ep, [str(v) for v in cleaned]]
+                listed, lp = f"lower({expr}) = ANY(%s)", [*ep, [str(v).lower() for v in cleaned]]
+            else:
+                listed, lp = f"{expr} = ANY(%s)", [*ep, [str(v) for v in cleaned]]
+            if c.op == "in":
+                return listed, lp
+            # "None of these" includes records where the field is empty, as "is not" does.
+            return f"NOT ({present}) OR NOT ({listed})", [*pp, *lp]
 
         value = self.clean(f, c.value, where)
         if c.op in ("contains", "starts_with"):
