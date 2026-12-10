@@ -47,9 +47,11 @@ export function QueryBuilder({
   const filterChips = chips(ssd, value).filter((c) => c.kind === 'filter' && c.key !== periodKey)
 
   const set = (patch: Partial<Ast>) => onChange({ ...value, ...patch })
+  // Related-record conditions (ADR-33) come from Ask; the builder keeps them as they are.
+  const kept = (value.where?.all ?? []).filter((c) => !('op' in c))
   const setConditions = (next: Condition[]) => {
     const ast = { ...value }
-    if (next.length) ast.where = { all: next }
+    if (next.length || kept.length) ast.where = { all: [...next, ...kept] }
     else delete ast.where
     onChange(ast)
   }

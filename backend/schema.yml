@@ -4346,7 +4346,8 @@ components:
       properties:
         key:
           type: string
-          description: g0.. for groups, m0.. for measures, s0.. fields.
+          description: g0.. for groups, m0.. for measures, s0.. fields, r0.. related
+            columns.
         label:
           type: string
         role:
@@ -4405,7 +4406,9 @@ components:
       properties:
         query:
           description: 'A query AST (spec section 10): table, where, select or group_by
-            and measures, order_by, limit. Fields are SSD field IDs; via follows links.'
+            and measures, related, order_by, limit. Fields are SSD field IDs; via
+            follows links; related reaches the records of another table that belong
+            to each record.'
       required:
       - query
     QueryResult:

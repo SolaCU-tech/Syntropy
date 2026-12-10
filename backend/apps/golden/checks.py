@@ -382,10 +382,33 @@ class Workspace:
                         out["value"] = keys.get(_text(value), value)
             return out
 
+        def related(item: dict[str, Any]) -> dict[str, Any]:
+            """A related condition or column (ADR-33), its table and fields by label."""
+            rel = item["related"]
+            other = self.table(rel["table"])
+            if other is None:
+                raise KeyError(rel["table"])
+            out_rel: dict[str, Any] = {"table": other.id}
+            for name, t in (("link", other), ("on", other), ("to", table)):
+                if rel.get(name):
+                    out_rel[name] = self.ref(t, rel[name])
+            if rel.get("where"):
+                inner = self.to_ast({"table": other.label, "where": rel["where"]})
+                out_rel["where"] = inner["where"]
+            out = {**item, "related": out_rel}
+            if item.get("field"):
+                out["field"] = self.ref(other, item["field"])
+            return out
+
+        def condition(c: dict[str, Any]) -> dict[str, Any]:
+            return related(c) if "related" in c else resolve(c)
+
         ast: dict[str, Any] = {"table": table.id}
         if q.get("where"):
             match = "any" if "any" in q["where"] else "all"
-            ast["where"] = {match: [resolve(c) for c in q["where"][match]]}
+            ast["where"] = {match: [condition(c) for c in q["where"][match]]}
+        if q.get("related"):
+            ast["related"] = [related(r) for r in q["related"]]
         for name in ("group_by", "measures", "select"):
             if q.get(name):
                 ast[name] = [resolve(i) for i in q[name]]

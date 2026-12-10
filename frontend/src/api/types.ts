@@ -2026,7 +2026,7 @@ export interface components {
         /** @enum {string} */
         ProvenanceOriginEnum: "manual" | "ai" | "import";
         QueryColumn: {
-            /** @description g0.. for groups, m0.. for measures, s0.. fields. */
+            /** @description g0.. for groups, m0.. for measures, s0.. fields, r0.. related columns. */
             key: string;
             label: string;
             role: components["schemas"]["QueryColumnRoleEnum"];
@@ -2047,7 +2047,7 @@ export interface components {
          */
         QueryColumnRoleEnum: "dimension" | "measure" | "field";
         QueryRequestRequest: {
-            /** @description A query AST (spec section 10): table, where, select or group_by and measures, order_by, limit. Fields are SSD field IDs; via follows links. */
+            /** @description A query AST (spec section 10): table, where, select or group_by and measures, related, order_by, limit. Fields are SSD field IDs; via follows links; related reaches the records of another table that belong to each record. */
             query: unknown;
         };
         QueryResult: {

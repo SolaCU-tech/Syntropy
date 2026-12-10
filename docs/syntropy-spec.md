@@ -80,7 +80,7 @@ Syntropy has changed shape three times; the hosted SaaS is the current, agreed d
 
 ## 4. Decision register
 
-ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2026, ADR-28 on 26 November 2026, ADR-29 and ADR-30 on 9 December 2026, and ADR-31 and ADR-32 on 10 December 2026.
+ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2026, ADR-28 on 26 November 2026, ADR-29 and ADR-30 on 9 December 2026, and ADR-31 to ADR-33 on 10 December 2026.
 
 | ID | Decision | Status |
 | --- | --- | --- |
@@ -116,6 +116,7 @@ ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2
 | ADR-30 | A table with no unique attribute of its own gets a record number the server gives (for example TLR-001): counted per table, never reused, never typed in (section 8) | Agreed (9 Dec 2026, Sola): only when no other field is unique. The format (prefix from the table name, three digits) and numbering at sync for offline records are Recommended |
 | ADR-31 | A receipt with many products is two tables: the receipt (one record per receipt number, with the customer, date and payment) and its items (one record per product line, with quantity and price) joined by a "lines" link; items are added in the receipt's own form and deleted with it (section 8) | Recommended (10 Dec 2026): Sola asked that one sale can hold many products |
 | ADR-32 | Values are worked out across tables, never retyped: four kinds of worked-out field (fill from a link, choose by a condition, calculate in the row, total from linked records) built from the business's own tables and links for any kind of business; the AI turns the spreadsheet's formulas into these rules and the owner confirms them at review (section 8). Extends ADR-29 | Agreed (10 Dec 2026, Sola), with the 10% editor limit. Sola's choices: prices kept as on the day of the record; wholesale/retail chosen by the AI from the sales channel and quantity; staff may change filled-in prices to an extent; product and inventory tables stay separate |
+| ADR-33 | Questions across tables, like SQL joins, for any business: from a record to the records of another table that belong to it, by a link or, where there is no link, by a field holding the same value (no case or extra spaces). Three uses: "has none / has at least one / a count or total compared with a number" filters, optionally narrowed by conditions on those records; counts and totals of them as columns in a list of records (zero when there are none); and value matching. They run only as EXISTS tests and per-record subqueries, so a base record is never repeated and totals can't double; at most 3 per question, one level deep, same read-only role, cost budget and timeout, and only tables the member may see (section 10) | Agreed (10 Dec 2026, Sola: all three, including value matching) |
 
 ## 5. Users, roles and scope
 
@@ -317,7 +318,9 @@ The first prototype stores business records as JSONB rows with relational link r
 
 All four engines run on SSD field IDs and deterministic backend code; the LLM only translates questions into the query AST and optionally phrases insights.
 
-**Query engine** (SRS §9.1). A typed query AST covers tables, field IDs, filters, operators, joins along defined relationships only, sorting, grouping, aggregations (count, sum, avg, min, max), date bucketing (day, week, month, quarter, year), pagination and limits. The backend validates permissions, types, allowed joins and resource budgets, then compiles parameterized SQL. Reads use a read-only role and timeouts. Ask, the visual query builder, reports and insights all produce this same AST.
+**Query engine** (SRS §9.1). A typed query AST covers tables, field IDs, filters, operators, joins along defined relationships, plus related-record checks by link or by value (ADR-33), sorting, grouping, aggregations (count, sum, avg, min, max), date bucketing (day, week, month, quarter, year), pagination and limits. The backend validates permissions, types, allowed joins and resource budgets, then compiles parameterized SQL. Reads use a read-only role and timeouts. Ask, the visual query builder, reports and insights all produce this same AST.
+
+**Questions across tables** (ADR-33). Links are followed outward with `via` (a sale's customer, up to 2 steps). The other direction, from a record to the records that point at it, is `related`: a table plus either the link field of that table that points at the base table, or a field of that table matched by value to a field of the base table (its title by default), compared without case or extra spaces. Value matching exists because owners' files often name a client or product as text instead of a link; a name shared by several records (a company's branches) matches all of them. A related condition sits in `where` with `has` = none, any, or eq/gt/gte/lt/lte against a count (or sum, average, lowest, highest of a field) of the related records, which `where` inside `related` can narrow ("clients with no credit sales", "customers with an overdue invoice", "products sold more than 10 times this month"). A related column (`related` at the top of a list of records, sort keys r0, r1...) shows such a count or total for each record, zero when there are none. Both compile to EXISTS or scalar subqueries, never row-multiplying joins; at most 3 per query and one level deep.
 
 **Form engine** (SRS §9.2). Each table gets a generated default create/edit form from its field definitions: typed widgets, required markers, range and enum checks, relationship selectors with search, and server validation errors. The same Zod schema is generated for the frontend so offline entry validates identically before sync. Custom form definitions (reorder, hide, defaults, sections) come later and are compatibility-checked on every schema version.
 
@@ -678,6 +681,7 @@ Insights are a first-class area: Ask, starter reports and insight cards ship in 
 - Unanswerable questions get an honest reply: "You don't track expenses yet." This can link to a suggestion to add them.
 - Technical mode shows the query AST.
 - The **visual query builder** (table → filters → group by → measure → chart) sits on the same page for users who prefer clicking, and is what the chips edit.
+- Questions across tables (ADR-33): Ask sees each table's incoming links and can answer "which clients never used credit?", "customers with more than 3 orders" or "each client with their total owed"; these show as chips such as "No credit sales" and "Show number of credit sales".
 - Safety: only the SSD (names and types) goes to the LLM, not record values; the AST is validated and budgeted before running (section 10).
 
 **Reports** (MVP: starter reports; Next: export and custom)

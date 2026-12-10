@@ -11,10 +11,15 @@ export type Condition = Ref & { op: string; value?: unknown }
 export type Measure = { agg: string; field?: string | null; via?: string[] }
 export type Group = Ref & { bucket?: string | null }
 export type Sort = { by: string; dir: 'asc' | 'desc' }
+/** Records of another table that belong to a base record (ADR-33): by a link, or by value. */
+export type Related = { table: string; link?: string; on?: string; to?: string; where?: { all?: Condition[] } }
+export type RelatedCondition = { related: Related; has: string; agg?: string; field?: string; value?: unknown }
+export type RelatedColumn = { related: Related; agg?: string; field?: string }
 export type Ast = {
   table: string
-  where?: { all?: Condition[]; any?: Condition[] }
+  where?: { all?: (Condition | RelatedCondition)[]; any?: (Condition | RelatedCondition)[] }
   select?: Ref[]
+  related?: RelatedColumn[]
   group_by?: Group[]
   measures?: Measure[]
   order_by?: Sort[]
@@ -88,6 +93,39 @@ function conditionLabel(ssd: SSD, base: Table, c: Condition): string {
   return `${r.label} ${op} ${value}`
 }
 
+const COMPARE: Record<string, string> = { eq: 'exactly', gt: 'more than', gte: 'at least', lt: 'fewer than', lte: 'at most' }
+
+function relatedNoun(ssd: SSD, r: Related): string {
+  const table = tableById(ssd, r.table)
+  const noun = (table?.label ?? 'records').toLowerCase()
+  const narrowed = (r.where?.all ?? []).map((c) => (table ? conditionLabel(ssd, table, c).toLowerCase() : '')).filter(Boolean)
+  return narrowed.length ? `${noun} where ${narrowed.join(' and ')}` : noun
+}
+
+function relatedAmount(ssd: SSD, item: { related: Related; agg?: string; field?: string }): string {
+  const table = tableById(ssd, item.related.table)
+  const field = table?.fields.find((f) => f.id === item.field)
+  if (!field || !item.agg || item.agg === 'count') return 'number of'
+  const name = field.label.toLowerCase()
+  if (item.agg === 'sum' && name.startsWith('total')) return 'total'
+  return `${(AGG[item.agg] ?? item.agg).toLowerCase()} ${name} of`
+}
+
+/** "No credit sales", "More than 3 orders", "Total amount of sales at least 50,000". */
+export function relatedConditionLabel(ssd: SSD, c: RelatedCondition): string {
+  const noun = relatedNoun(ssd, c.related)
+  if (c.has === 'none') return `No ${noun}`
+  if (c.has === 'any') return `Has ${noun}`
+  const amount = relatedAmount(ssd, c)
+  const value = typeof c.value === 'number' ? c.value.toLocaleString() : String(c.value ?? '')
+  if (amount === 'number of') return `${COMPARE[c.has] ?? c.has} ${value} ${noun}`.replace(/^./, (x) => x.toUpperCase())
+  return `${amount.replace(/^./, (x) => x.toUpperCase())} ${noun} ${COMPARE[c.has] ?? c.has} ${value}`
+}
+
+function relatedColumnLabel(ssd: SSD, c: RelatedColumn): string {
+  return `Show ${relatedAmount(ssd, c)} ${relatedNoun(ssd, c.related)}`
+}
+
 /** The interpretation strip: what was computed, as chips the owner can remove or edit. */
 export function chips(ssd: SSD, ast: Ast): Chip[] {
   const base = tableById(ssd, ast.table)
@@ -104,11 +142,12 @@ export function chips(ssd: SSD, ast: Ast): Chip[] {
   const match = ast.where?.any ? 'any' : 'all'
   const conditions = ast.where?.[match] ?? []
   for (const [i, c] of conditions.entries()) {
-    if (!('op' in c)) continue
+    const label = 'related' in c ? relatedConditionLabel(ssd, c) : 'op' in c ? conditionLabel(ssd, base, c) : null
+    if (!label) continue
     out.push({
       key: `w${i}`,
       kind: 'filter',
-      label: (match === 'any' && i > 0 ? 'or ' : '') + conditionLabel(ssd, base, c),
+      label: (match === 'any' && i > 0 ? 'or ' : '') + label,
       remove: () => withWhere(ast, match, conditions.filter((_, j) => j !== i)),
     })
   }
@@ -125,6 +164,9 @@ export function chips(ssd: SSD, ast: Ast): Chip[] {
     const r = resolve(ssd, base, s)
     if (r) out.push({ key: `s${s.field}`, kind: 'group', label: `Show ${r.label.toLowerCase()}` })
   }
+  for (const [i, r] of (ast.related ?? []).entries()) {
+    out.push({ key: `r${i}`, kind: 'group', label: relatedColumnLabel(ssd, r), remove: () => withoutRelated(ast, i) })
+  }
   const sort = ast.order_by?.[0]
   if (sort && ast.limit) {
     out.push({ key: 'sort', kind: 'sort', label: `${sort.dir === 'desc' ? 'Top' : 'Bottom'} ${ast.limit}`, remove: () => ({ ...ast, order_by: [], limit: undefined }) })
@@ -134,14 +176,14 @@ export function chips(ssd: SSD, ast: Ast): Chip[] {
   return out
 }
 
-function withWhere(ast: Ast, match: 'all' | 'any', conditions: Condition[]): Ast {
+function withWhere(ast: Ast, match: 'all' | 'any', conditions: (Condition | RelatedCondition)[]): Ast {
   const next = { ...ast }
   if (conditions.length) next.where = { [match]: conditions }
   else delete next.where
   return next
 }
 
-function renumber(sorts: Sort[] | undefined, prefix: 'g' | 'm', removed: number): Sort[] {
+function renumber(sorts: Sort[] | undefined, prefix: 'g' | 'm' | 'r', removed: number): Sort[] {
   return (sorts ?? []).flatMap((s) => {
     if (!s.by.startsWith(prefix)) return [s]
     const n = Number(s.by.slice(1))
@@ -152,6 +194,13 @@ function renumber(sorts: Sort[] | undefined, prefix: 'g' | 'm', removed: number)
 
 function withoutMeasure(ast: Ast, i: number): Ast {
   return { ...ast, measures: (ast.measures ?? []).filter((_, j) => j !== i), order_by: renumber(ast.order_by, 'm', i) }
+}
+
+function withoutRelated(ast: Ast, i: number): Ast {
+  const related = (ast.related ?? []).filter((_, j) => j !== i)
+  const next: Ast = { ...ast, related, order_by: renumber(ast.order_by, 'r', i) }
+  if (!related.length) delete next.related
+  return next
 }
 
 function withoutGroup(ast: Ast, i: number): Ast {

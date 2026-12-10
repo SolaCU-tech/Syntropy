@@ -46,6 +46,14 @@ def _sum(f: str = TOTAL) -> dict[str, Any]:
     return {"agg": "sum", "field": f}
 
 
+def _related(link: str, where: list[dict[str, Any]], **condition: Any) -> dict[str, Any]:
+    """Sales that belong to the base record (a customer or product), narrowed by ``where``."""
+    related: dict[str, Any] = {"table": S, "link": link}
+    if where:
+        related["where"] = {"all": where}
+    return {"related": related, **condition}
+
+
 COUNT = {"agg": "count"}
 DESC = [{"by": "m0", "dir": "desc"}]
 
@@ -319,6 +327,49 @@ QUESTIONS: list[dict[str, Any]] = [
             "table": S,
             "where": {"all": [{"field": STATUS, "op": "eq", "value": "part_paid"}]},
             "measures": [COUNT],
+        },
+    },
+    # Related records (ADR-33): the other direction of a link, from a customer or product
+    # to its sales.
+    {
+        "q": "Which customers have not bought anything in the last 30 days?",
+        "gold": {
+            "table": C,
+            "where": {"all": [_related(CUST, [_period("last_30_days")], has="none")]},
+            "select": [{"field": "fld_customer_name"}],
+        },
+    },
+    {
+        "q": "Which products have sold more than 30 times this year?",
+        "gold": {
+            "table": P,
+            "where": {"all": [_related(PROD, [_period("this_year")], has="gt", value=30)]},
+            "select": [{"field": "fld_product_name"}],
+        },
+    },
+    {
+        "q": "List each customer with how much they have bought in total",
+        "gold": {
+            "table": C,
+            "select": [{"field": "fld_customer_name"}],
+            "related": [{"related": {"table": S, "link": CUST}, "agg": "sum", "field": TOTAL}],
+        },
+    },
+    {
+        "q": "Which customers have more than 8 sales they haven't fully paid for?",
+        "gold": {
+            "table": C,
+            "where": {
+                "all": [
+                    _related(
+                        CUST,
+                        [{"field": STATUS, "op": "in", "value": ["unpaid", "part_paid"]}],
+                        has="gt",
+                        value=8,
+                    )
+                ]
+            },
+            "select": [{"field": "fld_customer_name"}],
         },
     },
     {"q": "How much did I spend on rent last month?", "outcome": "cannot_answer"},

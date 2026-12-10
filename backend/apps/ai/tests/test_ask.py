@@ -133,7 +133,79 @@ def test_examples_and_structure(published_ssd):
     assert status["choices"]["part_paid"]
     link = next(f for f in sales["fields"] if f["id"] == "fld_sale_customer")
     assert link["links_to"] == "tbl_customers"
+    customers = next(t for t in shape["tables"] if t["id"] == "tbl_customers")
+    assert {"table": "tbl_sales", "link": "fld_sale_customer"} in customers["linked_from"]
     json.dumps(shape)
+
+
+def test_related_records_in_the_contract(store):
+    """A value match with conditions becomes a related condition; a column goes in
+    "related" and can be sorted by r0 (ADR-33)."""
+    contract = AskContract.model_validate(
+        answer(
+            table="tbl_customers",
+            measures=[],
+            conditions=[],
+            select=[{"field": "fld_customer_name", "via": []}],
+            related=[
+                {
+                    "use": "condition",
+                    "table": "tbl_sales",
+                    "link": None,
+                    "match_field": "fld_sale_payment_method",
+                    "match_to": "fld_customer_area",
+                    "conditions": [
+                        {"field": "fld_sale_quantity", "via": [], "op": "gt", "value": 2}
+                    ],
+                    "has": "none",
+                    "agg": "count",
+                    "field": None,
+                },
+                {
+                    "use": "column",
+                    "table": "tbl_sales",
+                    "link": "fld_sale_customer",
+                    "match_field": None,
+                    "has": None,
+                    "agg": "sum",
+                    "field": "fld_sale_total_amount",
+                },
+            ],
+            order_by=[{"by": "r0", "dir": "desc"}],
+        )
+    )
+    ast = to_ast(contract)
+    assert ast["where"] == {
+        "all": [
+            {
+                "related": {
+                    "table": "tbl_sales",
+                    "on": "fld_sale_payment_method",
+                    "to": "fld_customer_area",
+                    "where": {"all": [{"field": "fld_sale_quantity", "op": "gt", "value": 2}]},
+                },
+                "has": "none",
+            }
+        ]
+    }
+    assert ast["related"] == [
+        {
+            "related": {"table": "tbl_sales", "link": "fld_sale_customer"},
+            "agg": "sum",
+            "field": "fld_sale_total_amount",
+        }
+    ]
+    with override_provider(FakeProvider({"ask": contract.model_dump()})):
+        out = translate(
+            store.workspace,
+            active_schema(store.workspace),
+            "customers with their total sales",
+            today=TODAY,
+            timezone="Africa/Lagos",
+        )
+    assert out.outcome == "answer"
+    assert out.query["related"][0]["field"] == "fld_sale_total_amount"
+    assert "linked_from" in ASK_SYSTEM
 
 
 def test_same_answer():

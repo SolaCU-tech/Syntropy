@@ -17,7 +17,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from apps.query.compiler import QueryError, compile_query, visible_ssd
-from apps.query.spec import Aggregate, Bucket, Operator, QuerySpec
+from apps.query.spec import Aggregate, Bucket, Operator, QuerySpec, RelatedOp
 from apps.schema_registry.ssd import SSD
 
 from .client import UsageSink, ask_json
@@ -55,6 +55,20 @@ several keys, and "not_in" with values to leave some out ("not cancelled or retu
 with a limit (10 unless a number is asked for). Group keys are "g0", "g1"; for a plain list \
 of records, put the fields in select and sort by "s0", "s1"...
 - A list of records (no measures) shows the fields in select; include the title field.
+- Other tables' records that belong to a base record ("a client's credit sales", "a \
+patient's visits") go in "related". Use a link field of that table which points at the base \
+table ("linked_from" lists them) as "link". When there is no such link but a field of that \
+table holds the base records' names or codes as text (a "Client name" column), give it as \
+"match_field" and the base field it matches as "match_to" (null: the title field). \
+"conditions" narrow those related records (the same shape as conditions, with fields of \
+the related table). With use "condition" it filters the base records: has "none" ("never \
+bought", "no visits", "never used credit"), "any" ("has an overdue invoice"), or eq, gt, \
+gte, lt, lte with "value" to compare a count (agg "count", field null) or a total (agg sum \
+and a number field) of them ("more than 3 orders", "owe over 50000"). With use "column" \
+it adds that count or total as a column to a list of records ("each client with their \
+number of credit sales"); sort by it with "r0", "r1"... Columns only go in a list of \
+records, not with measures. At most 3 related items. To count base records that match, \
+use measures as usual (count, or count_distinct of the title field when names repeat).
 - A field with "worked_out" (such as "In stock") is computed from other records and is \
 always current. For how many are in stock, left or on hand now, use it, not the count it \
 starts from.
@@ -91,6 +105,17 @@ _REF = {
     "properties": {"field": {"type": "string"}, "via": _IDS},
     "required": ["field", "via"],
 }
+_CONDITION = {
+    "type": "object",
+    "properties": {
+        "field": {"type": "string"},
+        "via": _IDS,
+        "op": {"type": "string", "enum": list(Operator.__args__)},
+        "value": {"type": ["string", "number", "boolean", "null"]},
+        "values": _nullable({"type": "array", "items": {"type": "string"}}),
+    },
+    "required": ["field", "via", "op", "value"],
+}
 ASK_JSON_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -99,20 +124,7 @@ ASK_JSON_SCHEMA: dict[str, Any] = {
         "title": {"type": "string"},
         "table": _nullable({"type": "string"}),
         "match": {"type": "string", "enum": ["all", "any"]},
-        "conditions": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "field": {"type": "string"},
-                    "via": _IDS,
-                    "op": {"type": "string", "enum": list(Operator.__args__)},
-                    "value": {"type": ["string", "number", "boolean", "null"]},
-                    "values": _nullable({"type": "array", "items": {"type": "string"}}),
-                },
-                "required": ["field", "via", "op", "value"],
-            },
-        },
+        "conditions": {"type": "array", "items": _CONDITION},
         "group_by": {
             "type": "array",
             "items": {
@@ -138,6 +150,25 @@ ASK_JSON_SCHEMA: dict[str, Any] = {
             },
         },
         "select": {"type": "array", "items": _REF},
+        "related": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "use": {"type": "string", "enum": ["condition", "column"]},
+                    "table": {"type": "string"},
+                    "link": _nullable({"type": "string"}),
+                    "match_field": _nullable({"type": "string"}),
+                    "match_to": _nullable({"type": "string"}),
+                    "conditions": {"type": "array", "items": _CONDITION},
+                    "has": _nullable({"type": "string", "enum": list(RelatedOp.__args__)}),
+                    "agg": {"type": "string", "enum": list(Aggregate.__args__)},
+                    "field": _nullable({"type": "string"}),
+                    "value": {"type": ["string", "number", "null"]},
+                },
+                "required": ["use", "table", "link", "match_field", "has", "agg", "field"],
+            },
+        },
         "order_by": {
             "type": "array",
             "items": {
@@ -183,6 +214,19 @@ class _Measure(BaseModel):
     via: list[str] = []
 
 
+class _Related(BaseModel):
+    use: Literal["condition", "column"] = "condition"
+    table: str
+    link: str | None = None
+    match_field: str | None = None
+    match_to: str | None = None
+    conditions: Annotated[list[_Condition], Field(max_length=10)] = []
+    has: str | None = None
+    agg: str = "count"
+    field: str | None = None
+    value: str | float | int | None = None
+
+
 class _Sort(BaseModel):
     by: str
     dir: Literal["asc", "desc"] = "asc"
@@ -200,6 +244,7 @@ class AskContract(BaseModel):
     group_by: Annotated[list[_Group], Field(max_length=3)] = []
     measures: Annotated[list[_Measure], Field(max_length=6)] = []
     select: Annotated[list[_Ref], Field(max_length=20)] = []
+    related: Annotated[list[_Related], Field(max_length=3)] = []
     order_by: Annotated[list[_Sort], Field(max_length=5)] = []
     limit: int | None = None
     chart: Literal["auto", "line", "bar", "number", "table"] = "auto"
@@ -209,21 +254,50 @@ class AskContract(BaseModel):
     substitution: Short | None = None
 
 
+def _condition(c: _Condition) -> dict[str, Any]:
+    cond: dict[str, Any] = {"field": c.field, "op": c.op}
+    if c.via:
+        cond["via"] = c.via
+    if c.op in ("in", "not_in"):
+        cond["value"] = c.values if c.values is not None else c.value
+    elif c.op not in ("is_empty", "not_empty"):
+        cond["value"] = c.value
+    return cond
+
+
+def _related(r: _Related) -> dict[str, Any]:
+    rel: dict[str, Any] = {"table": r.table}
+    if r.link:
+        rel["link"] = r.link
+    else:
+        rel["on"] = r.match_field
+        if r.match_to:
+            rel["to"] = r.match_to
+    if r.conditions:
+        rel["where"] = {"all": [_condition(c) for c in r.conditions]}
+    out: dict[str, Any] = {"related": rel}
+    if r.use == "condition":
+        out["has"] = r.has or "any"
+        if out["has"] in ("none", "any"):
+            return out
+        out["value"] = r.value
+    if r.agg != "count" or r.field:
+        out["agg"] = r.agg
+    if r.field:
+        out["field"] = r.field
+    return out
+
+
 def to_ast(answer: AskContract) -> dict[str, Any]:
     """The flat contract as a query AST (apps/query/spec.py)."""
     ast: dict[str, Any] = {"table": answer.table}
-    if answer.conditions:
-        conditions = []
-        for c in answer.conditions:
-            cond: dict[str, Any] = {"field": c.field, "op": c.op}
-            if c.via:
-                cond["via"] = c.via
-            if c.op in ("in", "not_in"):
-                cond["value"] = c.values if c.values is not None else c.value
-            elif c.op not in ("is_empty", "not_empty"):
-                cond["value"] = c.value
-            conditions.append(cond)
+    conditions = [_condition(c) for c in answer.conditions]
+    conditions += [_related(r) for r in answer.related if r.use == "condition"]
+    if conditions:
         ast["where"] = {answer.match: conditions}
+    columns = [_related(r) for r in answer.related if r.use == "column"]
+    if columns:
+        ast["related"] = columns
     for name, items in (("group_by", answer.group_by), ("select", answer.select)):
         if items:
             ast[name] = [
@@ -245,18 +319,9 @@ def from_ast(ast: dict[str, Any], **extra: Any) -> dict[str, Any]:
     """A query AST in the contract's shape: the evaluation set's gold answers."""
     where = ast.get("where") or {}
     match = "any" if "any" in where else "all"
-    conditions = []
-    for c in where.get(match, []):
-        value = c.get("value")
-        conditions.append(
-            {
-                "field": c["field"],
-                "via": c.get("via", []),
-                "op": c["op"],
-                "value": None if isinstance(value, list) else value,
-                "values": value if isinstance(value, list) else None,
-            }
-        )
+    items = where.get(match, [])
+    conditions = [_flat_condition(c) for c in items if "related" not in c]
+    related = [_flat_related(c, "condition") for c in items if "related" in c]
     return {
         "outcome": "answer",
         "interpretation": extra.get("interpretation", ""),
@@ -273,12 +338,40 @@ def from_ast(ast: dict[str, Any], **extra: Any) -> dict[str, Any]:
             for m in ast.get("measures", [])
         ],
         "select": [{"field": s["field"], "via": s.get("via", [])} for s in ast.get("select", [])],
+        "related": related + [_flat_related(r, "column") for r in ast.get("related", [])],
         "order_by": ast.get("order_by", []),
         "limit": ast.get("limit"),
         "chart": extra.get("chart", "auto"),
         "clarify_question": None,
         "options": [],
         "missing": None,
+    }
+
+
+def _flat_condition(c: dict[str, Any]) -> dict[str, Any]:
+    value = c.get("value")
+    return {
+        "field": c["field"],
+        "via": c.get("via", []),
+        "op": c["op"],
+        "value": None if isinstance(value, list) else value,
+        "values": value if isinstance(value, list) else None,
+    }
+
+
+def _flat_related(item: dict[str, Any], use: str) -> dict[str, Any]:
+    rel = item["related"]
+    return {
+        "use": use,
+        "table": rel["table"],
+        "link": rel.get("link"),
+        "match_field": rel.get("on"),
+        "match_to": rel.get("to"),
+        "conditions": [_flat_condition(c) for c in (rel.get("where") or {}).get("all", [])],
+        "has": item.get("has"),
+        "agg": item.get("agg", "count"),
+        "field": item.get("field"),
+        "value": item.get("value"),
     }
 
 
@@ -305,6 +398,13 @@ def structure(ssd: SSD) -> dict[str, Any]:
                 item["worked_out"] = True
             fields.append(item)
         entry: dict[str, Any] = {"id": t.id, "label": t.label, "fields": fields}
+        incoming = [
+            {"table": r.from_table, "link": r.from_field}
+            for r in ssd.relationships
+            if r.to_table == t.id
+        ]
+        if incoming:
+            entry["linked_from"] = incoming
         if t.description:
             entry["description"] = t.description[:200]
         tables.append(entry)

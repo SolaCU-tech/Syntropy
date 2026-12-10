@@ -5,6 +5,11 @@ the rows. Balance due is Net freight revenue − Amount paid on every waybill ex
 cancelled ones, which hold 0: the review should take that as the rule's exception ("0 when
 Waybill status is Cancelled") instead of asking about 3 rows that don't match.
 
+Clients and Credit sales test questions across tables (ADR-33). Clients repeats a company's
+name on each of its branches (80 rows, 54 names), and Credit sales names the client as text,
+so "which clients have never used credit?" matches by name: every branch of a company that
+used credit counts as having used it.
+
 python -m apps.golden.build.apexhaul
 """
 
@@ -66,12 +71,53 @@ def design(src: Path) -> dict:
                 },
                 icon="truck",
             ),
+            t(
+                "Clients",
+                "Clients",
+                {
+                    # Not unique: a company's branches repeat its name.
+                    "Client_Name": title(label="Client name"),
+                    "Referred_By_Broker": {"kind": "text"},
+                    "Primary_Cargo_Type": {"kind": "text"},
+                },
+                icon="users",
+            ),
+            t(
+                "Credit sales",
+                "Credit_Sales",
+                {
+                    "Credit_Ref": key(label="Credit ref"),
+                    "Waybill_Number": {"kind": "text", "label": "Waybill number"},
+                    "Client_Name": {"kind": "text", "label": "Client name"},
+                },
+                icon="credit-card",
+            ),
         ],
     )
 
 
 def checks(src: Path) -> dict:
     waybills = sheet_rows(src, "Freight_Waybills")
+    clients = sheet_rows(src, "Clients")
+    credit = sheet_rows(src, "Credit_Sales")
+    used = {_name(c["Client_Name"]) for c in credit}
+    names = {_name(c["Client_Name"]) for c in clients}
+    never = names - used
+    credit_count = {n: sum(1 for c in credit if _name(c["Client_Name"]) == n) for n in names}
+    busy = {n for n, k in credit_count.items() if k > 1}
+    owing = {
+        n
+        for n in names
+        if sum(
+            Decimal(str(c["Outstanding_Balance_NGN"] or 0))
+            for c in credit
+            if _name(c["Client_Name"]) == n
+        )
+        > 0
+    }
+    if len(names) == len(clients) or not never or not busy or not owing:
+        raise SystemExit("ApexHaul: expected repeated client names and clients without credit")
+    by_name = {"table": "Credit sales", "on": "Client name"}
     cancelled = [w for w in waybills if w["Waybill_Status"] == "Cancelled"]
     if len(cancelled) < 2:  # the case is about rows the rule misses, all cancelled
         raise SystemExit("ApexHaul: expected the file's cancelled waybills")
@@ -109,6 +155,56 @@ def checks(src: Path) -> dict:
                     "measures": [{"agg": "sum", "field": "Net freight revenue"}, {"agg": "count"}],
                 },
                 "answer": [[total(cancelled, "Net_Freight_Revenue_NGN"), len(cancelled)]],
+            },
+            # Questions across tables (ADR-33), matched by name.
+            {
+                "q": "Which of my clients has never used credit?",
+                "query": {
+                    "table": "Clients",
+                    "where": {"all": [{"related": by_name, "has": "none"}]},
+                    "measures": [{"agg": "count_distinct", "field": "Client name"}],
+                },
+                "answer": [[len(never)]],
+            },
+            {
+                "q": "Which clients have used credit more than once?",
+                "query": {
+                    "table": "Clients",
+                    "where": {"all": [{"related": by_name, "has": "gt", "value": 1}]},
+                    "group_by": [{"field": "Client name"}],
+                    "measures": [{"agg": "count"}],
+                },
+                "answer": [
+                    [_title_of(clients, n), sum(1 for c in clients if _name(c["Client_Name"]) == n)]
+                    for n in sorted(busy)
+                ],
+            },
+            {
+                "q": "How many clients still owe on a credit sale?",
+                "query": {
+                    "table": "Clients",
+                    "where": {
+                        "all": [
+                            {
+                                "related": by_name
+                                | {
+                                    "where": {
+                                        "all": [
+                                            {
+                                                "field": "Outstanding balance",
+                                                "op": "gt",
+                                                "value": 0,
+                                            }
+                                        ]
+                                    }
+                                },
+                                "has": "any",
+                            }
+                        ]
+                    },
+                    "measures": [{"agg": "count_distinct", "field": "Client name"}],
+                },
+                "answer": [[len(owing)]],
             },
         ],
         "new_records": [
@@ -150,6 +246,15 @@ def checks(src: Path) -> dict:
     }
 
 
+def _name(value) -> str:
+    """A client's name as Syntropy matches it: no case, single spaces."""
+    return " ".join(str(value or "").split()).lower()
+
+
+def _title_of(rows, name: str) -> str:
+    return next(r["Client_Name"] for r in rows if _name(r["Client_Name"]) == name)
+
+
 def main() -> None:
     case_dir = CASES / SLUG
     src = case_dir / "files" / FILE
@@ -169,6 +274,8 @@ def main() -> None:
         today=TODAY,
         design=design(src),
         values_file=src,
+        # Client names repeat, so clients are found by the file row they came from.
+        rows={"Clients": [r | {"#row": i} for i, r in enumerate(sheet_rows(src, "Clients"), 2)]},
         checks=checks(src),
     )
 
