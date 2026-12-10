@@ -254,6 +254,11 @@ class _Mapper:
 
     # --- values ---------------------------------------------------------------------------
 
+    def is_formula_cell(self, key: SheetKey, column: str, row_number: int) -> bool:
+        sheet = self.sheets.get(key)
+        formula = sheet.formulas.get(column) if sheet is not None else None
+        return formula is not None and row_number in formula.per_row
+
     def parse(self, f: FieldDef, raw: str, order: DateOrder | None) -> cells.Parsed:
         t = f.type
         if t == LogicalType.TEXT:
@@ -309,6 +314,15 @@ class _Mapper:
             source_row=row.number,
         )
         parsed = self.parse(f, raw, order)
+        if (
+            parsed.certainty == Certainty.SUGGESTED
+            and f.type == LogicalType.DECIMAL
+            and parsed.note.startswith("Has more than")
+            and self.is_formula_cell(key, column, row.number)
+        ):
+            # A formula's result (a margin of 0.415625) is shown rounded to the field's
+            # places, as the spreadsheet shows it; nobody typed those digits.
+            parsed = cells.Parsed(Certainty.CERTAIN, parsed.value)
 
         if parsed.certainty == Certainty.CERTAIN:
             return parsed.value, False
