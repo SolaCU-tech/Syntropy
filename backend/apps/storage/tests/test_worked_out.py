@@ -447,3 +447,67 @@ def test_the_form_preview_shows_worked_out_values(store, owner, workspace, produ
     body = {"values": {"fld_sale_product": str(product.id), "fld_sale_quantity": "1x"}}
     response = client.post(url, body, content_type="application/json")
     assert response.json()["values"] == {PRICE: "500.00", TOTAL: "0.00"}
+
+
+def latest_doc():
+    doc = worked_out_doc()
+    customers = next(t for t in doc["tables"] if t["id"] == CUSTOMERS)
+    customers["fields"] += [
+        money(
+            "fld_customer_last_price",
+            "Last price paid",
+            rule={
+                "kind": "total",
+                "via": "fld_sale_customer",
+                "agg": "latest",
+                "of": {"field": PRICE},
+                "order_by": "fld_sale_date",
+            },
+        ),
+        {
+            "id": "fld_customer_last_status",
+            "key": "last_status",
+            "label": "Last payment",
+            "type": "text",
+            "rule": {
+                "kind": "total",
+                "via": "fld_sale_customer",
+                "agg": "latest",
+                "of": {"field": "fld_sale_payment_status"},
+            },
+        },
+    ]
+    return doc
+
+
+@pytest.mark.parametrize("published_ssd", [latest_doc()])
+def test_the_latest_linked_value(store, owner, product, make_customer):
+    customer = make_customer()
+    sale(store, owner, product, customer, quantity=12, fld_sale_date="2026-12-09")
+    sale(
+        store,
+        owner,
+        product,
+        customer,
+        quantity=1,
+        fld_sale_date="2026-12-01",
+        fld_sale_payment_status="unpaid",
+    )
+    c = store.get(CUSTOMERS, customer.id).values
+    assert c["fld_customer_last_price"] == "450.00"  # the 9 December sale, by its date
+    assert c["fld_customer_last_status"] == "unpaid"  # the sale added last
+
+
+def test_a_latest_value_must_match_its_field():
+    doc = _edit(
+        CUSTOMERS,
+        ORDERS,
+        rule={
+            "kind": "total",
+            "via": "fld_sale_customer",
+            "agg": "latest",
+            "of": {"field": "fld_sale_payment_status"},
+        },
+    )
+    with pytest.raises(SSDValidationError, match="same kind"):
+        parse_ssd(doc)

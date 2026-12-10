@@ -129,6 +129,13 @@ class _Parser:
             raise Untranslatable("the formula has parts we can't read")
         return node
 
+    def _arg(self) -> Any:
+        """One function argument; a left-out one (``XLOOKUP(a,b,c,,0,-1)``) is empty."""
+        nxt = self.peek()
+        if nxt is not None and nxt.text in (",", ";", ")"):
+            return ("empty",)
+        return self.compare()
+
     def compare(self) -> Any:
         node = self.concat()
         while (t := self.peek()) and t.kind == "op" and t.text in ("=", "<>", "<", ">", "<=", ">="):
@@ -189,10 +196,10 @@ class _Parser:
         if t.kind == "func":
             args: list[Any] = []
             if self.peek() is not None and self.peek().text != ")":  # type: ignore[union-attr]
-                args.append(self.compare())
+                args.append(self._arg())
                 while self.peek() is not None and self.peek().text in (",", ";"):  # type: ignore[union-attr]
                     self.pos += 1
-                    args.append(self.compare())
+                    args.append(self._arg())
             self.take(")")
             return ("func", t.text, args)
         if t.text == "(":
@@ -225,6 +232,8 @@ _AGG = {
     "COUNTIFS": "count",
     "AVERAGEIF": "avg",
     "AVERAGEIFS": "avg",
+    "MAXIFS": "max",
+    "MINIFS": "min",
 }
 
 
@@ -238,6 +247,8 @@ def translate(text: str, ctx: Context) -> dict[str, Any]:
     node = _strip_noise(parse(text))
     if node[0] == "func" and node[1] in _AGG:
         return _total(node, ctx)
+    if node[0] == "func" and node[1] == "XLOOKUP" and _last_to_first(node[2]):
+        return _latest(node[2], ctx)
     return {"kind": "formula", "expr": _expr(node, ctx)}
 
 
@@ -339,6 +350,14 @@ def _func(name: str, args: list[Any], ctx: Context) -> dict[str, Any]:
         return _lookup(
             Ref(table.sheet, value_col, None), Ref(table.sheet, table.col, None), args[0], ctx
         )
+    if name == "XLOOKUP" and 3 <= len(args) <= 6:
+        if _last_to_first(args):
+            raise Untranslatable("it reads the latest row inside a bigger formula")
+        if len(args) >= 5 and args[4] not in (("empty",), ("num", "0")):
+            raise Untranslatable("a lookup that isn't an exact match")
+        if args[1][0] != "ref" or args[2][0] != "ref":
+            raise Untranslatable("a lookup we can't read")
+        return _lookup(args[2][1], args[1][1], args[0], ctx)
     if name in _AGG:
         raise Untranslatable("it adds up other rows inside a bigger formula")
     raise Untranslatable(f"it uses {name}, which we don't turn into a rule yet")
@@ -366,6 +385,33 @@ def _lookup(value: Ref, key: Ref, match: Any, ctx: Context) -> dict[str, Any]:
     return {
         "col": _header(ctx, sheet, value.col),
         "lookup": {"sheet": sheet, "key": _header(ctx, sheet, key.col), "match": own["col"]},
+    }
+
+
+def _last_to_first(args: list[Any]) -> bool:
+    return len(args) == 6 and args[5] in (("neg", ("num", "1")), ("num", "-1"))
+
+
+def _latest(args: list[Any], ctx: Context) -> dict[str, Any]:
+    """``XLOOKUP(A2, Sales!B:B, Sales!C:C, , 0, -1)``: the last matching row's value."""
+    value, keys, results, _missing, mode, _search = args
+    if mode not in (("empty",), ("num", "0")):
+        raise Untranslatable("a lookup that isn't an exact match")
+    if keys[0] != "ref" or results[0] != "ref":
+        raise Untranslatable("a lookup we can't read")
+    sheet = keys[1].sheet or ctx.sheet
+    if (results[1].sheet or ctx.sheet) != sheet or sheet == ctx.sheet:
+        raise Untranslatable("a lookup on the same sheet")
+    own = _expr(value, ctx)
+    if "col" not in own or "lookup" in own:
+        raise Untranslatable("a lookup by something other than a column of this row")
+    return {
+        "kind": "total",
+        "sheet": sheet,
+        "agg": "latest",
+        "key": _header(ctx, sheet, keys[1].col),
+        "match": own["col"],
+        "of": {"col": _header(ctx, sheet, results[1].col)},
     }
 
 

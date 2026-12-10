@@ -209,8 +209,11 @@ class Rule(_Model):
     # A total over records that reach this one through a record in between (an item links
     # to its receipt, and the receipt to the customer): the reference field on that record.
     then: FieldId | None = None
-    agg: Literal["sum", "count", "avg", "min", "max"] | None = None
+    agg: Literal["sum", "count", "avg", "min", "max", "latest"] | None = None
     of: dict[str, Any] | None = None
+    # For ``latest``: the field of the linked records that says which is latest (a date);
+    # without it, the record added last.
+    order_by: FieldId | None = None
     where: dict[str, Any] | None = None
     # Where the rule came from: the file's own formula, the AI's reading of the data (and
     # checked against it), the AI's reasoning only, or a person.
@@ -224,13 +227,16 @@ class Rule(_Model):
                     raise rule_lang.RuleShapeError("a total needs via and agg, and no expr")
                 if (self.agg == "count") != (self.of is None):
                     raise rule_lang.RuleShapeError("a count takes no 'of'; other totals need one")
+                if self.order_by is not None and self.agg != "latest":
+                    raise rule_lang.RuleShapeError("only a latest value is ordered")
                 if self.of is not None:
                     rule_lang.check_shape(self.of)
                 if self.where is not None:
                     rule_lang.check_cond_shape(self.where)
             else:
                 if self.expr is None or any(
-                    v is not None for v in (self.via, self.then, self.agg, self.of, self.where)
+                    v is not None
+                    for v in (self.via, self.then, self.agg, self.of, self.where, self.order_by)
                 ):
                     raise rule_lang.RuleShapeError(f"a {self.kind} rule needs only expr")
                 rule_lang.check_shape(self.expr)
@@ -378,7 +384,7 @@ class FieldDef(_Model):
                 where=where,
             )
         allowed = (LogicalType.INTEGER, LogicalType.DECIMAL, LogicalType.TEXT, LogicalType.ENUM)
-        if self.rule.kind == "total":  # type: ignore[union-attr]
+        if self.rule.kind == "total" and self.rule.agg != "latest":  # type: ignore[union-attr]
             allowed = (LogicalType.INTEGER, LogicalType.DECIMAL)
         if self.type not in allowed:
             raise _error(
@@ -816,6 +822,7 @@ class SSD(_Model):
 
 
 _NUMERIC = (LogicalType.INTEGER, LogicalType.DECIMAL)
+_ORDERABLE = (*_NUMERIC, LogicalType.DATE, LogicalType.DATETIME)
 _ALLOWED_REFS = (
     *_NUMERIC,
     LogicalType.TEXT,
@@ -850,7 +857,17 @@ class _RuleChecker:
             if rel is None or arrives != table.id or rel.to_field is not None:
                 raise self.fail("a total must add up records in a table that links here")
             source = self.tables[rel.from_table]
-            if rule.of is not None and not self.expr(source, rule.of, live=True):
+            if rule.agg == "latest":
+                numeric = self.expr(source, rule.of, live=True)  # type: ignore[arg-type]
+                if (field.type in _NUMERIC) != numeric:
+                    raise self.fail("a latest value must be the same kind as its field")
+                if field.type == LogicalType.ENUM:
+                    raise self.fail("a latest value can't be a list of choices yet")
+                if rule.order_by is not None:
+                    order = source.field_by_id(rule.order_by)
+                    if order is None or order.type not in _ORDERABLE:
+                        raise self.fail("a latest value is ordered by a date or a number")
+            elif rule.of is not None and not self.expr(source, rule.of, live=True):
                 raise self.fail("a total can only add up numbers")
             if rule.where is not None:
                 self.cond(source, rule.where, live=True)

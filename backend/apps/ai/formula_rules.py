@@ -234,7 +234,7 @@ def _install(document, table, field, ssd_rule, currency, *, keep=True):
         for f in t["fields"]
         if f["id"] == field["id"]
     )
-    _fit(target, ssd_rule, currency)
+    _fit(target, ssd_rule, currency, candidate)
     try:
         parse_ssd(candidate)
     except SSDValidationError:
@@ -478,12 +478,21 @@ def _resolve_total(r: _Resolver, table: dict, sheet: str, rule: dict) -> dict[st
         out["then"] = then
     if "of" in rule:
         out["of"] = _expr(r, source_table, rule["sheet"], rule["of"])
+    if rule["agg"] == "latest":
+        dates = [f for f in source_table["fields"] if f["type"] in ("date", "datetime")]
+        if len(dates) == 1:
+            out["order_by"] = dates[0]["id"]
     if "where" in rule:
         out["where"] = _cond(r, source_table, rule["sheet"], rule["where"])
     return out
 
 
-def _fit(field: dict[str, Any], rule: dict[str, Any], currency: str) -> None:
+def _fit(
+    field: dict[str, Any],
+    rule: dict[str, Any],
+    currency: str,
+    document: dict[str, Any] | None = None,
+) -> None:
     """Make the field fit its rule: live values aren't required or unique; numbers and
     choices get the right type."""
     field["rule"] = rule
@@ -493,6 +502,12 @@ def _fit(field: dict[str, Any], rule: dict[str, Any], currency: str) -> None:
         field.pop("default", None)
     if rule["kind"] == "total" and rule["agg"] == "count":
         _retype(field, "integer")
+        return
+    if rule["kind"] == "total" and rule["agg"] == "latest":
+        source = _field_in(document, (rule.get("of") or {}).get("field"))
+        kind = source["type"] if source and source["type"] in NUMERIC else "text"
+        if field["type"] != kind:
+            _retype(field, kind)
         return
     expr = rule.get("of") if rule["kind"] == "total" else rule["expr"]
     leaves = list(rule_lang.results(expr)) if expr else []
@@ -509,9 +524,24 @@ def _fit(field: dict[str, Any], rule: dict[str, Any], currency: str) -> None:
         _retype(field, "decimal")
 
 
-def fit_rule(field: dict[str, Any], rule: dict[str, Any], currency: str) -> None:
+def fit_rule(
+    field: dict[str, Any],
+    rule: dict[str, Any],
+    currency: str,
+    document: dict[str, Any] | None = None,
+) -> None:
     """Put an already fitted rule back on a field (the owner chose it at review)."""
-    _fit(field, copy.deepcopy(rule), currency)
+    _fit(field, copy.deepcopy(rule), currency, document)
+
+
+def _field_in(document: dict[str, Any] | None, field_id: str | None) -> dict[str, Any] | None:
+    if document is None or field_id is None:
+        return None
+    for t in document["tables"]:
+        for f in t["fields"]:
+            if f["id"] == field_id:
+                return f
+    return None
 
 
 def _rekey(expr: dict, keys: dict[str, str]) -> None:
@@ -570,6 +600,7 @@ def describe(document: dict[str, Any], table_id: str, field: dict[str, Any]) -> 
             "avg": "the average of",
             "min": "the smallest",
             "max": "the largest",
+            "latest": "the latest",
         }[rule["agg"]]
         of = rule_lang.describe(rule["of"], name) if rule.get("of") else source["label"].lower()
         text = f"{what} {of} in {source['label']}"

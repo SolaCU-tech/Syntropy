@@ -144,6 +144,11 @@ class RowChecker:
             rows = [r for r in rows if rule_lang.test(where, self._lookup(source, r))]
         if rule["agg"] == "count":
             return Decimal(len(rows))
+        if rule["agg"] == "latest":
+            # The file's last matching row (rows are usually kept in the order they happened).
+            if not rows:
+                return None
+            return rule_lang.evaluate(_as_fields(rule["of"]), self._lookup(source, rows[-1]))
         values = []
         for r in rows:
             v = rule_lang.evaluate(_as_fields(rule["of"]), self._lookup(source, r))
