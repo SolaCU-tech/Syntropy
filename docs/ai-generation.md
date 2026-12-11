@@ -19,7 +19,12 @@ to the description step. Nothing is ever guessed silently: anything that changes
 meaning becomes a "must decide" item (ADR-17).
 
 **What goes to the AI provider:** the business description and quick facts, column names, a
-few counts per column and at most five sample rows per sheet. Never whole files. Data sits
+few counts per column and at most five sample rows per sheet, plus the fact sheet (ADR-34,
+`apps/ingestion/facts.py`): facts code works out from every row, such as which columns are
+unique, every value of a column with up to 50 kinds (never dates), which columns hold one value
+per repeated name, and how many values of one column appear in another sheet. It is capped at
+32,000 characters (about 8,000 tokens) and can be turned off with `AI_FACT_SHEET=false`.
+Never whole files. Data sits
 inside `<business_data>` tags and the prompts tell the model to treat it as data, never as
 instructions (prompt-injection defence, tested in `apps/ingestion/tests/test_api.py`).
 

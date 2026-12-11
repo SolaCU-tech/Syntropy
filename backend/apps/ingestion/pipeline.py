@@ -28,6 +28,7 @@ from apps.ai.qa import QA_JSON_SCHEMA, QAReport
 from apps.schema_registry.ssd import SSD, SSDValidationError, parse_ssd
 
 from . import cells
+from .facts import fact_sheet
 from .formulas import readable
 from .mapping import ASSUMED, MUST, Item, MappingResult, SheetKey, run_mapping
 from .profiling import SheetData, profile_sheet
@@ -145,6 +146,9 @@ def build_payload(business: BusinessInput, sources: list[SourceInput]) -> dict[s
             for sheet in s.sheets
             if sheet.headers and sheet.rows
         ],
+        facts=fact_sheet([(s.file, sheet) for s in sources for sheet in s.sheets])
+        if settings.AI_FACT_SHEET
+        else None,
     )
 
 
