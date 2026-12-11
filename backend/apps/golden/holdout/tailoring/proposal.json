@@ -1,0 +1,164 @@
+{
+ "abstain": false,
+ "business_summary": "A tailoring shop sewing garments to order; customers pay a deposit and the rest later.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Customers",
+   "source_file": "customers.csv",
+   "source_sheet": "customers",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Customer name",
+     "kind": "text",
+     "source_column": "Customer_Name",
+     "required": true,
+     "unique": false,
+     "role": "title"
+    },
+    {
+     "label": "Phone",
+     "kind": "text",
+     "source_column": "Phone",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Area",
+     "kind": "text",
+     "source_column": "Area",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Lekki",
+      "Ikorodu",
+      "Surulere",
+      "Ikeja",
+      "Yaba"
+     ]
+    },
+    {
+     "label": "Orders count",
+     "kind": "integer",
+     "source_column": "Orders_Count",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "worked_out": "count of Orders for this customer"
+    },
+    {
+     "label": "Total spent",
+     "kind": "money",
+     "source_column": "Total_Spent",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "worked_out": "sum of Orders price for this customer"
+    }
+   ],
+   "icon": "users"
+  },
+  {
+   "label": "Orders",
+   "source_file": "orders.csv",
+   "source_sheet": "orders",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Order no",
+     "kind": "text",
+     "source_column": "Order_No",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Order date",
+     "kind": "date",
+     "source_column": "Order_Date",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Customer",
+     "kind": "link",
+     "source_column": "Customer_Phone",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Customers",
+     "link_sentence": "Each order is for one customer"
+    },
+    {
+     "label": "Garment",
+     "kind": "text",
+     "source_column": "Garment",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Iro and buba",
+      "Suit",
+      "Kaftan",
+      "Agbada",
+      "Shirt",
+      "Ankara gown"
+     ]
+    },
+    {
+     "label": "Price",
+     "kind": "money",
+     "source_column": "Price",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Deposit",
+     "kind": "money",
+     "source_column": "Deposit",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Paid later",
+     "kind": "money",
+     "source_column": "Paid_Later",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Balance",
+     "kind": "money",
+     "source_column": "Balance",
+     "required": false,
+     "unique": false,
+     "role": "money",
+     "worked_out": "=[Price]-[Deposit]-[Paid later]"
+    },
+    {
+     "label": "Status",
+     "kind": "enum",
+     "source_column": "Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Delivered",
+      "Ready",
+      "In progress",
+      "Cancelled"
+     ]
+    }
+   ],
+   "icon": "scissors"
+  }
+ ]
+}

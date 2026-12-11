@@ -1,0 +1,978 @@
+{
+ "tables": {
+  "Customers": {
+   "key": "Phone",
+   "records": {
+    "08062775287": {
+     "Customer name": "Emeka Bello",
+     "Phone": "08062775287",
+     "Area": "Lekki",
+     "Orders count": 5,
+     "Total spent": 69000
+    },
+    "08033521860": {
+     "Customer name": "Chioma Bello",
+     "Phone": "08033521860",
+     "Area": "Ikorodu",
+     "Orders count": 4,
+     "Total spent": 52000
+    },
+    "08019030460": {
+     "Customer name": "Bisi Adeyemi",
+     "Phone": "08019030460",
+     "Area": "Ikorodu",
+     "Orders count": 8,
+     "Total spent": 189000
+    },
+    "08090760094": {
+     "Customer name": "Chioma Ogunleye",
+     "Phone": "08090760094",
+     "Area": "Surulere",
+     "Orders count": 1,
+     "Total spent": 22000
+    },
+    "08050329379": {
+     "Customer name": "Emeka Ogunleye",
+     "Phone": "08050329379",
+     "Area": "Lekki",
+     "Orders count": 4,
+     "Total spent": 85000
+    },
+    "08097255973": {
+     "Customer name": "Ngozi Ogunleye",
+     "Phone": "08097255973",
+     "Area": "Surulere",
+     "Orders count": 4,
+     "Total spent": 107000
+    },
+    "08093245728": {
+     "Customer name": "Tunde Ogunleye",
+     "Phone": "08093245728",
+     "Area": "Ikorodu",
+     "Orders count": 3,
+     "Total spent": 87000
+    },
+    "08078214905": {
+     "Customer name": "Uche Lawal",
+     "Phone": "08078214905",
+     "Area": "Ikeja",
+     "Orders count": 2,
+     "Total spent": 90000
+    },
+    "08079329497": {
+     "Customer name": "Yusuf Eze",
+     "Phone": "08079329497",
+     "Area": "Ikeja",
+     "Orders count": 5,
+     "Total spent": 131000
+    },
+    "08054353063": {
+     "Customer name": "Uche Adeyemi",
+     "Phone": "08054353063",
+     "Area": "Ikeja",
+     "Orders count": 1,
+     "Total spent": 22000
+    },
+    "08062300190": {
+     "Customer name": "Uche Bello",
+     "Phone": "08062300190",
+     "Area": "Lekki",
+     "Orders count": 2,
+     "Total spent": 93000
+    },
+    "08060283356": {
+     "Customer name": "Chioma Ogunleye",
+     "Phone": "08060283356",
+     "Area": "Ikeja",
+     "Orders count": 2,
+     "Total spent": 53000
+    },
+    "08024655961": {
+     "Customer name": "Halima Okafor",
+     "Phone": "08024655961",
+     "Area": "Ikeja",
+     "Orders count": 3,
+     "Total spent": 96000
+    },
+    "08031208256": {
+     "Customer name": "Bisi Bello",
+     "Phone": "08031208256",
+     "Area": "Ikorodu",
+     "Orders count": 0,
+     "Total spent": 0
+    },
+    "08077001039": {
+     "Customer name": "Bisi Eze",
+     "Phone": "08077001039",
+     "Area": "Ikorodu",
+     "Orders count": 4,
+     "Total spent": 113000
+    },
+    "08046480363": {
+     "Customer name": "Bisi Nwosu",
+     "Phone": "08046480363",
+     "Area": "Surulere",
+     "Orders count": 2,
+     "Total spent": 32000
+    },
+    "08052444070": {
+     "Customer name": "Yusuf Bello",
+     "Phone": "08052444070",
+     "Area": "Yaba",
+     "Orders count": 0,
+     "Total spent": 0
+    },
+    "08059189914": {
+     "Customer name": "Kemi Nwosu",
+     "Phone": "08059189914",
+     "Area": "Surulere",
+     "Orders count": 6,
+     "Total spent": 227000
+    },
+    "08063949711": {
+     "Customer name": "Femi Adeyemi",
+     "Phone": "08063949711",
+     "Area": "Ikeja",
+     "Orders count": 4,
+     "Total spent": 130000
+    },
+    "08038188214": {
+     "Customer name": "Yusuf Adeyemi",
+     "Phone": "08038188214",
+     "Area": "Ikorodu",
+     "Orders count": 2,
+     "Total spent": 95000
+    },
+    "08010388554": {
+     "Customer name": "Kemi Okafor",
+     "Phone": "08010388554",
+     "Area": "Ikeja",
+     "Orders count": 1,
+     "Total spent": 60000
+    },
+    "08037833574": {
+     "Customer name": "Yusuf Nwosu",
+     "Phone": "08037833574",
+     "Area": "Ikeja",
+     "Orders count": 2,
+     "Total spent": 36000
+    },
+    "08075091414": {
+     "Customer name": "Tunde Adeyemi",
+     "Phone": "08075091414",
+     "Area": "Surulere",
+     "Orders count": 1,
+     "Total spent": 45000
+    },
+    "08020716444": {
+     "Customer name": "Ngozi Okafor",
+     "Phone": "08020716444",
+     "Area": "Surulere",
+     "Orders count": 4,
+     "Total spent": 76000
+    }
+   },
+   "text": [
+    "Phone"
+   ]
+  },
+  "Orders": {
+   "key": "Order no",
+   "records": {
+    "ORD-501": {
+     "Order no": "ORD-501",
+     "Order date": "2026-09-02",
+     "Customer": "08020716444",
+     "Garment": "Iro and buba",
+     "Price": 30000,
+     "Deposit": 15000,
+     "Paid later": 7500,
+     "Balance": 7500,
+     "Status": "Ready"
+    },
+    "ORD-502": {
+     "Order no": "ORD-502",
+     "Order date": "2026-09-03",
+     "Customer": "08038188214",
+     "Garment": "Suit",
+     "Price": 65000,
+     "Deposit": 32500,
+     "Paid later": 32500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-503": {
+     "Order no": "ORD-503",
+     "Order date": "2026-09-04",
+     "Customer": "08093245728",
+     "Garment": "Suit",
+     "Price": 62000,
+     "Deposit": 62000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-504": {
+     "Order no": "ORD-504",
+     "Order date": "2026-09-05",
+     "Customer": "08077001039",
+     "Garment": "Kaftan",
+     "Price": 18000,
+     "Deposit": 10000,
+     "Paid later": 8000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-505": {
+     "Order no": "ORD-505",
+     "Order date": "2026-09-06",
+     "Customer": "08024655961",
+     "Garment": "Agbada",
+     "Price": 45000,
+     "Deposit": 10000,
+     "Paid later": 35000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-506": {
+     "Order no": "ORD-506",
+     "Order date": "2026-09-07",
+     "Customer": "08097255973",
+     "Garment": "Shirt",
+     "Price": 14000,
+     "Deposit": 10000,
+     "Paid later": 0,
+     "Balance": 4000,
+     "Status": "In progress"
+    },
+    "ORD-507": {
+     "Order no": "ORD-507",
+     "Order date": "2026-09-08",
+     "Customer": "08077001039",
+     "Garment": "Kaftan",
+     "Price": 23000,
+     "Deposit": 10000,
+     "Paid later": 13000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-508": {
+     "Order no": "ORD-508",
+     "Order date": "2026-09-09",
+     "Customer": "08062775287",
+     "Garment": "Shirt",
+     "Price": 9000,
+     "Deposit": 9000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "In progress"
+    },
+    "ORD-509": {
+     "Order no": "ORD-509",
+     "Order date": "2026-09-10",
+     "Customer": "08079329497",
+     "Garment": "Shirt",
+     "Price": 11000,
+     "Deposit": 10000,
+     "Paid later": 1000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-510": {
+     "Order no": "ORD-510",
+     "Order date": "2026-09-11",
+     "Customer": "08059189914",
+     "Garment": "Suit",
+     "Price": 62000,
+     "Deposit": 62000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "In progress"
+    },
+    "ORD-511": {
+     "Order no": "ORD-511",
+     "Order date": "2026-09-12",
+     "Customer": "08024655961",
+     "Garment": "Ankara gown",
+     "Price": 24000,
+     "Deposit": 12000,
+     "Paid later": 0,
+     "Balance": 12000,
+     "Status": "In progress"
+    },
+    "ORD-512": {
+     "Order no": "ORD-512",
+     "Order date": "2026-09-13",
+     "Customer": "08097255973",
+     "Garment": "Kaftan",
+     "Price": 18000,
+     "Deposit": 9000,
+     "Paid later": 9000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-513": {
+     "Order no": "ORD-513",
+     "Order date": "2026-09-14",
+     "Customer": "08062775287",
+     "Garment": "Shirt",
+     "Price": 14000,
+     "Deposit": 7000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Cancelled"
+    },
+    "ORD-514": {
+     "Order no": "ORD-514",
+     "Order date": "2026-09-15",
+     "Customer": "08079329497",
+     "Garment": "Buba and sokoto",
+     "Price": 30000,
+     "Deposit": 15000,
+     "Paid later": 0,
+     "Balance": 15000,
+     "Status": "In progress"
+    },
+    "ORD-515": {
+     "Order no": "ORD-515",
+     "Order date": "2026-09-16",
+     "Customer": "08059189914",
+     "Garment": "Buba and sokoto",
+     "Price": 27000,
+     "Deposit": 27000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-516": {
+     "Order no": "ORD-516",
+     "Order date": "2026-09-17",
+     "Customer": "08033521860",
+     "Garment": "Shirt",
+     "Price": 9000,
+     "Deposit": 9000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-517": {
+     "Order no": "ORD-517",
+     "Order date": "2026-09-18",
+     "Customer": "08050329379",
+     "Garment": "Shirt",
+     "Price": 11000,
+     "Deposit": 5500,
+     "Paid later": 0,
+     "Balance": 5500,
+     "Status": "In progress"
+    },
+    "ORD-518": {
+     "Order no": "ORD-518",
+     "Order date": "2026-09-19",
+     "Customer": "08050329379",
+     "Garment": "Ankara gown",
+     "Price": 24000,
+     "Deposit": 12000,
+     "Paid later": 0,
+     "Balance": 12000,
+     "Status": "In progress"
+    },
+    "ORD-519": {
+     "Order no": "ORD-519",
+     "Order date": "2026-09-20",
+     "Customer": "08019030460",
+     "Garment": "Iro and buba",
+     "Price": 33000,
+     "Deposit": 10000,
+     "Paid later": 23000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-520": {
+     "Order no": "ORD-520",
+     "Order date": "2026-09-21",
+     "Customer": "08054353063",
+     "Garment": "Ankara gown",
+     "Price": 22000,
+     "Deposit": 11000,
+     "Paid later": 11000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-521": {
+     "Order no": "ORD-521",
+     "Order date": "2026-09-22",
+     "Customer": "08062775287",
+     "Garment": "Shirt",
+     "Price": 11000,
+     "Deposit": 5500,
+     "Paid later": 5500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-522": {
+     "Order no": "ORD-522",
+     "Order date": "2026-09-23",
+     "Customer": "08059189914",
+     "Garment": "Kaftan",
+     "Price": 20000,
+     "Deposit": 20000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-523": {
+     "Order no": "ORD-523",
+     "Order date": "2026-09-24",
+     "Customer": "08063949711",
+     "Garment": "Ankara gown",
+     "Price": 27000,
+     "Deposit": 13500,
+     "Paid later": 13500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-524": {
+     "Order no": "ORD-524",
+     "Order date": "2026-09-25",
+     "Customer": "08063949711",
+     "Garment": "Agbada",
+     "Price": 47000,
+     "Deposit": 23500,
+     "Paid later": 23500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-525": {
+     "Order no": "ORD-525",
+     "Order date": "2026-09-26",
+     "Customer": "08046480363",
+     "Garment": "Shirt",
+     "Price": 9000,
+     "Deposit": 9000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-526": {
+     "Order no": "ORD-526",
+     "Order date": "2026-09-27",
+     "Customer": "08019030460",
+     "Garment": "Kaftan",
+     "Price": 23000,
+     "Deposit": 23000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Cancelled"
+    },
+    "ORD-527": {
+     "Order no": "ORD-527",
+     "Order date": "2026-09-28",
+     "Customer": "08037833574",
+     "Garment": "Buba and sokoto",
+     "Price": 27000,
+     "Deposit": 10000,
+     "Paid later": 17000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-528": {
+     "Order no": "ORD-528",
+     "Order date": "2026-09-29",
+     "Customer": "08097255973",
+     "Garment": "Buba and sokoto",
+     "Price": 25000,
+     "Deposit": 25000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Ready"
+    },
+    "ORD-529": {
+     "Order no": "ORD-529",
+     "Order date": "2026-09-30",
+     "Customer": "08020716444",
+     "Garment": "Kaftan",
+     "Price": 18000,
+     "Deposit": 10000,
+     "Paid later": 4000,
+     "Balance": 4000,
+     "Status": "Ready"
+    },
+    "ORD-530": {
+     "Order no": "ORD-530",
+     "Order date": "2026-10-01",
+     "Customer": "08010388554",
+     "Garment": "Suit",
+     "Price": 60000,
+     "Deposit": 30000,
+     "Paid later": 0,
+     "Balance": 30000,
+     "Status": "In progress"
+    },
+    "ORD-531": {
+     "Order no": "ORD-531",
+     "Order date": "2026-10-02",
+     "Customer": "08078214905",
+     "Garment": "Suit",
+     "Price": 62000,
+     "Deposit": 10000,
+     "Paid later": 26000,
+     "Balance": 26000,
+     "Status": "Ready"
+    },
+    "ORD-532": {
+     "Order no": "ORD-532",
+     "Order date": "2026-10-03",
+     "Customer": "08077001039",
+     "Garment": "Agbada",
+     "Price": 47000,
+     "Deposit": 23500,
+     "Paid later": 23500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-533": {
+     "Order no": "ORD-533",
+     "Order date": "2026-10-04",
+     "Customer": "08019030460",
+     "Garment": "Ankara gown",
+     "Price": 24000,
+     "Deposit": 24000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Ready"
+    },
+    "ORD-534": {
+     "Order no": "ORD-534",
+     "Order date": "2026-10-05",
+     "Customer": "08078214905",
+     "Garment": "Iro and buba",
+     "Price": 28000,
+     "Deposit": 14000,
+     "Paid later": 14000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-535": {
+     "Order no": "ORD-535",
+     "Order date": "2026-10-06",
+     "Customer": "08079329497",
+     "Garment": "Iro and buba",
+     "Price": 33000,
+     "Deposit": 33000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-536": {
+     "Order no": "ORD-536",
+     "Order date": "2026-10-07",
+     "Customer": "08077001039",
+     "Garment": "Buba and sokoto",
+     "Price": 25000,
+     "Deposit": 10000,
+     "Paid later": 15000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-537": {
+     "Order no": "ORD-537",
+     "Order date": "2026-10-08",
+     "Customer": "08059189914",
+     "Garment": "Iro and buba",
+     "Price": 33000,
+     "Deposit": 10000,
+     "Paid later": 11500,
+     "Balance": 11500,
+     "Status": "Ready"
+    },
+    "ORD-538": {
+     "Order no": "ORD-538",
+     "Order date": "2026-10-09",
+     "Customer": "08060283356",
+     "Garment": "Buba and sokoto",
+     "Price": 25000,
+     "Deposit": 12500,
+     "Paid later": 12500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-539": {
+     "Order no": "ORD-539",
+     "Order date": "2026-10-10",
+     "Customer": "08033521860",
+     "Garment": "Iro and buba",
+     "Price": 33000,
+     "Deposit": 10000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Cancelled"
+    },
+    "ORD-540": {
+     "Order no": "ORD-540",
+     "Order date": "2026-10-11",
+     "Customer": "08079329497",
+     "Garment": "Ankara gown",
+     "Price": 27000,
+     "Deposit": 27000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-541": {
+     "Order no": "ORD-541",
+     "Order date": "2026-10-12",
+     "Customer": "08050329379",
+     "Garment": "Kaftan",
+     "Price": 20000,
+     "Deposit": 10000,
+     "Paid later": 0,
+     "Balance": 10000,
+     "Status": "In progress"
+    },
+    "ORD-542": {
+     "Order no": "ORD-542",
+     "Order date": "2026-10-13",
+     "Customer": "08020716444",
+     "Garment": "Shirt",
+     "Price": 14000,
+     "Deposit": 7000,
+     "Paid later": 7000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-543": {
+     "Order no": "ORD-543",
+     "Order date": "2026-10-14",
+     "Customer": "08050329379",
+     "Garment": "Buba and sokoto",
+     "Price": 30000,
+     "Deposit": 15000,
+     "Paid later": 0,
+     "Balance": 15000,
+     "Status": "In progress"
+    },
+    "ORD-544": {
+     "Order no": "ORD-544",
+     "Order date": "2026-10-15",
+     "Customer": "08090760094",
+     "Garment": "Ankara gown",
+     "Price": 22000,
+     "Deposit": 11000,
+     "Paid later": 11000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-545": {
+     "Order no": "ORD-545",
+     "Order date": "2026-10-16",
+     "Customer": "08059189914",
+     "Garment": "Suit",
+     "Price": 60000,
+     "Deposit": 30000,
+     "Paid later": 30000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-546": {
+     "Order no": "ORD-546",
+     "Order date": "2026-10-17",
+     "Customer": "08063949711",
+     "Garment": "Agbada",
+     "Price": 45000,
+     "Deposit": 22500,
+     "Paid later": 0,
+     "Balance": 22500,
+     "Status": "Ready"
+    },
+    "ORD-547": {
+     "Order no": "ORD-547",
+     "Order date": "2026-10-18",
+     "Customer": "08033521860",
+     "Garment": "Buba and sokoto",
+     "Price": 25000,
+     "Deposit": 25000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Ready"
+    },
+    "ORD-548": {
+     "Order no": "ORD-548",
+     "Order date": "2026-10-19",
+     "Customer": "08046480363",
+     "Garment": "Kaftan",
+     "Price": 23000,
+     "Deposit": 10000,
+     "Paid later": 0,
+     "Balance": 13000,
+     "Status": "In progress"
+    },
+    "ORD-549": {
+     "Order no": "ORD-549",
+     "Order date": "2026-10-20",
+     "Customer": "08062775287",
+     "Garment": "Buba and sokoto",
+     "Price": 27000,
+     "Deposit": 13500,
+     "Paid later": 13500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-550": {
+     "Order no": "ORD-550",
+     "Order date": "2026-10-21",
+     "Customer": "08020716444",
+     "Garment": "Shirt",
+     "Price": 14000,
+     "Deposit": 7000,
+     "Paid later": 0,
+     "Balance": 7000,
+     "Status": "In progress"
+    },
+    "ORD-551": {
+     "Order no": "ORD-551",
+     "Order date": "2026-10-22",
+     "Customer": "08019030460",
+     "Garment": "Buba and sokoto",
+     "Price": 30000,
+     "Deposit": 15000,
+     "Paid later": 15000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-552": {
+     "Order no": "ORD-552",
+     "Order date": "2026-10-23",
+     "Customer": "08093245728",
+     "Garment": "Suit",
+     "Price": 62000,
+     "Deposit": 31000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Cancelled"
+    },
+    "ORD-553": {
+     "Order no": "ORD-553",
+     "Order date": "2026-10-24",
+     "Customer": "08019030460",
+     "Garment": "Iro and buba",
+     "Price": 30000,
+     "Deposit": 15000,
+     "Paid later": 15000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-554": {
+     "Order no": "ORD-554",
+     "Order date": "2026-10-25",
+     "Customer": "08079329497",
+     "Garment": "Iro and buba",
+     "Price": 30000,
+     "Deposit": 10000,
+     "Paid later": 0,
+     "Balance": 20000,
+     "Status": "Ready"
+    },
+    "ORD-555": {
+     "Order no": "ORD-555",
+     "Order date": "2026-10-26",
+     "Customer": "08062300190",
+     "Garment": "Suit",
+     "Price": 65000,
+     "Deposit": 10000,
+     "Paid later": 55000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-556": {
+     "Order no": "ORD-556",
+     "Order date": "2026-10-27",
+     "Customer": "08062775287",
+     "Garment": "Ankara gown",
+     "Price": 22000,
+     "Deposit": 11000,
+     "Paid later": 11000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-557": {
+     "Order no": "ORD-557",
+     "Order date": "2026-10-28",
+     "Customer": "08097255973",
+     "Garment": "Agbada",
+     "Price": 50000,
+     "Deposit": 10000,
+     "Paid later": 20000,
+     "Balance": 20000,
+     "Status": "Ready"
+    },
+    "ORD-558": {
+     "Order no": "ORD-558",
+     "Order date": "2026-10-29",
+     "Customer": "08093245728",
+     "Garment": "Buba and sokoto",
+     "Price": 25000,
+     "Deposit": 12500,
+     "Paid later": 12500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-559": {
+     "Order no": "ORD-559",
+     "Order date": "2026-10-30",
+     "Customer": "08038188214",
+     "Garment": "Iro and buba",
+     "Price": 30000,
+     "Deposit": 15000,
+     "Paid later": 15000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-560": {
+     "Order no": "ORD-560",
+     "Order date": "2026-10-31",
+     "Customer": "08019030460",
+     "Garment": "Buba and sokoto",
+     "Price": 25000,
+     "Deposit": 25000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Ready"
+    },
+    "ORD-561": {
+     "Order no": "ORD-561",
+     "Order date": "2026-11-01",
+     "Customer": "08033521860",
+     "Garment": "Kaftan",
+     "Price": 18000,
+     "Deposit": 18000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-562": {
+     "Order no": "ORD-562",
+     "Order date": "2026-11-02",
+     "Customer": "08059189914",
+     "Garment": "Buba and sokoto",
+     "Price": 25000,
+     "Deposit": 12500,
+     "Paid later": 12500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-563": {
+     "Order no": "ORD-563",
+     "Order date": "2026-11-03",
+     "Customer": "08019030460",
+     "Garment": "Agbada",
+     "Price": 47000,
+     "Deposit": 47000,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-564": {
+     "Order no": "ORD-564",
+     "Order date": "2026-11-04",
+     "Customer": "08037833574",
+     "Garment": "Shirt",
+     "Price": 9000,
+     "Deposit": 4500,
+     "Paid later": 4500,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-565": {
+     "Order no": "ORD-565",
+     "Order date": "2026-11-05",
+     "Customer": "08019030460",
+     "Garment": "Suit",
+     "Price": 65000,
+     "Deposit": 32500,
+     "Paid later": 0,
+     "Balance": 0,
+     "Status": "Cancelled"
+    },
+    "ORD-566": {
+     "Order no": "ORD-566",
+     "Order date": "2026-11-06",
+     "Customer": "08075091414",
+     "Garment": "Agbada",
+     "Price": 45000,
+     "Deposit": 10000,
+     "Paid later": 35000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-567": {
+     "Order no": "ORD-567",
+     "Order date": "2026-11-07",
+     "Customer": "08024655961",
+     "Garment": "Buba and sokoto",
+     "Price": 27000,
+     "Deposit": 10000,
+     "Paid later": 17000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-568": {
+     "Order no": "ORD-568",
+     "Order date": "2026-11-08",
+     "Customer": "08060283356",
+     "Garment": "Iro and buba",
+     "Price": 28000,
+     "Deposit": 14000,
+     "Paid later": 0,
+     "Balance": 14000,
+     "Status": "In progress"
+    },
+    "ORD-569": {
+     "Order no": "ORD-569",
+     "Order date": "2026-11-09",
+     "Customer": "08062300190",
+     "Garment": "Iro and buba",
+     "Price": 28000,
+     "Deposit": 10000,
+     "Paid later": 18000,
+     "Balance": 0,
+     "Status": "Delivered"
+    },
+    "ORD-570": {
+     "Order no": "ORD-570",
+     "Order date": "2026-11-10",
+     "Customer": "08063949711",
+     "Garment": "Shirt",
+     "Price": 11000,
+     "Deposit": 5500,
+     "Paid later": 0,
+     "Balance": 5500,
+     "Status": "In progress"
+    }
+   },
+   "text": [
+    "Order no"
+   ]
+  }
+ },
+ "review": {
+  "must": []
+ },
+ "totals": [
+  {
+   "table": "Orders",
+   "field": "Balance",
+   "value": "254500.00"
+  },
+  {
+   "table": "Orders",
+   "field": "Price",
+   "value": "2107000.00"
+  },
+  {
+   "table": "Customers",
+   "field": "Total spent",
+   "value": "1910000.00"
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "apexhaul": {
+  "questions": 0,
+  "assumptions": 77,
+  "wrong_values": 0,
+  "silent_wrong_values": 0
+ },
+ "clinic": {
+  "questions": 0,
+  "assumptions": 38,
+  "wrong_values": 0,
+  "silent_wrong_values": 0
+ },
+ "greenbasket": {
+  "questions": 0,
+  "assumptions": 186,
+  "wrong_values": 0,
+  "silent_wrong_values": 0
+ },
+ "logistics": {
+  "questions": 0,
+  "assumptions": 40,
+  "wrong_values": 0,
+  "silent_wrong_values": 0
+ },
+ "pharmacy": {
+  "questions": 0,
+  "assumptions": 32,
+  "wrong_values": 12,
+  "silent_wrong_values": 12
+ },
+ "salon": {
+  "questions": 2,
+  "assumptions": 16,
+  "wrong_values": 0,
+  "silent_wrong_values": 0
+ },
+ "school": {
+  "questions": 0,
+  "assumptions": 31,
+  "wrong_values": 0,
+  "silent_wrong_values": 0
+ },
+ "shop": {
+  "questions": 0,
+  "assumptions": 13,
+  "wrong_values": 0,
+  "silent_wrong_values": 0
+ },
+ "tailoring": {
+  "questions": 1,
+  "assumptions": 12,
+  "wrong_values": 0,
+  "silent_wrong_values": 0
+ },
+ "timbercraft": {
+  "questions": 0,
+  "assumptions": 237,
+  "wrong_values": 0,
+  "silent_wrong_values": 0
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "title": "Held out: Ade Stitches tailoring (CSV, balances, customer totals by phone)",
+ "notes": "Held out (ADR-34): never tune prompts or code on this case.",
+ "business": {
+  "name": "Ade Stitches",
+  "business_type": "services",
+  "description": "A tailoring shop in Ikeja. Customers order native and English wear; they pay a deposit when ordering and the rest on pickup. We keep each customer's phone number.",
+  "quick_facts": [
+   "I sell on credit"
+  ],
+  "currency": "NGN"
+ },
+ "files": [
+  "customers.csv",
+  "orders.csv"
+ ],
+ "today": "2026-12-10"
+}

@@ -80,7 +80,7 @@ Syntropy has changed shape three times; the hosted SaaS is the current, agreed d
 
 ## 4. Decision register
 
-ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2026, ADR-28 on 26 November 2026, ADR-29 and ADR-30 on 9 December 2026, and ADR-31 to ADR-33 on 10 December 2026.
+ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2026, ADR-28 on 26 November 2026, ADR-29 and ADR-30 on 9 December 2026, ADR-31 to ADR-33 on 10 December 2026, and ADR-34 on 11 December 2026.
 
 | ID | Decision | Status |
 | --- | --- | --- |
@@ -117,6 +117,7 @@ ADR-01 to ADR-14 come from the SRS; ADR-15 to ADR-27 were added on 24 November 2
 | ADR-31 | A receipt with many products is two tables: the receipt (one record per receipt number, with the customer, date and payment) and its items (one record per product line, with quantity and price) joined by a "lines" link; items are added in the receipt's own form and deleted with it (section 8) | Recommended (10 Dec 2026): Sola asked that one sale can hold many products |
 | ADR-32 | Values are worked out across tables, never retyped: four kinds of worked-out field (fill from a link, choose by a condition, calculate in the row, total from linked records) built from the business's own tables and links for any kind of business; the AI turns the spreadsheet's formulas into these rules and the owner confirms them at review (section 8). Extends ADR-29 | Agreed (10 Dec 2026, Sola), with the 10% editor limit. Sola's choices: prices kept as on the day of the record; wholesale/retail chosen by the AI from the sales channel and quantity; staff may change filled-in prices to an extent; product and inventory tables stay separate |
 | ADR-33 | Questions across tables, like SQL joins, for any business: from a record to the records of another table that belong to it, by a link or, where there is no link, by a field holding the same value (no case or extra spaces). Three uses: "has none / has at least one / a count or total compared with a number" filters, optionally narrowed by conditions on those records; counts and totals of them as columns in a list of records (zero when there are none); and value matching. They run only as EXISTS tests and per-record subqueries, so a base record is never repeated and totals can't double; at most 3 per question, one level deep, same read-only role, cost budget and timeout, and only tables the member may see (section 10) | Agreed (10 Dec 2026, Sola: all three, including value matching) |
+| ADR-34 | Investigate before designing, reconcile after building: the design AI and the independent QA AI each investigate the whole uploaded file with read-only checks before they decide, and cite the evidence; after the build, every worked-out value is compared with the file's own numbers, and a difference the AI can't explain with checked evidence becomes one question per field, never a silent wrong figure. The AI gains no power to change data or structure (ADR-06). Owners are asked fewer questions than before, not more: the golden scorecard holds each case to its question count when ADR-34 began. Built in 7 phases (section 7) | Agreed (11 Dec 2026, Sola: all 7 phases, and the QA AI gets the same read-only tools). Replaces one-off fixes for workbook patterns |
 
 ## 5. Users, roles and scope
 
@@ -240,6 +241,18 @@ The LLM proposes structure and mappings as validated JSON; deterministic Python 
 - Entity resolution: "Mr Ade", "Ade O." and "Adebayo" may be one customer; propose merges, never merge silently.
 - Denormalized sheets: one sales sheet holding customer, product and sale columns must be split into Customers, Products and Sales with links.
 - Headers not on row 1, merged cells, totals rows inside data, blank spacer rows.
+
+**Investigate and reconcile** (ADR-34, Agreed 11 Dec 2026). Patching one workbook pattern at a time doesn't scale, so the pipeline gains two general mechanisms instead, built in seven phases with one pull request each:
+
+1. **Scorecard and held-out workbooks.** Every golden case reports the questions the owner was asked, the assumptions made, wrong values, silent wrong values (wrong with no question about them), AI calls, cost and time (`run_golden --scorecard`). `backend/apps/golden/scorecard.json` is the baseline from 11 Dec 2026, and the golden test fails when a case asks more questions than its baseline. Two held-out workbooks (`backend/apps/golden/holdout`: a pharmacy and a tailoring shop) are never used to tune prompts or code; they run with `run_golden --holdout`, not in CI.
+2. **Reconcile every worked-out value** against the same column in the file, row by row, with no AI call.
+3. **Fact sheet:** whole-file facts worked out by code (full value lists, uniqueness, repeats, values that stay the same within a repeated name, matches across sheets) go into the design prompt.
+4. **Designer's checks:** the design AI may ask for up to 15 read-only checks a round, for at most 2 rounds, from a fixed menu, and cites them as evidence at review.
+5. **QA's own checks:** the QA AI gets the fact sheet and the design, but not the designer's checks or reasoning, runs its own round of checks, and cites them for every issue. It still never fixes anything.
+6. **Explaining mismatches:** one AI call explains reconciliation differences; an explanation counts only when a check shows it holds for every differing row and no matching one, and it becomes an undoable assumption.
+7. **Retiring special cases** (such as the one-shared-value exception and the "didn't happen" status word list) once the scorecard shows the general mechanisms cover them.
+
+Each phase's exit gate: silent wrong values go down, and no case gets more review questions than its baseline. Investigation adds about 2 to 4 AI calls per build; `AI_INVESTIGATION_ROUNDS=0` turns it off for quota-limited testing. The proposal with costs and limits is in the Claude Doc "Proposal: Investigate before designing, reconcile after building".
 
 **Provider.** Gemini API for the early MVP (ADR-11), behind one provider interface (`apps/ai/providers/`) so another model is a setting and another provider is one class. Checked 29 Nov 2026 on Google's pricing pages: paid-tier prices per million tokens are $1.50 in / $9.00 out for `gemini-3.5-flash` (the proposal) and $0.25 / $1.50 for `gemini-3.1-flash-lite` (the independent QA, a different model per ADR-05; shut down by Google on 7 May 2027, so pick its successor before then). Free-tier prompts are used to improve Google's products and paid-tier prompts are not, so real customer data needs a paid, billing-linked key; the free tier is only for the synthetic evaluation set. Rate limits depend on the billing tier and data residency for Nigeria is unverified. Tokens and cost are tracked per call against a per-workspace budget (default $2). A Groq provider (gpt-oss models) sits behind the same interface for testing only (7 Dec 2026), so the evaluation can run without Gemini billing; it does not change ADR-11. Details: `docs/ai-generation.md`.
 
