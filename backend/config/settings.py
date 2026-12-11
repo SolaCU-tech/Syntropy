@@ -300,6 +300,8 @@ AI_REVIEW_CONFIDENCE_THRESHOLD = env.float("AI_REVIEW_CONFIDENCE_THRESHOLD", def
 AI_RETRY_DELAY_FACTOR = env.float("AI_RETRY_DELAY_FACTOR", default=1.0)
 # The longest single wait before retrying an AI call, even if the provider asks for more.
 AI_MAX_RETRY_WAIT_SECONDS = env.float("AI_MAX_RETRY_WAIT_SECONDS", default=20.0)
+# ADR-34: the design prompt gets the fact sheet (facts about every row, worked out by code).
+AI_FACT_SHEET = env.bool("AI_FACT_SHEET", default=True)
 GENERATION_JOBS_PER_DAY = env.int("GENERATION_JOBS_PER_DAY", default=10)  # per workspace
 ASK_QUESTIONS_PER_DAY = env.int("ASK_QUESTIONS_PER_DAY", default=200)  # AI calls, per workspace
 
