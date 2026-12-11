@@ -51,7 +51,8 @@ def test_the_report_shows_time_taken():
     from apps.ai.evaluation.runner import _duration, markdown_report, run_eval
 
     results = run_eval("gold", ["01"])
-    assert results[0].seconds >= 0 and results[0].calls == 2
+    # Investigation, proposal, QA checks, QA (ADR-34).
+    assert results[0].seconds >= 0 and results[0].calls == 4
     report = markdown_report(results, provider="gold", models="gold answers")
     assert "| Time | AI calls |" in report
     assert "Time:" in report and "AI calls." in report

@@ -54,6 +54,10 @@ class Case:
     proposal: dict[str, Any]
     expected: dict[str, Any]
     qa: dict[str, Any] = field(default_factory=lambda: dict(DEFAULT_QA))
+    # The AI's read-only checks (ADR-34), replayed round by round: the designer's
+    # (``investigate.json``) and the QA's (``qa_checks.json``). None: it asked for none.
+    investigate: list[dict[str, Any]] = field(default_factory=list)
+    qa_checks: list[dict[str, Any]] = field(default_factory=list)
 
     def file_bytes(self) -> dict[str, bytes]:
         return {name: (self.dir / "files" / name).read_bytes() for name in self.files}
@@ -73,7 +77,19 @@ def load_case(slug: str, *, holdout: bool = False) -> Case:
         proposal=json.loads((path / "proposal.json").read_text(encoding="utf-8")),
         expected=json.loads((path / "expected.json").read_text(encoding="utf-8")),
         qa=json.loads(qa_path.read_text(encoding="utf-8")) if qa_path.exists() else DEFAULT_QA,
+        investigate=_optional(path / "investigate.json"),
+        qa_checks=_optional(path / "qa_checks.json"),
     )
+
+
+def _optional(path: Path) -> list[dict[str, Any]]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+
+def _rounds(recorded: list[dict[str, Any]]):
+    """Answer each check request with the next recorded round, then with "done"."""
+    answers = iter(recorded)
+    return lambda: next(answers, {"checks": [], "done": True})
 
 
 def case_slugs(*, holdout: bool = False) -> list[str]:
@@ -224,7 +240,14 @@ class Run:
             if not self.live:
                 stack.enter_context(
                     override_provider(
-                        FakeProvider({"proposal": self.case.proposal, "qa": self.case.qa})
+                        FakeProvider(
+                            {
+                                "proposal": self.case.proposal,
+                                "qa": self.case.qa,
+                                "investigate": _rounds(self.case.investigate),
+                                "qa_investigate": _rounds(self.case.qa_checks),
+                            }
+                        )
                     )
                 )
             self.api("post", "generation-jobs/", {}, status=201)
@@ -234,7 +257,17 @@ class Run:
             from apps.ingestion.models import GenerationJob
 
             latest = GenerationJob.objects.filter(workspace_id=self.ws).latest("created_at")
-            self.result.recorded["proposal"] = latest.proposal
+            proposal = dict(latest.proposal or {})
+            investigation = proposal.pop("investigation", [])
+            self.result.recorded["proposal"] = proposal
+            self.result.recorded["investigate"] = [{"checks": r["checks"]} for r in investigation]
+            qa_checks = (latest.qa_report or {}).get("checks") or []
+            keys = ("answer",)
+            self.result.recorded["qa_checks"] = (
+                [{"checks": [{k: v for k, v in c.items() if k not in keys} for c in qa_checks]}]
+                if qa_checks
+                else []
+            )
         return job
 
 

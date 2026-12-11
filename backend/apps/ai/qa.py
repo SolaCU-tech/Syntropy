@@ -19,6 +19,10 @@ class QAIssue(BaseModel):
     field: Text | None = None
     message: Text
     confidence: Annotated[float, Field(ge=0, le=1)] = 0.5
+    # The ids of the QA's own checks on the file that show the issue (ADR-34).
+    evidence: Annotated[
+        list[Annotated[str, StringConstraints(max_length=20)]], Field(max_length=15)
+    ] = []
 
 
 class QAReport(BaseModel):
@@ -46,6 +50,11 @@ QA_JSON_SCHEMA = {
                     "field": {"type": ["string", "null"]},
                     "message": {"type": "string"},
                     "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                    "evidence": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Ids of your checks that show this issue.",
+                    },
                 },
                 "required": ["severity", "message", "confidence"],
             },

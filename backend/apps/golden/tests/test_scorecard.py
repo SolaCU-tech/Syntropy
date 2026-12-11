@@ -53,3 +53,11 @@ def test_held_out_cases_are_kept_apart_from_ci():
     assert held and not set(held) & set(case_slugs())
     case = load_case(held[0], holdout=True)
     assert case.dir.parent == HOLDOUT_DIR and case.expected["tables"]
+
+
+def test_recorded_checks_replay_round_by_round():
+    from apps.golden.harness import _rounds
+
+    answer = _rounds([{"checks": [{"id": "c1"}]}])
+    assert answer() == {"checks": [{"id": "c1"}]}
+    assert answer() == {"checks": [], "done": True}

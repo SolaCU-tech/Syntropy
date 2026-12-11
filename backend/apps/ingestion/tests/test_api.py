@@ -413,14 +413,16 @@ def test_prompts_carry_profiles_and_samples_not_whole_files(owner_client):
     provider = FakeProvider({"proposal": case("01")["gold_proposal"]})
     with override_provider(provider):
         client.post(f"/api/workspaces/{ws}/generation-jobs/")
-    proposal_prompt = provider.requests[0].prompt
+    purposes = [r.purpose for r in provider.requests]
+    # ADR-34: the designer's checks, the design, the QA's own checks, then the QA.
+    assert purposes == ["investigate", "proposal", "qa_investigate", "qa"]
+    proposal_prompt = provider.requests[1].prompt
     assert "<business_data>" in proposal_prompt
     assert "Ade Okafor" in proposal_prompt  # a sample value
     assert "30/01/2024" not in proposal_prompt  # the 12th row is not sent
     # The fact sheet (ADR-34) summarises every row: uniqueness, every payment status.
     assert '"facts"' in proposal_prompt and '"all_values"' in proposal_prompt
-    assert provider.requests[1].purpose == "qa"
-    assert "<design>" in provider.requests[1].prompt
+    assert "<design>" in provider.requests[3].prompt
 
 
 def test_prompt_injection_text_stays_inside_the_data_block(owner_client):
