@@ -302,6 +302,9 @@ AI_RETRY_DELAY_FACTOR = env.float("AI_RETRY_DELAY_FACTOR", default=1.0)
 AI_MAX_RETRY_WAIT_SECONDS = env.float("AI_MAX_RETRY_WAIT_SECONDS", default=20.0)
 # ADR-34: the design prompt gets the fact sheet (facts about every row, worked out by code).
 AI_FACT_SHEET = env.bool("AI_FACT_SHEET", default=True)
+# ADR-34: rounds of read-only checks the design AI may run on the file before designing (the
+# QA AI gets one round of its own). 0 turns investigation off, e.g. on a free-tier key.
+AI_INVESTIGATION_ROUNDS = env.int("AI_INVESTIGATION_ROUNDS", default=2)
 GENERATION_JOBS_PER_DAY = env.int("GENERATION_JOBS_PER_DAY", default=10)  # per workspace
 ASK_QUESTIONS_PER_DAY = env.int("ASK_QUESTIONS_PER_DAY", default=200)  # AI calls, per workspace
 

@@ -24,6 +24,10 @@ few counts per column and at most five sample rows per sheet, plus the fact shee
 unique, every value of a column with up to 50 kinds (never dates), which columns hold one value
 per repeated name, and how many values of one column appear in another sheet. It is capped at
 32,000 characters (about 8,000 tokens) and can be turned off with `AI_FACT_SHEET=false`.
+The design AI may also ask for up to 2 rounds of read-only checks on the whole file before it
+designs, and the QA AI gets one round of its own (ADR-34, `apps/ai/investigate.py`). Each answer
+is a short summary with at most 10 example rows. `AI_INVESTIGATION_ROUNDS` (default 2) sets the
+rounds; 0 turns the checks off, which also saves 2 AI calls per build on a free-tier key.
 Never whole files. Data sits
 inside `<business_data>` tags and the prompts tell the model to treat it as data, never as
 instructions (prompt-injection defence, tested in `apps/ingestion/tests/test_api.py`).

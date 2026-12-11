@@ -13,6 +13,8 @@ from .base import JsonRequest, JsonResponse, ProviderError
 Responder = Callable[[JsonRequest], Any]
 
 DEFAULT_QA = {"verdict": "accept", "confidence": 0.95, "summary": "Looks right.", "issues": []}
+# The read-only checks (ADR-34): by default the fake AI asks for none.
+NO_CHECKS = {"checks": [], "done": True}
 
 
 class FakeProvider:
@@ -29,7 +31,12 @@ class FakeProvider:
         if responder is None:
             responder = {}
         if isinstance(responder, dict):
-            answers = {"qa": DEFAULT_QA, **responder}
+            answers = {
+                "qa": DEFAULT_QA,
+                "investigate": NO_CHECKS,
+                "qa_investigate": NO_CHECKS,
+                **responder,
+            }
 
             def by_purpose(request: JsonRequest) -> Any:
                 if request.purpose not in answers:
