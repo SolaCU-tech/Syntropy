@@ -125,9 +125,11 @@ def start_fields(table: Table) -> set[str]:
     return {f.balance.start for f in table.fields if f.balance is not None}
 
 
-def set_anchors(workspace: Any, field_ids: Iterable[str], record_ids: Iterable[UUID]) -> None:
-    """Mark these starting numbers as set now: only later movements count from here on."""
-    now = timezone.now()
+def set_anchors(
+    workspace: Any, field_ids: Iterable[str], record_ids: Iterable[UUID], *, at=None
+) -> None:
+    """Mark these starting numbers as set now (or ``at``): only later movements count."""
+    now = at or timezone.now()
     rows = [
         BalanceAnchor(workspace=workspace, record_id=rid, field_id=fid, set_at=now)
         for rid in record_ids

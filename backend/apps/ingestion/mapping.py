@@ -73,6 +73,9 @@ class MappingResult:
     tables: dict[str, TableResult]
     items: list[Item]
     reconciliation: list[dict[str, Any]]
+    # Stock counts taken before the movements imported with them (ADR-34, see
+    # ``reconcile``): those movements count towards the balance.
+    counted_before: set[str] = field(default_factory=set)
 
     @property
     def rows_read(self) -> int:

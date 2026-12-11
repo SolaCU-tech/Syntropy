@@ -373,7 +373,13 @@ def refresh_mapping(
     unique_items, relaxed = settle_repeated_unique(document, ssd, result, decisions)
     if relaxed:
         job.draft = registry.update_draft(job.draft, document)
-    items = [Item(**i) for i in job.base_items] + result.items + unique_items
+        ssd = registry.to_ssd(job.draft)
+    # Every worked-out value against the file (ADR-34), with the records imported for real
+    # in a savepoint that is rolled back.
+    from .reconcile import reconcile_worked_out
+
+    worked_out_items = reconcile_worked_out(job, ssd, result, decisions)
+    items = [Item(**i) for i in job.base_items] + result.items + unique_items + worked_out_items
     _sync_items(job, items)
     job.reconciliation = result.reconciliation
     job.table_counts = result.counts()
@@ -601,6 +607,16 @@ def resolve_items(job: GenerationJob, user, decisions: list[dict[str, Any]]) -> 
                         )
                     if item.kind == "rule_mismatch" and was == "apply_rule" and item.field_id:
                         structure_ops.append({"op": "drop_rule", "field_id": item.field_id})
+                    rule = (item.payload or {}).get("rule")
+                    if (
+                        item.kind == "worked_out_mismatch"
+                        and was == "keep_typed"
+                        and item.field_id
+                        and rule
+                    ):
+                        structure_ops.append(
+                            {"op": "set_rule", "field_id": item.field_id, "rule": rule}
+                        )
                     item.status, item.resolution = ReviewItem.Status.OPEN, None
                     item.resolved_by = item.resolved_at = None
                 else:
@@ -621,6 +637,13 @@ def resolve_items(job: GenerationJob, user, decisions: list[dict[str, Any]]) -> 
                             {"op": "change_type", "field_id": item.field_id, "type": "text"}
                         )
                     if choice == "undo" and item.kind == "worked_out" and item.field_id:
+                        structure_ops.append({"op": "drop_rule", "field_id": item.field_id})
+                    if (
+                        choice == "keep_typed"
+                        and item.kind == "worked_out_mismatch"
+                        and item.field_id
+                    ):
+                        # The file's numbers stay as typed values (ADR-34).
                         structure_ops.append({"op": "drop_rule", "field_id": item.field_id})
                     if choice == "apply_rule" and item.kind == "rule_mismatch":
                         structure_ops.append(

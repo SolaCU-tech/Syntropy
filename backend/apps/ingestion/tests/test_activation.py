@@ -195,7 +195,7 @@ def test_a_failed_import_changes_nothing_and_can_be_retried(owner_client, monkey
     ws = onboard(client)
     generate(client, ws, case("01")["gold_proposal"])
 
-    def broken(self, batches, *, actor=None):
+    def broken(self, batches, *, actor=None, **_options):
         raise ImportValidationError(
             {0: {"fld_x": ["This field is required."]}}, table_id=batches[0][0]
         )
