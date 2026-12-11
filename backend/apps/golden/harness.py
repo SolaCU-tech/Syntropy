@@ -58,6 +58,8 @@ class Case:
     # (``investigate.json``) and the QA's (``qa_checks.json``). None: it asked for none.
     investigate: list[dict[str, Any]] = field(default_factory=list)
     qa_checks: list[dict[str, Any]] = field(default_factory=list)
+    # The AI's explanations of rows a rule doesn't fit (ADR-34 phase 6, ``explain.json``).
+    explain: dict[str, Any] = field(default_factory=lambda: {"explanations": []})
 
     def file_bytes(self) -> dict[str, bytes]:
         return {name: (self.dir / "files" / name).read_bytes() for name in self.files}
@@ -79,6 +81,7 @@ def load_case(slug: str, *, holdout: bool = False) -> Case:
         qa=json.loads(qa_path.read_text(encoding="utf-8")) if qa_path.exists() else DEFAULT_QA,
         investigate=_optional(path / "investigate.json"),
         qa_checks=_optional(path / "qa_checks.json"),
+        explain=_optional(path / "explain.json") or {"explanations": []},
     )
 
 
@@ -246,6 +249,7 @@ class Run:
                                 "qa": self.case.qa,
                                 "investigate": _rounds(self.case.investigate),
                                 "qa_investigate": _rounds(self.case.qa_checks),
+                                "explain": self.case.explain,
                             }
                         )
                     )
@@ -259,6 +263,11 @@ class Run:
             latest = GenerationJob.objects.filter(workspace_id=self.ws).latest("created_at")
             proposal = dict(latest.proposal or {})
             investigation = proposal.pop("investigation", [])
+            explained = proposal.pop("explanations", [])
+            KEPT = ("id", "formula", "reason")  # noqa: N806
+            self.result.recorded["explain"] = (
+                {"explanations": [{k: e[k] for k in KEPT} for e in explained]} if explained else []
+            )
             self.result.recorded["proposal"] = proposal
             self.result.recorded["investigate"] = [{"checks": r["checks"]} for r in investigation]
             qa_checks = (latest.qa_report or {}).get("checks") or []

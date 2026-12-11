@@ -28,6 +28,10 @@ The design AI may also ask for up to 2 rounds of read-only checks on the whole f
 designs, and the QA AI gets one round of its own (ADR-34, `apps/ai/investigate.py`). Each answer
 is a short summary with at most 10 example rows. `AI_INVESTIGATION_ROUNDS` (default 2) sets the
 rounds; 0 turns the checks off, which also saves 2 AI calls per build on a free-tier key.
+When rows of the file disagree with a rule the AI proposed, one more call shows it those rows
+(and some that agree) and lets it write a corrected rule with a reason (ADR-34,
+`apps/ai/explain.py`). Code keeps the rule only if every row then agrees and its conditions
+are on columns of a few kinds; `AI_EXPLAIN_MISMATCHES=false` turns this off.
 Never whole files. Data sits
 inside `<business_data>` tags and the prompts tell the model to treat it as data, never as
 instructions (prompt-injection defence, tested in `apps/ingestion/tests/test_api.py`).
