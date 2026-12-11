@@ -16,9 +16,7 @@ def test_golden_case(slug):
 def test_apexhaul_cancelled_waybills_explained_without_the_special_case():
     """ADR-34 phase 6 gate: with the PR 38 exception search switched off, the AI's checked
     explanation (replayed here) gives the same rule and no question."""
-    from unittest import mock
-
-    import apps.ai.formula_rules as fr
+    from apps.golden.patches import patches_off
 
     case = load_case("apexhaul")
     case.explain = {
@@ -31,7 +29,7 @@ def test_apexhaul_cancelled_waybills_explained_without_the_special_case():
             }
         ]
     }
-    with mock.patch.object(fr, "_with_exception", lambda *a, **k: None):
+    with patches_off():
         result = journey(case)
     assert not result.problems, result.summary()
     assert result.score["questions"] == 0
