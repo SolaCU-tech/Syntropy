@@ -75,6 +75,23 @@ held-out ones, so their live run is the real test). The golden suite also runs A
 the PR 38 exception search switched off, to show the explanation covers it before phase 7
 removes that code.
 
+## Special cases ADR-34 may retire (phase 7)
+
+`apps/golden/patches.py` lists code written for one workbook pattern before the general
+mechanisms existed, and `--patches-off` runs without it. A special case is removed only when
+the cases that needed it pass without it with the live AI:
+
+```
+python manage.py run_golden apexhaul --live --patches-off --scorecard
+python manage.py run_golden --holdout --live --patches-off --scorecard
+```
+
+Replayed on 11 Dec 2026: every CI case and the tailoring shop pass with both switched off. The
+pharmacy needs the status word list: without it, its returned sales count as sold, and the
+reconciliation asks one question about In stock (no silent wrong value). Checks of the AI's
+answer against the file (every distinct value becomes a choice, unique marks checked against
+repeats) are the backend validating the AI (ADR-06) and stay.
+
 ## Running them
 
 All cases, replayed (what CI runs):
