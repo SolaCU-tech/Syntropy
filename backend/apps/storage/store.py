@@ -13,9 +13,9 @@ error messages; the database has the final say.
 
 import re
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -499,6 +499,7 @@ class JsonbRecordStore:
         batches: Sequence[tuple[str, Sequence[dict[str, Any]], Sequence[UUID] | None]],
         *,
         actor=None,
+        counted_before: Collection[str] = (),
     ) -> list[list[UUID]]:
         """Import several tables at once: all of them in one transaction, or nothing.
 
@@ -506,7 +507,12 @@ class JsonbRecordStore:
         import (any batch, including its own table) or one that already exists, so the
         order of the batches doesn't matter and self-links work. Activation uses this.
         Raises ImportValidationError, naming the table, for the first batch with bad rows.
+
+        ``counted_before``: starting fields (stock counts) whose imported numbers were taken
+        before the movements in this import, such as an opening stock (ADR-34): movements
+        imported with them count. Other imported counts already include them (ADR-29).
         """
+        started = timezone.now() - timedelta(microseconds=1)
         planned_ids: list[list[UUID]] = []
         incoming: dict[str, set[UUID]] = defaultdict(set)
         for table_id, rows, record_ids in batches:
@@ -570,8 +576,11 @@ class JsonbRecordStore:
                 # Imported stock counts are counts as of now: movements in the same import
                 # are already reflected in them (ADR-29).
                 for (table, _cleaned), records in zip(validated, all_records, strict=True):
+                    starts = balances.start_fields(table)
+                    ids = [r.id for r in records]
+                    balances.set_anchors(self.workspace, starts - set(counted_before), ids)
                     balances.set_anchors(
-                        self.workspace, balances.start_fields(table), [r.id for r in records]
+                        self.workspace, starts & set(counted_before), ids, at=started
                     )
         except IntegrityError as exc:
             name = _constraint_name(exc)

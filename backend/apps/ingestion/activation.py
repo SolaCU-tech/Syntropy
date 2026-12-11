@@ -191,7 +191,13 @@ def record_id(job: GenerationJob, table_id: str, key: str) -> uuid.UUID:
     return uuid.uuid5(job.id, f"{table_id}|{key}")
 
 
-def _import(job: GenerationJob, workspace: Workspace, result: MappingResult) -> dict[str, Any]:
+def write_records(
+    job: GenerationJob, workspace: Workspace, result: MappingResult
+) -> tuple[Any, dict[str, list[str]]]:
+    """Publish the draft and import every staged record (inside the caller's transaction).
+
+    Returns the record store and each table's record keys, in import order. Activation
+    keeps what this writes; the review's trial run (``reconcile``) rolls it back."""
     registry.publish(job.draft, published_by=job.activated_by)
     store = get_record_store(workspace)
     ssd = store.schema.ssd
@@ -212,7 +218,15 @@ def _import(job: GenerationJob, workspace: Workspace, result: MappingResult) -> 
             ids.append(record_id(job, table.id, key))
         batches.append((table.id, rows, ids))
         keys[table.id] = list(staged.records)
-    store.import_tables(batches, actor=job.activated_by)
+    store.import_tables(
+        batches, actor=job.activated_by, counted_before=sorted(result.counted_before)
+    )
+    return store, keys
+
+
+def _import(job: GenerationJob, workspace: Workspace, result: MappingResult) -> dict[str, Any]:
+    store, keys = write_records(job, workspace, result)
+    ssd = store.schema.ssd
 
     flags, origins = [], []
     for table_id, table_keys in keys.items():

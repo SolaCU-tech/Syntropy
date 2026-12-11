@@ -72,6 +72,7 @@ const CHOICES: Record<string, string> = {
   add_record_number: 'Keep them all and give each its own number',
   apply_rule: 'Use the rule',
   keep_typed: 'Keep it typed in',
+  use_worked_out: "Use Syntropy's rule",
 }
 
 /** A plain-language button label for a choice; dates show how the first example reads. */

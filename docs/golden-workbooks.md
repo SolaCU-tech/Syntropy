@@ -64,6 +64,9 @@ differs from the file's Stock on hand on all 12 products with no question (a sil
 value), and the tailoring shop's cancelled orders turn the balance rule into a question
 because one cancelled order happens to fit the rule anyway.
 
+After phase 2 (reconciling every worked-out value), the pharmacy has no wrong values and no
+questions: its opening stock is settled as an assumption, checked on every product.
+
 ## Running them
 
 All cases, replayed (what CI runs):
