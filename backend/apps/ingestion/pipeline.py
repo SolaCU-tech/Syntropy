@@ -14,6 +14,14 @@ from typing import Any
 from django.conf import settings
 
 from apps.ai.client import UsageSink, ask_json
+from apps.ai.explain import (
+    EXPLAIN_JSON_SCHEMA,
+    EXPLAIN_SYSTEM,
+    ExplainReport,
+    explain_prompt,
+    mismatch_cases,
+)
+from apps.ai.formula_rules import apply_explanation
 from apps.ai.investigate import CHECK_PLAN_JSON_SCHEMA, CheckPlan, Investigator
 from apps.ai.prompts import (
     INVESTIGATE_SYSTEM,
@@ -198,6 +206,11 @@ def propose_and_check(
         return design
 
     built = build_ssd(proposal, source_sheets, currency=business.currency)
+    # ADR-34 phase 6: rows a worked-out rule doesn't fit may share a reason (every cancelled
+    # order owes nothing). The AI may say so once; code keeps it only if every row agrees.
+    explained = _explain(built, source_sheets, business.currency, sink)
+    if explained:
+        design.proposal["explanations"] = explained
     try:
         parse_ssd(built.document)
     except SSDValidationError as exc:
@@ -396,6 +409,63 @@ def _qa_investigate(
     answers = Investigator(sheets).run(list(plan.checks))
     checks = {c.id: c.model_dump(mode="json", exclude_none=True) for c in plan.checks}
     return [{**checks.get(a["id"], {}), **a} for a in answers]
+
+
+def _explain(built, sheets: list[SourceSheet], currency: str, sink: UsageSink):
+    """One AI call for every AI rule the file's rows contradict; each corrected rule is
+    checked by code on every row before it replaces the question (ADR-34 phase 6)."""
+    flags = [f for f in built.flags if f.get("kind") == "rule_mismatch" and f.get("sheet")]
+    if not flags or not settings.AI_EXPLAIN_MISMATCHES:
+        return []
+    cases = mismatch_cases(flags, sheets)
+    if not cases:
+        return []
+    try:
+        report = ask_json(
+            JsonRequest(
+                purpose="explain",
+                system=EXPLAIN_SYSTEM,
+                prompt=explain_prompt(cases),
+                schema=EXPLAIN_JSON_SCHEMA,
+                max_output_tokens=8192,
+            ),
+            ExplainReport,
+            sink,
+        )
+    except ProviderError as exc:
+        if exc.code == "budget_exceeded":
+            raise
+        # Explanations help but aren't needed: the owner is asked, as before.
+        logger.warning("Explanations skipped", extra={"error_code": exc.code})
+        return []
+    by_id = {c["id"]: flags[n] for n, c in enumerate(cases)}
+    transcript = []
+    for explanation in report.explanations:
+        flag = by_id.pop(explanation.id, None)
+        if flag is None or not explanation.formula:
+            continue
+        kept = apply_explanation(
+            built.document,
+            built.plan,
+            sheets,
+            flag,
+            explanation.formula,
+            explanation.reason,
+            currency=currency,
+        )
+        if kept is not None:
+            built.assumptions.append(kept)
+            built.flags.remove(flag)
+        transcript.append(
+            {
+                "id": explanation.id,
+                "field": f"{flag['table']}.{flag['field']}",
+                "formula": explanation.formula,
+                "reason": explanation.reason,
+                "kept": kept is not None,
+            }
+        )
+    return transcript
 
 
 def _evidence(checks: list[dict[str, Any]], ids: list[str]) -> list[dict[str, Any]]:

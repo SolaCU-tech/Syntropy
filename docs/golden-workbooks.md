@@ -67,6 +67,14 @@ because one cancelled order happens to fit the rule anyway.
 After phase 2 (reconciling every worked-out value), the pharmacy has no wrong values and no
 questions: its opening stock is settled as an assumption, checked on every product.
 
+After phase 6 (the AI explains rows a rule doesn't fit), the tailoring shop has no questions:
+its replayed explanation ("cancelled orders owe nothing") is kept because every one of the 70
+orders agrees with it, including the cancelled order that fitted the first rule. A case may
+carry `explain.json` (recorded with `--live --record` for CI cases; written by hand for the
+held-out ones, so their live run is the real test). The golden suite also runs ApexHaul with
+the PR 38 exception search switched off, to show the explanation covers it before phase 7
+removes that code.
+
 ## Running them
 
 All cases, replayed (what CI runs):

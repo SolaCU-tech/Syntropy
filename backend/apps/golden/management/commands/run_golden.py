@@ -89,8 +89,8 @@ class Command(BaseCommand):
                 path = CASES_DIR / slug / "proposal.json"
                 text = json.dumps(result.recorded["proposal"], indent=1, ensure_ascii=False)
                 path.write_text(text + "\n", encoding="utf-8")
-                # The AI's read-only checks (ADR-34), replayed round by round.
-                for name in ("investigate", "qa_checks"):
+                # The AI's read-only checks and explanations (ADR-34), replayed.
+                for name in ("investigate", "qa_checks", "explain"):
                     rounds = result.recorded.get(name) or []
                     extra = CASES_DIR / slug / f"{name}.json"
                     if rounds:

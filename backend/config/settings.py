@@ -305,6 +305,9 @@ AI_FACT_SHEET = env.bool("AI_FACT_SHEET", default=True)
 # ADR-34: rounds of read-only checks the design AI may run on the file before designing (the
 # QA AI gets one round of its own). 0 turns investigation off, e.g. on a free-tier key.
 AI_INVESTIGATION_ROUNDS = env.int("AI_INVESTIGATION_ROUNDS", default=2)
+# ADR-34 phase 6: one AI call per build explains rows an AI rule doesn't fit (only when some
+# rows disagree); code keeps a corrected rule only when every row agrees.
+AI_EXPLAIN_MISMATCHES = env.bool("AI_EXPLAIN_MISMATCHES", default=True)
 GENERATION_JOBS_PER_DAY = env.int("GENERATION_JOBS_PER_DAY", default=10)  # per workspace
 ASK_QUESTIONS_PER_DAY = env.int("ASK_QUESTIONS_PER_DAY", default=200)  # AI calls, per workspace
 

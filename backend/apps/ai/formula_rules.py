@@ -280,23 +280,8 @@ def _one_ai(document, plan, sources, item, checker, currency):
     table, field = found
     if field.get("rule") or field.get("balance"):
         return None
-    letters = _letters_with_new_fields(resolver, sources)
-    # The AI may name a sheet by the table read from it ("Appointments" for appointments);
-    # a table's rows come first when two tables read one sheet.
-    # Columns may be named by field labels too (Sale items![Receipt] for "Receipt No").
-    aliases: dict[str, str] = {}
-    field_names: dict[str, dict[str, str]] = {}
-    for tid, p in sorted(plan.items(), key=lambda kv: kv[1].get("one_record_per") == "row"):
-        if tid in resolver.tables and p.get("source_sheet"):
-            label = resolver.tables[tid]["label"]
-            aliases[label] = p["source_sheet"]
-            field_names[label] = _source_columns(resolver, resolver.tables[tid])
-    field_names[""] = _source_columns(resolver, table)
-    split = plan.get(table["id"], {}).get("one_record_per") == "distinct_title"
     try:
-        rule = translate_named(
-            text, sheet, letters, aliases=aliases, field_names=field_names, split=split
-        )
+        rule = _translate_ai(resolver, sources, plan, table, sheet, text)
         ssd_rule = _resolve(resolver, table, sheet, rule)
     except Untranslatable as exc:
         return (
@@ -339,6 +324,13 @@ def _one_ai(document, plan, sources, item, checker, currency):
                 "field": field["label"],
                 "field_id": field["id"],
                 "rule": target["rule"],
+                # For the AI that may explain the rows (ADR-34 phase 6).
+                "table_id": table["id"],
+                "sheet": sheet,
+                "column": column,
+                "formula": text,
+                "rows": check.mismatches,
+                "checked": check.checked,
                 "message": f"We think {field['label']} in {table['label']} is {words}, but "
                 f"{len(check.mismatches)} of {check.checked} rows in {sheet} don't match "
                 f"(row {rows}{more}). Use this rule ({effect}), or keep "
@@ -374,6 +366,178 @@ def _one_ai(document, plan, sources, item, checker, currency):
             "message": f"{target['label']} in {table['label']} is worked out: {words} ({how}).",
         },
     )
+
+
+def _translate_ai(resolver, sources, plan, table, sheet, text):
+    """A rule the AI wrote in column names, read against the design (a sheet may be named
+    by its table, a column by a field's label)."""
+    letters = _letters_with_new_fields(resolver, sources)
+    # The AI may name a sheet by the table read from it ("Appointments" for appointments);
+    # a table's rows come first when two tables read one sheet.
+    # Columns may be named by field labels too (Sale items![Receipt] for "Receipt No").
+    aliases: dict[str, str] = {}
+    field_names: dict[str, dict[str, str]] = {}
+    for tid, p in sorted(plan.items(), key=lambda kv: kv[1].get("one_record_per") == "row"):
+        if tid in resolver.tables and p.get("source_sheet"):
+            label = resolver.tables[tid]["label"]
+            aliases[label] = p["source_sheet"]
+            field_names[label] = _source_columns(resolver, resolver.tables[tid])
+    field_names[""] = _source_columns(resolver, table)
+    split = plan.get(table["id"], {}).get("one_record_per") == "distinct_title"
+    return translate_named(
+        text, sheet, letters, aliases=aliases, field_names=field_names, split=split
+    )
+
+
+# --- An AI's explanation of the rows a rule doesn't fit (ADR-34 phase 6) --------------------
+
+MAX_BRANCHES = 3
+
+
+def apply_explanation(
+    document: dict[str, Any],
+    plan: dict[str, dict[str, Any]],
+    sources: list[Any],
+    flag: dict[str, Any],
+    formula: str,
+    reason: str,
+    *,
+    currency: str,
+) -> dict[str, Any] | None:
+    """Try an AI's corrected rule for a ``rule_mismatch`` flag. Code, not the AI, decides:
+    the rule is kept only when it fits *every* row the first rule was checked on, reads no
+    value of its own column, and each condition it adds holds on at least MIN_EXCEPTIONS
+    rows of a column of a few kinds (a status, a type), so it can't single rows out. Then it
+    is installed (changing ``document``) and returned as an undoable assumption; else None
+    and the owner is asked, as before."""
+    resolver = _Resolver(document, plan)
+    found = resolver.fields.get(flag["field_id"])
+    if found is None:
+        return None
+    table, field = found
+    if field.get("rule") or field.get("balance"):
+        return None
+    sheet, column = flag["sheet"], flag["column"]
+    try:
+        rule = _translate_ai(resolver, sources, plan, table, sheet, formula)
+    except Untranslatable:
+        return None
+    if rule["kind"] == "total" or _norm(column) in _row_columns(rule.get("expr")):
+        return None
+    checker = RowChecker(sources)
+    check = checker.check(rule, sheet, column)
+    if not check.agrees or check.checked < int(flag.get("checked") or 0):
+        return None
+    if not _fair_conditions(checker, sheet, rule.get("expr")):
+        return None
+    try:
+        ssd_rule = _resolve(resolver, table, sheet, rule)
+    except (Untranslatable, Unresolved):
+        return None
+    ssd_rule["origin"] = "data"
+    installed = _install(document, table, field, ssd_rule, currency)
+    if installed is None:
+        return None
+    target, words = installed
+    why = reason.strip().rstrip(".")
+    return {
+        "kind": "worked_out",
+        "table": table["label"],
+        "field": target["label"],
+        "field_id": target["id"],
+        "origin": "data",
+        "rule": target["rule"],
+        "undoable": True,
+        "explained": {"rows": flag.get("rows") or [], "reason": why},
+        "message": f"{target['label']} in {table['label']} is worked out: {words} "
+        f"({why + '; ' if why else ''}we checked it against your {check.checked} rows in "
+        f"{sheet} and all agree).",
+    }
+
+
+def _row_columns(node: Any) -> set[str]:
+    """The columns of this row a rule reads (not through a lookup into another sheet)."""
+    out: set[str] = set()
+    if isinstance(node, list):
+        for n in node:
+            out |= _row_columns(n)
+    elif isinstance(node, dict):
+        if "col" in node and "lookup" not in node:
+            out.add(_norm(node["col"]))
+        for k, v in node.items():
+            if k != "lookup":
+                out |= _row_columns(v)
+    return out
+
+
+def _fair_conditions(checker: RowChecker, sheet: str, expr: Any) -> bool:
+    """Each condition of the rule holds on enough rows, and a comparison with a fixed value
+    is on a column of a few kinds: otherwise a rule could name the odd rows one by one."""
+    from .rule_check import MAX_KINDS, MIN_EXCEPTIONS, _as_fields, cell_value
+
+    own = checker.sheet(sheet)
+    branches = list(_branches(expr))
+    if len(branches) > MAX_BRANCHES:
+        return False
+    for when in branches:
+        for test in _comparisons(when):
+            left, right = test.get("left") or {}, test.get("right") or {}
+            if "col" not in left or "lookup" in left:
+                continue
+            fixed = "values" in test or "col" not in right
+            if test["is"] in ("eq", "ne", "in", "not_in") and fixed:
+                try:
+                    i = own.col(left["col"])
+                except KeyError:
+                    return False
+                kinds = {
+                    str(cell_value(r[i] if i < len(r) else "")).casefold()
+                    for r in own.source.rows
+                    if cell_value(r[i] if i < len(r) else "") is not None
+                }
+                if not 1 < len(kinds) <= MAX_KINDS or len(kinds) * 2 > len(own.source.rows):
+                    return False
+        try:
+            holds = sum(
+                1
+                for row in own.source.rows
+                if rule_lang.test(_as_fields(when), checker._lookup(own, row))
+            )
+        except (KeyError, ArithmeticError):
+            return False
+        if holds < MIN_EXCEPTIONS:
+            return False
+    return True
+
+
+def _branches(node: Any):
+    if isinstance(node, list):
+        for n in node:
+            yield from _branches(n)
+    elif isinstance(node, dict):
+        if isinstance(node.get("if"), list):
+            for case in node["if"]:
+                yield case["when"]
+                yield from _branches(case.get("then"))
+            yield from _branches(node.get("else"))
+            return
+        for v in node.values():
+            yield from _branches(v)
+
+
+def _comparisons(cond: Any):
+    if not isinstance(cond, dict):
+        return
+    for key in ("all", "any"):
+        if key in cond:
+            for c in cond[key]:
+                yield from _comparisons(c)
+            return
+    if "not" in cond:
+        yield from _comparisons(cond["not"])
+        return
+    if "is" in cond:
+        yield cond
 
 
 def _with_exception(resolver, table, sheet, column, rule, check, checker):

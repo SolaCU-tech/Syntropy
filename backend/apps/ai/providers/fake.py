@@ -15,6 +15,7 @@ Responder = Callable[[JsonRequest], Any]
 DEFAULT_QA = {"verdict": "accept", "confidence": 0.95, "summary": "Looks right.", "issues": []}
 # The read-only checks (ADR-34): by default the fake AI asks for none.
 NO_CHECKS = {"checks": [], "done": True}
+NO_EXPLANATIONS = {"explanations": []}
 
 
 class FakeProvider:
@@ -35,6 +36,7 @@ class FakeProvider:
                 "qa": DEFAULT_QA,
                 "investigate": NO_CHECKS,
                 "qa_investigate": NO_CHECKS,
+                "explain": NO_EXPLANATIONS,
                 **responder,
             }
 

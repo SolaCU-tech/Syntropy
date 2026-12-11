@@ -1,0 +1,9 @@
+{
+ "explanations": [
+  {
+   "id": "r1",
+   "formula": "=IF([Status]=\"Cancelled\",0,[Price]-[Deposit]-[Paid later])",
+   "reason": "cancelled orders owe nothing"
+  }
+ ]
+}
