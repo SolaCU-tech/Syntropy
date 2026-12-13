@@ -26,7 +26,9 @@ per repeated name, and how many values of one column appear in another sheet. It
 32,000 characters (about 8,000 tokens) and can be turned off with `AI_FACT_SHEET=false`.
 The design AI may also ask for up to 2 rounds of read-only checks on the whole file before it
 designs, and the QA AI gets one round of its own (ADR-34, `apps/ai/investigate.py`). Each answer
-is a short summary with at most 10 example rows. `AI_INVESTIGATION_ROUNDS` (default 2) sets the
+is a short summary with at most 10 example rows. The AI names each check's arguments as
+"name=value" strings, so the answer schema has no optional fields (Gemini refuses a schema
+with many: "too many states for serving"). `AI_INVESTIGATION_ROUNDS` (default 2) sets the
 rounds; 0 turns the checks off, which also saves 2 AI calls per build on a free-tier key.
 When rows of the file disagree with a rule the AI proposed, one more call shows it those rows
 (and some that agree) and lets it write a corrected rule with a reason (ADR-34,

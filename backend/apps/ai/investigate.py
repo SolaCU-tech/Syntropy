@@ -23,11 +23,19 @@ Checks:
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter, defaultdict
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from .rule_check import RowChecker, _norm, cell_value, same
 
@@ -71,53 +79,83 @@ class CheckRequest(BaseModel):
     formula: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] | None = None
     why: Short | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def _from_params(cls, data: Any) -> Any:
+        """The AI names a check's arguments as "name=value" strings (``params``), which keeps
+        the answer schema small enough for every provider (Gemini refuses a schema with many
+        optional fields). Named fields are read too, as older recordings have them."""
+        if not isinstance(data, dict) or not data.get("params"):
+            return data
+        out = {k: v for k, v in data.items() if k != "params"}
+        for item in data["params"]:
+            name, sep, value = str(item).partition("=")
+            name, value = name.strip().lower(), value.strip()
+            if not sep or name not in PARAMS or not value:
+                continue
+            if name == "rows":
+                out["rows"] = [int(n) for n in re.findall(r"\d+", value)][:200]
+            else:
+                out[name] = value
+        return out
+
+    @field_validator("op", "agg", mode="before")
+    @classmethod
+    def _lower(cls, value: Any) -> Any:
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+PARAMS = (
+    "column",
+    "name_column",
+    "other_sheet",
+    "other_column",
+    "key_column",
+    "other_key_column",
+    "agg",
+    "where_column",
+    "op",
+    "value",
+    "rows",
+    "formula",
+)
+
 
 class CheckPlan(BaseModel):
     """One round of the AI's investigation: the checks it wants, or done."""
 
     model_config = ConfigDict(extra="ignore", frozen=True)
 
-    checks: Annotated[list[CheckRequest], Field(max_length=MAX_CHECKS)] = []
+    checks: list[CheckRequest] = []
     done: bool = False
 
+    @field_validator("checks", mode="before")
+    @classmethod
+    def _at_most(cls, value: Any) -> Any:
+        return value[:MAX_CHECKS] if isinstance(value, list) else value
 
-def _nullable(kind: str | list) -> dict[str, Any]:
-    return {"type": [kind, "null"]} if isinstance(kind, str) else kind
 
-
+# Kept small on purpose: every field required, no optional or nullable fields, no length
+# limits. Gemini refuses a schema whose optional fields multiply its states ("too many states
+# for serving"); the arguments travel as "name=value" strings instead (see MENU).
 CHECK_PLAN_JSON_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "checks": {
             "type": "array",
-            "maxItems": MAX_CHECKS,
             "items": {
                 "type": "object",
                 "properties": {
-                    "id": {"type": "string", "description": "Your name for it: c1, c2, ..."},
+                    "id": {"type": "string"},
                     "check": {"type": "string", "enum": list(CheckName.__args__)},
                     "sheet": {"type": "string"},
-                    "column": _nullable("string"),
-                    "name_column": _nullable("string"),
-                    "other_sheet": _nullable("string"),
-                    "other_column": _nullable("string"),
-                    "key_column": _nullable("string"),
-                    "other_key_column": _nullable("string"),
-                    "agg": {"type": ["string", "null"], "enum": ["sum", "count", None]},
-                    "where_column": _nullable("string"),
-                    "op": {"type": ["string", "null"], "enum": [*Op.__args__, None]},
-                    "value": _nullable("string"),
-                    "rows": {"type": ["array", "null"], "items": {"type": "integer"}},
-                    "formula": _nullable("string"),
-                    "why": _nullable("string"),
+                    "params": {"type": "array", "items": {"type": "string"}},
+                    "why": {"type": "string"},
                 },
-                "required": ["id", "check", "sheet"],
+                "required": ["id", "check", "sheet", "params", "why"],
             },
         },
-        "done": {
-            "type": "boolean",
-            "description": "true when you have checked enough to decide.",
-        },
+        "done": {"type": "boolean"},
     },
     "required": ["checks", "done"],
 }
@@ -139,7 +177,10 @@ the rows that match, with their values.
 other row has.
 - try_rule {sheet, column, formula}: which rows disagree with a formula written with column \
 names in square brackets, e.g. =[Qty]*[Price] or =SUMIFS(Sales![Amount],Sales![Client],[Name]).
-Give each check an id (c1, c2, ...). Name sheets and columns exactly as in the file."""
+Give each check an id (c1, c2, ...) and its arguments in params as "name=value" strings, \
+e.g. {"id": "c1", "check": "match", "sheet": "Sales", "params": ["column=Customer", \
+"other_sheet=Customers", "other_column=Name"], "why": "..."}; rows as "rows=12,14,40". At \
+most 15 checks. Name sheets and columns exactly as in the file."""
 
 
 class _Error(Exception):

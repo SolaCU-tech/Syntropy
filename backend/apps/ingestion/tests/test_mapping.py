@@ -184,6 +184,21 @@ def test_orphan_links_and_unknown_options():
     assert not open_items(fixed, "orphan_link") and not open_items(fixed, "unknown_option")
 
 
+def test_no_record_is_offered_that_would_stop_the_import():
+    """A record made from a name alone can't fill the table's other required fields (ApexHaul
+    live run: a truck tag no fleet vehicle has, in a table where Make is required)."""
+
+    def phone_required(proposal):
+        customers = next(t for t in proposal["tables"] if t["label"] == "Customers")
+        next(f for f in customers["fields"] if f["label"] == "Phone")["required"] = True
+
+    design, sources = design_for("06", phone_required)
+    _ssd, result = run(design, sources)
+    [orphan] = items_of(result, "orphan_link")
+    # The link is required, so the row can only be left out; nothing is made up.
+    assert orphan.choices == ["skip_row"]
+
+
 def test_no_files_gives_empty_tables():
     design, sources = design_for("07")
     _ssd, result = run(design, sources)

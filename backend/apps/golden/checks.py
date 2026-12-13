@@ -95,8 +95,15 @@ def review(run: Run) -> None:
                 e
                 for e in expected
                 if e["kind"] == item.kind
-                and _text(e.get("table", "")) == _text(table)
-                and _text(e.get("field", "")) == _text(field)
+                # An optional question with no table is matched by its words alone: a live
+                # design may name the table differently, or have tables the recording lacks.
+                and (
+                    ("table" not in e and e.get("optional") and e.get("message"))
+                    or (
+                        _text(e.get("table", "")) == _text(table)
+                        and _text(e.get("field", "")) == _text(field)
+                    )
+                )
                 and (not e.get("message") or _text(e["message"]) in _text(item.message))
             ),
             None,
@@ -112,7 +119,12 @@ def review(run: Run) -> None:
             choice = _default_choice(item.choices)
         else:
             seen[id(match)] += 1
-            choice = match.get("choice") or _default_choice(item.choices)
+            if match.get("optional"):
+                # A correct question only some designs raise: never over the baseline.
+                r.score["optional_questions"] = r.score.get("optional_questions", 0) + 1
+            choice = match.get("choice")
+            if choice not in item.choices:
+                choice = _default_choice(item.choices)
         if choice:
             decision: dict[str, Any] = {"item": str(item.id), "choice": choice}
             if match and "value" in match:

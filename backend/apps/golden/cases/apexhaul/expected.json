@@ -4764,7 +4764,15 @@
   }
  },
  "review": {
-  "must": []
+  "must": [
+   {
+    "kind": "orphan_link",
+    "optional": true,
+    "message": "'AH-DOC-01'",
+    "choice": "empty",
+    "why": "Only a design that links drivers to fleet vehicles asks this. AH-DOC-01 is the one assigned truck tag with no vehicle in Fleet_Vehicles, so the question is correct (Sola, 10 Dec 2026); the driver keeps no truck."
+   }
+  ]
  },
  "totals": [
   {

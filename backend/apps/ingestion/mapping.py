@@ -587,7 +587,12 @@ class _Mapper:
             return False
         target = self.ssd.table_by_id(rel.to_table)
         fp = f"orphan_link|{f.id}|{norm}"
-        choices = ["add_record", "skip_row", *([] if f.required else ["empty"])]
+        if _can_add_from_name(target):
+            choices = ["add_record", "skip_row", *([] if f.required else ["empty"])]
+        else:
+            # A record made from a name alone would leave the table's other required fields
+            # empty and stop the whole import, so it isn't offered.
+            choices = [*([] if f.required else ["empty"]), "skip_row"]
         decided = (self.decision(fp) or {}).get("choice")
         settled = decided in choices
         self.add(
@@ -928,3 +933,19 @@ def run_mapping(
     known: dict[str, dict[str, str]] | None = None,
 ) -> MappingResult:
     return _Mapper(ssd, plan, sheets, decisions or {}, known).run()
+
+
+def _can_add_from_name(table: Table | None) -> bool:
+    """Can a record of ``table`` be made from a name alone (an unmatched link value)? Not
+    when another field must be filled and nothing fills it (no default, number or rule)."""
+    if table is None:
+        return False
+    return not any(
+        f.required
+        and f.display_role != "title"
+        and f.default is None
+        and f.generated is None
+        and f.rule is None
+        and f.balance is None
+        for f in table.fields
+    )

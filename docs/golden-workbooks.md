@@ -75,6 +75,11 @@ held-out ones, so their live run is the real test). The golden suite also runs A
 the PR 38 exception search switched off, to show the explanation covers it before phase 7
 removes that code.
 
+A question listed with `"optional": true` is correct when a design raises it but isn't
+required (a live design may link tables the recording doesn't). It never counts against the
+baseline. An optional question with no `table` is matched by its message alone. Every run,
+live too, keeps emails in memory, so a case's made-up addresses never reach a mail service.
+
 ## Special cases ADR-34 may retire (phase 7)
 
 `apps/golden/patches.py` lists code written for one workbook pattern before the general
