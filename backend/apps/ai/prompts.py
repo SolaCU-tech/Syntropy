@@ -44,7 +44,11 @@ stays a field of the table those rows become, even when a split-out table exists
 keeps its Price column; Products may also have a usual price).
 - A sheet of free-text notes, reminders or instructions (no consistent columns, no repeated \
 records) is not a table. Leave it out and mention it in assumptions.
-- Only add a table that the description or the files clearly call for. If one would \
+- Every sheet that holds records (rows of one kind of thing: orders, visits, staff, \
+vehicles, payments) becomes a table, or more than one when it mixes things, even when the \
+description doesn't mention it. Only a sheet of summaries, totals, charts or notes may be \
+left out: list each such sheet in left_out_sheets as "Sheet name: why".
+- Beyond the sheets, only add a table that the description clearly calls for. If one would \
 probably help but nothing asks for it (e.g. Suppliers when the owner only says they buy \
 from the market), leave it out and suggest it in assumptions.
 - Kinds: money for currency amounts (prices, totals, balances); integer for counts; decimal \
@@ -215,6 +219,17 @@ def business_payload(
         # The whole file's facts, worked out by code (ADR-34, apps.ingestion.facts).
         payload["facts"] = facts
     return payload
+
+
+def proposal_again_prompt(payload: dict[str, Any], missed: list[str]) -> str:
+    """The design once more, when the first one left sheets of records out silently."""
+    names = ", ".join(f'"{m}"' for m in missed)
+    return (
+        f"Your previous design had no table for these sheets, which hold records: {names}. "
+        "Return the whole design again, with a table for each of them, or list a sheet in "
+        "left_out_sheets with the reason if it really holds no records.\n\n"
+        + proposal_prompt(payload)
+    )
 
 
 def proposal_prompt(payload: dict[str, Any]) -> str:

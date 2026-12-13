@@ -26,6 +26,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A shop recording its running expenses by category.",
+    "left_out_sheets": [],
     "confidence": 0.9,
     "assumptions": [],
     "tables": [

@@ -80,6 +80,9 @@ required (a live design may link tables the recording doesn't). It never counts 
 baseline. An optional question with no `table` is matched by its message alone. Every run,
 live too, keeps emails in memory, so a case's made-up addresses never reach a mail service.
 
+To look at what the live AI designed, add `--save-design DIR`: the design, checks and
+explanations are written to `DIR/<case>/` and the recordings are left alone.
+
 ## Special cases ADR-34 may retire (phase 7)
 
 `apps/golden/patches.py` lists code written for one workbook pattern before the general

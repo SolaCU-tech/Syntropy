@@ -38,6 +38,14 @@ Never whole files. Data sits
 inside `<business_data>` tags and the prompts tell the model to treat it as data, never as
 instructions (prompt-injection defence, tested in `apps/ingestion/tests/test_api.py`).
 
+**No sheet or row is lost silently.** Every sheet that holds records becomes a table, or the
+design lists it in `left_out_sheets` with a reason (a summary or notes sheet). When a design
+leaves a sheet of records out with no reason, it is asked for once more, naming those sheets
+(one more call, only then); a sheet still left out is listed under "What we assumed". And a
+sheet read only as one record per name keeps one record per row when rows sharing a name
+differ in any column the table reads (two branches of one company), so no row's values are
+replaced by another's.
+
 **Limits:** files are CSV or XLSX, up to 10 MB each and 10 per workspace. Each workspace has
 an AI budget (`AI_WORKSPACE_BUDGET_USD`, default $2) and at most 10 builds a day. Tokens and
 cost are recorded per call in `AIUsage`.

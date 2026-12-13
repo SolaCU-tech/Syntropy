@@ -31,12 +31,19 @@ from apps.ai.prompts import (
     business_payload,
     design_summary,
     investigate_prompt,
+    proposal_again_prompt,
     proposal_prompt,
     qa_investigate_prompt,
     qa_prompt,
     sheet_summary,
 )
-from apps.ai.proposal import PROPOSAL_JSON_SCHEMA, Proposal, SourceSheet, build_ssd
+from apps.ai.proposal import (
+    PROPOSAL_JSON_SCHEMA,
+    Proposal,
+    SourceSheet,
+    build_ssd,
+    missed_sheets,
+)
 from apps.ai.providers import JsonRequest, ProviderError
 from apps.ai.qa import QA_JSON_SCHEMA, QAReport
 from apps.schema_registry.ssd import SSD, SSDValidationError, parse_ssd
@@ -193,6 +200,20 @@ def propose_and_check(
         Proposal,
         sink,
     )
+    # A sheet of records with no table and no reason is never left out silently: the
+    # design is asked for once more, naming those sheets (one more call, only then).
+    missed = missed_sheets(proposal, source_sheets) if not proposal.abstain else []
+    if missed:
+        again = _propose_again(payload, investigation, [m.sheet for m in missed], sink)
+        better = (
+            again is not None
+            and not again.abstain
+            and again.tables
+            and len(missed_sheets(again, source_sheets)) < len(missed)
+        )
+        if better:
+            proposal = again
+        missed = missed_sheets(proposal, source_sheets)
     design = Design(
         status="ready",
         summary=proposal.business_summary,
@@ -326,6 +347,25 @@ def propose_and_check(
                 },
             )
         )
+    for sheet in missed:
+        items.append(
+            Item(
+                fingerprint=_fp("sheet_left_out", sheet.file, sheet.sheet),
+                kind="sheet_left_out",
+                severity=ASSUMED,
+                message=f"'{sheet.sheet}' in {sheet.file} isn't in your workspace: the design "
+                "has no table for it. You can add one later.",
+            )
+        )
+    for text in proposal.left_out_sheets:
+        items.append(
+            Item(
+                fingerprint=_fp("sheet_left_out", text),
+                kind="sheet_left_out",
+                severity=ASSUMED,
+                message=f"Not made into a table: {text}",
+            )
+        )
     for text in proposal.assumptions:
         items.append(
             Item(
@@ -337,6 +377,29 @@ def propose_and_check(
         )
     design.base_items = items
     return design
+
+
+def _propose_again(payload, investigation, missed: list[str], sink: UsageSink):
+    try:
+        return ask_json(
+            JsonRequest(
+                purpose="proposal",
+                system=PROPOSAL_SYSTEM,
+                prompt=proposal_again_prompt(
+                    {**payload, "investigation": investigation} if investigation else payload,
+                    missed,
+                ),
+                schema=PROPOSAL_JSON_SCHEMA,
+                max_output_tokens=settings.AI_MAX_OUTPUT_TOKENS,
+            ),
+            Proposal,
+            sink,
+        )
+    except ProviderError as exc:
+        if exc.code == "budget_exceeded":
+            raise
+        logger.warning("Second design skipped", extra={"error_code": exc.code})
+        return None
 
 
 def _investigate(
