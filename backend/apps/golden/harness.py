@@ -296,7 +296,15 @@ def journey(case: Case, *, live: bool = False) -> Result:
         # The API is called in-process, as Django's test client ("testserver"), also when
         # ``run_golden`` runs outside the test runner.
         hosts = [*settings.ALLOWED_HOSTS, "testserver"]
-        stack.enter_context(override_settings(CELERY_TASK_ALWAYS_EAGER=True, ALLOWED_HOSTS=hosts))
+        # Emails stay in memory: a case's made-up addresses must never reach a real email
+        # service (Resend refuses example.com), also on a live run.
+        stack.enter_context(
+            override_settings(
+                CELERY_TASK_ALWAYS_EAGER=True,
+                ALLOWED_HOSTS=hosts,
+                EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+            )
+        )
         run = Run(case, live=live)
         run.onboard()
         checks.run_checks(run)

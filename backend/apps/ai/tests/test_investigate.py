@@ -222,3 +222,54 @@ def test_a_qa_issue_with_no_evidence_is_a_note_not_a_question(settings):
     assert backed.payload["evidence"][0]["answer"]["unique"] is False
     assert flags["Maybe a Suppliers table?"].severity == "assumed"
     assert "<qa_checks>" in provider.requests[-1].prompt
+
+
+def test_the_answer_schema_stays_small_for_gemini():
+    """Gemini refused the first schema ("too many states"): every field is required now, with
+    no optional, nullable or length-limited fields."""
+    from apps.ai.investigate import CHECK_PLAN_JSON_SCHEMA
+
+    item = CHECK_PLAN_JSON_SCHEMA["properties"]["checks"]["items"]
+    assert set(item["required"]) == set(item["properties"])
+    text = str(CHECK_PLAN_JSON_SCHEMA)
+    assert "null" not in text and "maxItems" not in text
+
+
+def test_arguments_arrive_as_name_value_strings():
+    from apps.ai.investigate import CheckPlan
+
+    plan = CheckPlan.model_validate(
+        {
+            "checks": [
+                {
+                    "id": "c1",
+                    "check": "compare_total",
+                    "sheet": "Clients",
+                    "params": [
+                        "key_column=Name",
+                        "column=Total",
+                        "other_sheet=Sales",
+                        "other_key_column = Client",
+                        "other_column=Amount",
+                        "agg=SUM",
+                        "op=ne",
+                        "value=Cancelled",
+                        "nonsense=1",
+                        "column_without_value",
+                    ],
+                    "why": "is the total worked out?",
+                },
+                {"id": "c2", "check": "rows_share", "sheet": "Sales", "params": ["rows=4, 9,12"]},
+                *[
+                    {"id": f"x{n}", "check": "values", "sheet": "S", "params": []}
+                    for n in range(20)
+                ],
+            ],
+            "done": False,
+        }
+    )
+    first = plan.checks[0]
+    assert (first.key_column, first.column, first.other_key_column) == ("Name", "Total", "Client")
+    assert (first.agg, first.op, first.value) == ("sum", "ne", "Cancelled")
+    assert plan.checks[1].rows == [4, 9, 12]
+    assert len(plan.checks) == 15

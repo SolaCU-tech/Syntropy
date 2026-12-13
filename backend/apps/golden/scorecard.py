@@ -86,7 +86,8 @@ def over_baseline(result: Result) -> str | None:
     base = load_baseline().get(result.slug)
     if base is None:
         return None
-    asked = result.score.get("questions", 0)
+    # Questions the case lists as optional (correct when a design raises them) don't count.
+    asked = result.score.get("questions", 0) - result.score.get("optional_questions", 0)
     if asked > base["questions"]:
         return (
             f"The review asks {asked} questions, more than the baseline of "
