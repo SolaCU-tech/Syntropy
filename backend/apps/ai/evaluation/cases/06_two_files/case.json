@@ -32,6 +32,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A caterer taking party food orders from regular customers.",
+    "left_out_sheets": [],
     "confidence": 0.9,
     "assumptions": [],
     "tables": [

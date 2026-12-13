@@ -8,6 +8,8 @@ design as the case's recording, for when a prompt change makes the old one out o
 ``--scorecard`` prints the scorecard (ADR-34: questions asked, wrong values, AI calls) as a
 Markdown table; ``--save-baseline`` writes each case's question count as its new baseline.
 ``--holdout`` runs the held-out cases (``apps/golden/holdout``), which nothing is tuned on.
+``--save-design DIR`` (with ``--live``) writes what the AI answered (design, checks,
+explanations) to ``DIR/<case>/`` without touching the recordings, to look at a live run.
 ``--patches-off`` switches off the special cases ADR-34 phase 7 may retire (``patches.py``).
 
 Nothing is kept: each case runs inside a database transaction that is rolled back.
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import json
 from contextlib import ExitStack
+from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -47,6 +50,11 @@ class Command(BaseCommand):
             help="Run the held-out cases (ADR-34) instead of the CI cases.",
         )
         parser.add_argument(
+            "--save-design",
+            metavar="DIR",
+            help="With --live: write the AI's answers to DIR/<case>/ (recordings untouched).",
+        )
+        parser.add_argument(
             "--patches-off",
             action="store_true",
             help="Switch off the special cases ADR-34 may retire, to see what still passes.",
@@ -69,6 +77,8 @@ class Command(BaseCommand):
             raise CommandError(f"No such case: {', '.join(unknown)} (have {known})")
         if opts["record"] and not opts["live"]:
             raise CommandError("--record saves what the live AI said: add --live.")
+        if opts["save_design"] and not opts["live"]:
+            raise CommandError("--save-design saves what the live AI said: add --live.")
         if opts["patches_off"] and opts["save_baseline"]:
             raise CommandError("The baseline is for the real code: drop --patches-off.")
         if opts["patches_off"]:
@@ -98,6 +108,16 @@ class Command(BaseCommand):
                 self.stdout.write(self.style.ERROR(result.summary()))
             else:
                 self.stdout.write(self.style.SUCCESS(result.summary()))
+            if opts["save_design"] and result.recorded.get("proposal"):
+                folder = Path(opts["save_design"]) / slug
+                folder.mkdir(parents=True, exist_ok=True)
+                for name in ("proposal", "investigate", "qa_checks", "explain"):
+                    if result.recorded.get(name):
+                        (folder / f"{name}.json").write_text(
+                            json.dumps(result.recorded[name], indent=1, ensure_ascii=False) + "\n",
+                            encoding="utf-8",
+                        )
+                self.stdout.write(f"  saved the AI's answers to {folder}")
             if opts["record"] and result.recorded.get("proposal") and not opts["patches_off"]:
                 if holdout:
                     # A held-out case keeps its reference design; never record over it.

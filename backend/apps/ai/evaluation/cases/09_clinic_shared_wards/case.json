@@ -160,6 +160,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A small clinic tracking admitted patients.",
+    "left_out_sheets": [],
     "confidence": 0.9,
     "assumptions": [],
     "tables": [

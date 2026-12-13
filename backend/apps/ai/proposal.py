@@ -72,6 +72,9 @@ class Proposal(_Lenient):
     business_summary: LongText = ""
     tables: Annotated[list[ProposedTable], Field(max_length=30)] = []
     assumptions: Annotated[list[LongText], Field(max_length=30)] = []
+    # Sheets with rows that are deliberately not tables ("Summary: totals of the other
+    # sheets"), so a missing sheet is never silent.
+    left_out_sheets: Annotated[list[LongText], Field(max_length=50)] = []
     confidence: Annotated[float, Field(ge=0, le=1)] = 0.5
 
 
@@ -155,9 +158,21 @@ PROPOSAL_JSON_SCHEMA: dict[str, Any] = {
             },
         },
         "assumptions": {"type": "array", "items": _TEXT},
+        "left_out_sheets": {
+            "type": "array",
+            "items": _TEXT,
+            "description": "Each sheet with rows that is not a table, as 'Sheet: why'.",
+        },
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
     },
-    "required": ["abstain", "business_summary", "tables", "assumptions", "confidence"],
+    "required": [
+        "abstain",
+        "business_summary",
+        "tables",
+        "assumptions",
+        "left_out_sheets",
+        "confidence",
+    ],
 }
 
 
@@ -294,7 +309,49 @@ class _Builder:
         )
         return None
 
+    def _keep_every_row(self) -> None:
+        """A sheet read only by tables of one record per distinct name loses the rows that
+        differ: two branches of one company with different cities or brokers would become
+        one record holding the first branch's values. When the rows sharing a name differ in
+        any column the table reads, each row stays a record (nothing in the file is lost),
+        listed under "What we assumed". Nothing here knows any business words."""
+        by_sheet: dict[int, list[int]] = {}
+        sources = []
+        for n, ptable in enumerate(self.proposal.tables):
+            source = self._find_source_quietly(ptable)
+            sources.append(source)
+            if source is not None:
+                by_sheet.setdefault(id(source), []).append(n)
+        tables = list(self.proposal.tables)
+        for indexes in by_sheet.values():
+            if any(tables[n].one_record_per == "row" for n in indexes):
+                continue  # another table keeps every row (a sales sheet's Sales)
+            for n in indexes:
+                ptable, source = tables[n], sources[n]
+                differing = _differs_within_name(ptable, source)
+                if differing is None:
+                    continue
+                tables[n] = ptable.model_copy(update={"one_record_per": "row"})
+                self.assumptions.append(
+                    {
+                        "kind": "type_choice",
+                        "table": ptable.label,
+                        "message": f"Each row of {source.sheet} stays one of your "
+                        f"{ptable.label.lower()}: rows with the same name hold different "
+                        f"{differing}, so joining them would lose some of your file.",
+                    }
+                )
+        self.proposal = self.proposal.model_copy(update={"tables": tables})
+
+    def _find_source_quietly(self, table: ProposedTable) -> SourceSheet | None:
+        flags = list(self.flags)
+        try:
+            return self._find_source(table)
+        finally:
+            self.flags = flags
+
     def build(self) -> BuildResult:
+        self._keep_every_row()
         tables_doc: list[dict[str, Any]] = []
         plan: dict[str, dict[str, Any]] = {}
         table_keys: set[str] = set()
@@ -735,6 +792,47 @@ _KIND_WORDS = {
     "datetime": "dates and times",
     "enum": "a fixed list of choices",
 }
+
+
+def _differs_within_name(ptable: ProposedTable, source: SourceSheet | None) -> str | None:
+    """The first column (other than the name) whose values differ between rows sharing a
+    name, a blank counting as a value; None when every name's rows agree."""
+    if source is None or ptable.one_record_per != "distinct_title" or not source.rows:
+        return None
+    title = next((f for f in ptable.fields if f.role == "title" and f.source_column), None)
+    if title is None or title.source_column not in source.headers:
+        return None
+    t = source.headers.index(title.source_column)
+    for f in ptable.fields:
+        if f is title or not f.source_column or f.source_column not in source.headers:
+            continue
+        i = source.headers.index(f.source_column)
+        seen: dict[str, str] = {}
+        for row in source.rows:
+            name = cells.normalize_key(cells.clean_text(row[t] if t < len(row) else ""))
+            if not name:
+                continue
+            value = cells.clean_text(row[i] if i < len(row) else "").casefold()
+            if seen.setdefault(name, value) != value:
+                return f.label
+    return None
+
+
+def missed_sheets(proposal: Proposal, sources: list[SourceSheet]) -> list[SourceSheet]:
+    """Sheets of records no table reads and the design doesn't say it left out."""
+    read = {(_norm(t.source_file), _norm(t.source_sheet)) for t in proposal.tables}
+    read_sheets = {_norm(t.source_sheet) for t in proposal.tables if t.source_sheet}
+    left_out = [_norm(text.split(":", 1)[0]) for text in proposal.left_out_sheets]
+    out = []
+    for s in sources:
+        if len(s.rows) < 2 or len(s.headers) < 2:
+            continue
+        if (_norm(s.file), _norm(s.sheet)) in read or _norm(s.sheet) in read_sheets:
+            continue
+        if _norm(s.sheet) in left_out:
+            continue
+        out.append(s)
+    return out
 
 
 def build_ssd(proposal: Proposal, sources: list[SourceSheet], *, currency: str) -> BuildResult:

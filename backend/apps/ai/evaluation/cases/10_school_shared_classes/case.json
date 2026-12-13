@@ -139,6 +139,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A private secondary school's student register.",
+    "left_out_sheets": [],
     "confidence": 0.9,
     "assumptions": [],
     "tables": [

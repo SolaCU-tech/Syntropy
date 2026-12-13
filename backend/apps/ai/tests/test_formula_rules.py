@@ -480,3 +480,29 @@ def test_misses_no_single_value_explains_are_still_asked(rows):
     built = _orders_build(rows)
     assert "rule" not in field(built.document, "Orders", "Balance")
     assert [f for f in built.flags if f.get("kind") == "rule_mismatch"]
+
+
+def test_a_sheet_of_records_is_never_left_out_silently():
+    from apps.ai.proposal import missed_sheets
+
+    sources = [
+        _sheet("Items", ITEMS, [["Plan", "100", "h"], ["Build", "200", "h"]]),
+        _sheet(
+            "Jobs", JOBS, [["J1", "Plan", "2", "100", "200"], ["J2", "Build", "1", "200", "200"]]
+        ),
+        _sheet("Totals", ["What", "Amount"], [["All jobs", "400"], ["Hours", "3"]]),
+    ]
+    proposal = Proposal.model_validate(
+        {
+            "tables": [
+                {
+                    "label": "Jobs",
+                    "source_file": "book.csv",
+                    "source_sheet": "Jobs",
+                    "fields": [{"label": "Job", "kind": "text", "source_column": "Job"}],
+                }
+            ],
+            "left_out_sheets": ["Totals: sums of the other sheets"],
+        }
+    )
+    assert [s.sheet for s in missed_sheets(proposal, sources)] == ["Items"]

@@ -54,6 +54,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A phone accessories shop recording each sale.",
+    "left_out_sheets": [],
     "confidence": 0.9,
     "assumptions": ["The S/N column is just a row number, so it isn't kept.", "The Notes sheet isn't records."],
     "tables": [
