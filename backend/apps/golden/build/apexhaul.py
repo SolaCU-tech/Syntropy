@@ -123,7 +123,19 @@ def checks(src: Path) -> dict:
         raise SystemExit("ApexHaul: expected the file's cancelled waybills")
     open_one = next(w for w in waybills if w["Balance_Due_NGN"])
     return {
-        "review": {"must": []},
+        "review": {
+            "must": [
+                {
+                    "kind": "orphan_link",
+                    "optional": True,
+                    "message": "'AH-DOC-01'",
+                    "choice": "empty",
+                    "why": "Only a design that links drivers to fleet vehicles asks this. "
+                    "AH-DOC-01 is the one assigned truck tag with no vehicle in Fleet_Vehicles, "
+                    "so the question is correct (Sola, 10 Dec 2026); the driver keeps no truck.",
+                }
+            ]
+        },
         "totals": [
             {
                 "table": "Waybills",
@@ -172,12 +184,10 @@ def checks(src: Path) -> dict:
                     "table": "Clients",
                     "where": {"all": [{"related": by_name, "has": "gt", "value": 1}]},
                     "group_by": [{"field": "Client name"}],
-                    "measures": [{"agg": "count"}],
+                    # One per client, however many rows of the Clients sheet name it.
+                    "measures": [{"agg": "count_distinct", "field": "Client name"}],
                 },
-                "answer": [
-                    [_title_of(clients, n), sum(1 for c in clients if _name(c["Client_Name"]) == n)]
-                    for n in sorted(busy)
-                ],
+                "answer": [[_title_of(clients, n), 1] for n in sorted(busy)],
             },
             {
                 "q": "How many clients still owe on a credit sale?",

@@ -37,6 +37,16 @@ channel, payment method, status. "Sale items" (one row each) has a link field wh
 source_column is the receipt number column and links_to "Sales", the product link, and \
 the per-row numbers (quantity, unit price, discount, amounts). Use the business's own \
 words (Orders and Order items, Invoices and Invoice lines).
+- A sheet where names repeat and the rows sharing a name differ (a client listed once per \
+branch with a different city, tier or credit limit on each row) holds two things: the name \
+and its rows. Split it. The name table (e.g. "Clients", one_record_per = "distinct_title", \
+title read from the name column) holds only the columns "same_within" lists for that name \
+column (one value per name: email, country, totals); other sheets link to it by name. The \
+rows table (e.g. "Client accounts" or "Client branches": use the business's words, \
+one_record_per = "row") has a link field whose source_column is the name column and \
+links_to the name table, plus every column that differs between rows of a name. Never make \
+a distinct_title table alone from such a sheet: that keeps the first row of each name and \
+loses the rest. Say what you split, and why, in assumptions.
 - Every field read from a file names its source_column exactly as the header is written. \
 Fields with no column (useful for future entry) have source_column null.
 - A value that can differ from row to row (the price charged, the quantity, the amount) \
@@ -86,8 +96,9 @@ rows. Where they differ, trust the facts. A column with "unique": false has repe
 it is never unique. "all_values" lists every value of a column: use all of them as enum options. \
 "same_within" lists columns that hold one value per name: rows sharing a name are parts of one \
 thing (a company's branches), so a number repeated on each of them belongs to the name, not to \
-each row; say so in assumptions. "matches" tells how many values of one column appear in a \
-column of another sheet: use it to choose links, and mention values that aren't found.
+each row: it goes on the name table when you split the sheet (see above). "matches" tells \
+how many values of one column appear in a column of another sheet: use it to choose links, \
+and mention values that aren't found.
 - "investigation" lists the checks you asked for on the whole file and their answers. \
 Follow them over the samples, and cite them in assumptions by id with the number that \
 decided it, e.g. "Client name is not unique: 54 names on 80 rows (c2)".
