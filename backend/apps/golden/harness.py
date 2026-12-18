@@ -17,7 +17,7 @@ import json
 import re
 import time
 from contextlib import ExitStack
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -60,6 +60,9 @@ class Case:
     qa_checks: list[dict[str, Any]] = field(default_factory=list)
     # The AI's explanations of rows a rule doesn't fit (ADR-34 phase 6, ``explain.json``).
     explain: dict[str, Any] = field(default_factory=lambda: {"explanations": []})
+    # The design expected.json was written against, when the run replays another one
+    # (``with_design``). None: ``proposal`` is that design.
+    reference: dict[str, Any] | None = None
 
     def file_bytes(self) -> dict[str, bytes]:
         return {name: (self.dir / "files" / name).read_bytes() for name in self.files}
@@ -82,6 +85,20 @@ def load_case(slug: str, *, holdout: bool = False) -> Case:
         investigate=_optional(path / "investigate.json"),
         qa_checks=_optional(path / "qa_checks.json"),
         explain=_optional(path / "explain.json") or {"explanations": []},
+    )
+
+
+def with_design(case: Case, folder: Path) -> Case:
+    """The case replaying another design: the AI's answers saved by ``run_golden --live
+    --save-design`` (folder/proposal.json, and investigate, qa_checks, explain when there).
+    The expected answers stay, matched to that design by sheet and column."""
+    return replace(
+        case,
+        reference=case.reference or case.proposal,
+        proposal=json.loads((folder / "proposal.json").read_text(encoding="utf-8")),
+        investigate=_optional(folder / "investigate.json"),
+        qa_checks=_optional(folder / "qa_checks.json"),
+        explain=_optional(folder / "explain.json") or {"explanations": []},
     )
 
 

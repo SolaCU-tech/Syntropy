@@ -9,7 +9,10 @@ design as the case's recording, for when a prompt change makes the old one out o
 Markdown table; ``--save-baseline`` writes each case's question count as its new baseline.
 ``--holdout`` runs the held-out cases (``apps/golden/holdout``), which nothing is tuned on.
 ``--save-design DIR`` (with ``--live``) writes what the AI answered (design, checks,
-explanations) to ``DIR/<case>/`` without touching the recordings, to look at a live run.
+explanations, and the query the live Ask built for each question) to ``DIR/<case>/``
+without touching the recordings, to look at a live run. ``--design DIR`` replays such a saved
+design instead of the recording; tables and fields are matched to expected.json by the sheet
+and column they read, so a design that names them differently is still checked.
 ``--patches-off`` switches off the special cases ADR-34 phase 7 may retire (``patches.py``).
 
 Nothing is kept: each case runs inside a database transaction that is rolled back.
@@ -25,7 +28,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.golden import scorecard
-from apps.golden.harness import CASES_DIR, case_slugs, journey, load_case
+from apps.golden.harness import CASES_DIR, case_slugs, journey, load_case, with_design
 from apps.golden.patches import PATCHES, patches_off
 
 
@@ -55,6 +58,12 @@ class Command(BaseCommand):
             help="With --live: write the AI's answers to DIR/<case>/ (recordings untouched).",
         )
         parser.add_argument(
+            "--design",
+            metavar="DIR",
+            help="Replay the AI's answers saved in DIR/<case>/ by --save-design, instead of "
+            "the case's recording.",
+        )
+        parser.add_argument(
             "--patches-off",
             action="store_true",
             help="Switch off the special cases ADR-34 may retire, to see what still passes.",
@@ -79,6 +88,10 @@ class Command(BaseCommand):
             raise CommandError("--record saves what the live AI said: add --live.")
         if opts["save_design"] and not opts["live"]:
             raise CommandError("--save-design saves what the live AI said: add --live.")
+        if opts["design"] and (opts["live"] or opts["record"] or opts["save_baseline"]):
+            raise CommandError(
+                "--design replays a saved design: drop --live, --record and --save-baseline."
+            )
         if opts["patches_off"] and opts["save_baseline"]:
             raise CommandError("The baseline is for the real code: drop --patches-off.")
         if opts["patches_off"]:
@@ -89,6 +102,11 @@ class Command(BaseCommand):
         results = []
         for slug in slugs:
             case = load_case(slug, holdout=holdout)
+            if opts["design"]:
+                folder = Path(opts["design"]) / slug
+                if not (folder / "proposal.json").exists():
+                    raise CommandError(f"No saved design at {folder / 'proposal.json'}")
+                case = with_design(case, folder)
             result = None
             try:
                 with transaction.atomic(), ExitStack() as stack:
@@ -111,7 +129,8 @@ class Command(BaseCommand):
             if opts["save_design"] and result.recorded.get("proposal"):
                 folder = Path(opts["save_design"]) / slug
                 folder.mkdir(parents=True, exist_ok=True)
-                for name in ("proposal", "investigate", "qa_checks", "explain"):
+                # "ask": the query the live Ask built for each question, to see what it did.
+                for name in ("proposal", "investigate", "qa_checks", "explain", "ask"):
                     if result.recorded.get(name):
                         (folder / f"{name}.json").write_text(
                             json.dumps(result.recorded[name], indent=1, ensure_ascii=False) + "\n",
