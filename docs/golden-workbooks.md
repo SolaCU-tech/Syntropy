@@ -93,7 +93,9 @@ A live design rarely names things like the recording ("Freight Waybills" for "Wa
 `expected.json`'s tables and fields are found by the sheet and column they read, never by
 name. A link where the recording had text is fine for an identifier column: its values are
 checked against the linked records' names. A recorded Ask query that matched names as text
-follows the link instead when the design has one.
+follows the link instead when the design has one. When a sheet of repeated names is split
+into a name table and a rows table (ADR-35), the expected rows are checked on the rows table,
+and the columns kept on the name table are read through each row's link.
 
 ## Special cases ADR-34 may retire (phase 7)
 

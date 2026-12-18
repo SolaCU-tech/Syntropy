@@ -4885,14 +4885,15 @@
     ],
     "measures": [
      {
-      "agg": "count"
+      "agg": "count_distinct",
+      "field": "Client name"
      }
     ]
    },
    "answer": [
     [
      "Adebayo Danladi Enterprises",
-     2
+     1
     ],
     [
      "BUA Foods Haulage Division",
@@ -4908,7 +4909,7 @@
     ],
     [
      "Folake Danladi Enterprises",
-     2
+     1
     ],
     [
      "FrieslandCampina WAMCO",
@@ -4932,7 +4933,7 @@
     ],
     [
      "Ngozi Danladi Enterprises",
-     2
+     1
     ],
     [
      "Nigerian Breweries Supply Chain",
@@ -4944,7 +4945,7 @@
     ],
     [
      "Oluwaseun Danladi Enterprises",
-     2
+     1
     ],
     [
      "Seplat Energy Supply Base",
