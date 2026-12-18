@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from dataclasses import dataclass
+from dataclasses import field as dc_field
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from unittest import mock
@@ -43,6 +45,66 @@ def run_checks(run: Run) -> None:
         Workspace(run).check_all()
 
 
+# --- Matching a different design ------------------------------------------------------------
+
+
+@dataclass
+class DesignMap:
+    """How the design expected.json was written against (the case's recorded proposal) maps
+    onto the design the run actually built. A live design names tables and fields its own way
+    ("Freight Waybills" for "Waybills"), so they are matched by the sheet and column they are
+    read from, never by their names. Labels are compared with ``_text``."""
+
+    tables: dict[str, str] = dc_field(default_factory=dict)  # expected table -> actual
+    fields: dict[tuple[str, str], str] = dc_field(default_factory=dict)  # -> actual field
+
+    def table(self, label: str) -> str:
+        return self.tables.get(_text(label), label)
+
+    def field(self, table: str, label: str) -> str:
+        return self.fields.get((_text(table), _text(label)), label)
+
+
+def design_map(reference: dict[str, Any], actual: dict[str, Any]) -> DesignMap:
+    out = DesignMap()
+    actual_tables = actual.get("tables", [])
+    for ref in reference.get("tables", []):
+        sheet = _text(ref.get("source_sheet") or "")
+        if not sheet:
+            continue
+        same_sheet = [t for t in actual_tables if _text(t.get("source_sheet") or "") == sheet]
+        if not same_sheet:
+            continue
+        # Several tables can read one sheet (receipts and their items): the same way of
+        # reading it wins, then the same name.
+        same_sheet.sort(
+            key=lambda t: (
+                t.get("one_record_per", "row") != ref.get("one_record_per", "row"),
+                _text(t.get("label", "")) != _text(ref.get("label", "")),
+            )
+        )
+        match = same_sheet[0]
+        out.tables[_text(ref["label"])] = match["label"]
+        by_column = {
+            _text(f["source_column"]): f["label"]
+            for f in match.get("fields", [])
+            if f.get("source_column")
+        }
+        for f in ref.get("fields", []):
+            found = by_column.get(_text(f.get("source_column") or ""))
+            if found:
+                out.fields[(_text(ref["label"]), _text(f["label"]))] = found
+    return out
+
+
+def actual_design(run: Run) -> DesignMap:
+    """The map from the case's recorded design to the one this run built."""
+    from apps.ingestion.models import GenerationJob
+
+    job = GenerationJob.objects.filter(workspace_id=run.ws).latest("created_at")
+    return design_map(run.case.reference or run.case.proposal, job.proposal or {})
+
+
 # --- Review --------------------------------------------------------------------------------
 
 
@@ -69,6 +131,7 @@ def review(run: Run) -> None:
     document = registry.to_document(job.draft)
     labels = {t["id"]: t["label"] for t in document["tables"]}
     fields = {f["id"]: (t["label"], f["label"]) for t in document["tables"] for f in t["fields"]}
+    names = actual_design(run)
     expected = list(run.case.expected.get("review", {}).get("must", []))
     items = [
         i
@@ -100,8 +163,9 @@ def review(run: Run) -> None:
                 and (
                     ("table" not in e and e.get("optional") and e.get("message"))
                     or (
-                        _text(e.get("table", "")) == _text(table)
-                        and _text(e.get("field", "")) == _text(field)
+                        _text(names.table(e.get("table", ""))) == _text(table)
+                        and _text(names.field(e.get("table", ""), e.get("field", "")))
+                        == _text(field)
                     )
                 )
                 and (not e.get("message") or _text(e["message"]) in _text(item.message))
@@ -195,19 +259,28 @@ class Workspace:
         self.tables = {_text(t.label): t for t in self.ssd.tables}
         self.rel_by_field = {r.from_field: r for r in self.ssd.relationships}
         self._records: dict[str, list] = {}
+        self.names = actual_design(run)
+        # Actual table ID -> the expected answers' name for it, to find its fields.
+        self.expected_name: dict[str, str] = {}
 
     # Lookups
 
     def table(self, label: str):
-        t = self.tables.get(_text(label))
+        t = self.tables.get(_text(label)) or self.tables.get(_text(self.names.table(label)))
         if t is None:
             self.r.check(False, f"Table {label!r} is missing from the workspace")
+            return None
+        self.expected_name.setdefault(t.id, label)
         return t
 
     def field(self, table, label: str):
-        for f in table.fields:
-            if _text(f.label) == _text(label):
-                return f
+        wanted = [label]
+        if table.id in self.expected_name:
+            wanted.append(self.names.field(self.expected_name[table.id], label))
+        for name in wanted:
+            for f in table.fields:
+                if _text(f.label) == _text(name):
+                    return f
         return None
 
     def records(self, table) -> list:
@@ -296,8 +369,10 @@ class Workspace:
         for label in spec.get("text", []):
             f = self.field(table, spec.get("renamed", {}).get(label, label))
             if f is not None:
+                # A link to the records it names keeps the codes too (its values are
+                # checked against the linked titles below).
                 r.check(
-                    self.kind(f) == "text",
+                    self.kind(f) == "text" or f.id in self.rel_by_field,
                     f"{table.label}.{f.label} names things (codes, numbers, phones) but is "
                     f"{self.kind(f)}, not text",
                 )
@@ -416,6 +491,12 @@ class Workspace:
             for name, t in (("link", other), ("on", other), ("to", table)):
                 if rel.get(name):
                     out_rel[name] = self.ref(t, rel[name])
+            # Matched by name in the recorded design, but a link to the base table in this
+            # one: follow the link.
+            link = self.rel_by_field.get(out_rel.get("on", ""))
+            if link is not None and link.to_table == table.id:
+                out_rel["link"] = out_rel.pop("on")
+                out_rel.pop("to", None)
             if rel.get("where"):
                 inner = self.to_ast({"table": other.label, "where": rel["where"]})
                 out_rel["where"] = inner["where"]
@@ -495,13 +576,16 @@ class Workspace:
     def check_ask(self) -> None:
         for item in self.expected.get("ask", []):
             question = item["q"]
-            try:
-                contract = _contract(self.to_ast(item["query"]), item)
-            except KeyError as exc:
-                self.r.check(
-                    False, f"Ask {question!r}: recorded query names {exc} which isn't there"
-                )
-                continue
+            if self.run.live:
+                contract = None  # the live AI writes its own query
+            else:
+                try:
+                    contract = _contract(self.to_ast(item["query"]), item)
+                except KeyError as exc:
+                    self.r.check(
+                        False, f"Ask {question!r}: recorded query names {exc} which isn't there"
+                    )
+                    continue
             if self.run.live:
                 response = self.run.api("post", "ask/", {"question": question})
             else:

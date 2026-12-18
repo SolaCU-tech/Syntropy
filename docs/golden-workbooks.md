@@ -80,8 +80,20 @@ required (a live design may link tables the recording doesn't). It never counts 
 baseline. An optional question with no `table` is matched by its message alone. Every run,
 live too, keeps emails in memory, so a case's made-up addresses never reach a mail service.
 
-To look at what the live AI designed, add `--save-design DIR`: the design, checks and
-explanations are written to `DIR/<case>/` and the recordings are left alone.
+To look at what the live AI designed, add `--save-design DIR`: the design, checks,
+explanations and the query the live Ask built for each question (`ask.json`) are written to
+`DIR/<case>/` and the recordings are left alone. `--design DIR` replays such a saved design
+(no AI calls), to look into it or check a fix against it:
+
+```
+python manage.py run_golden apexhaul --design live --patches-off
+```
+
+A live design rarely names things like the recording ("Freight Waybills" for "Waybills"), so
+`expected.json`'s tables and fields are found by the sheet and column they read, never by
+name. A link where the recording had text is fine for an identifier column: its values are
+checked against the linked records' names. A recorded Ask query that matched names as text
+follows the link instead when the design has one.
 
 ## Special cases ADR-34 may retire (phase 7)
 
