@@ -9,7 +9,7 @@ from apps.golden.harness import load_case
 
 
 def _live():
-    path = Path(__file__).parent / "data" / "apexhaul_live_design.json"
+    path = Path(__file__).parent / "data" / "live" / "apexhaul-2026-12-13" / "proposal.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 

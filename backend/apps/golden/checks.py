@@ -57,16 +57,20 @@ class DesignMap:
     """How the design expected.json was written against (the case's recorded proposal) maps
     onto the design the run actually built. A live design names tables and fields its own way
     ("Freight Waybills" for "Waybills"), so they are matched by the sheet and column they are
-    read from, never by their names. Labels are compared with ``_text``."""
+    read from, never by their names. Labels are compared with ``_text``. A field can have
+    several candidates: a sheet split in two (ADR-35) puts its columns on both tables."""
 
     tables: dict[str, str] = dc_field(default_factory=dict)  # expected table -> actual
-    fields: dict[tuple[str, str], str] = dc_field(default_factory=dict)  # -> actual field
+    fields: dict[tuple[str, str], list[str]] = dc_field(default_factory=dict)
 
     def table(self, label: str) -> str:
         return self.tables.get(_text(label), label)
 
     def field(self, table: str, label: str) -> str:
-        return self.fields.get((_text(table), _text(label)), label)
+        return self.field_options(table, label)[0]
+
+    def field_options(self, table: str, label: str) -> list[str]:
+        return self.fields.get((_text(table), _text(label))) or [label]
 
 
 def design_map(reference: dict[str, Any], actual: dict[str, Any]) -> DesignMap:
@@ -87,15 +91,15 @@ def design_map(reference: dict[str, Any], actual: dict[str, Any]) -> DesignMap:
                 _text(t.get("label", "")) != _text(ref.get("label", "")),
             )
         )
-        match = same_sheet[0]
-        out.tables[_text(ref["label"])] = match["label"]
-        by_column = {
-            _text(f["source_column"]): f["label"]
-            for f in match.get("fields", [])
-            if f.get("source_column")
-        }
+        out.tables[_text(ref["label"])] = same_sheet[0]["label"]
         for f in ref.get("fields", []):
-            found = by_column.get(_text(f.get("source_column") or ""))
+            column = _text(f.get("source_column") or "")
+            found = [
+                g["label"]
+                for t in same_sheet
+                for g in t.get("fields", [])
+                if column and _text(g.get("source_column") or "") == column
+            ]
             if found:
                 out.fields[(_text(ref["label"]), _text(f["label"]))] = found
     return out
@@ -301,7 +305,7 @@ class Workspace:
     def field(self, table, label: str):
         wanted = [label]
         if table.id in self.expected_name:
-            wanted.append(self.names.field(self.expected_name[table.id], label))
+            wanted += self.names.field_options(self.expected_name[table.id], label)
         for name in wanted:
             for f in table.fields:
                 if _text(f.label) == _text(name):
@@ -649,6 +653,74 @@ class Workspace:
                 ast[name] = q[name]
         return ast
 
+    def to_labels(self, ast: dict[str, Any]) -> dict[str, Any]:
+        """A query in the engine's IDs, written with table and field labels (``to_ast``'s
+        input)."""
+
+        def table_label(tid: str) -> str:
+            t = self.ssd.table_by_id(tid)
+            return t.label if t else tid
+
+        def field_label(table_id: str, fid: str) -> str:
+            t = self.ssd.table_by_id(table_id)
+            f = t.field_by_id(fid) if t else None
+            return f.label if f else fid
+
+        def resolve(item: dict[str, Any], tid: str) -> dict[str, Any]:
+            out = dict(item)
+            t = tid
+            if item.get("via"):
+                hops = []
+                for hop in item["via"]:
+                    hops.append(field_label(t, hop))
+                    rel = self.rel_by_field.get(hop)
+                    t = rel.to_table if rel else t
+                out["via"] = hops
+            if item.get("field"):
+                out["field"] = field_label(t, item["field"])
+                f = self.ssd.table_by_id(t).field_by_id(item["field"]) if t else None
+                if f is not None and f.options and "value" in item:
+                    labels = {o.key: o.label for o in f.options}
+                    v = item["value"]
+                    out["value"] = (
+                        [labels.get(x, x) for x in v] if isinstance(v, list) else (labels.get(v, v))
+                    )
+            return out
+
+        def related(item: dict[str, Any], base: str) -> dict[str, Any]:
+            rel = dict(item["related"])
+            other = rel["table"]
+            out_rel: dict[str, Any] = {"table": table_label(other)}
+            for name, t in (("link", other), ("on", other), ("to", base)):
+                if rel.get(name):
+                    out_rel[name] = field_label(t, rel[name])
+            if rel.get("where"):
+                out_rel["where"] = where(rel["where"], other)
+            out = {**item, "related": out_rel}
+            if item.get("field"):
+                out["field"] = field_label(other, item["field"])
+            return out
+
+        def where(w: dict[str, Any], tid: str) -> dict[str, Any]:
+            match = "any" if "any" in w else "all"
+            return {
+                match: [related(c, tid) if "related" in c else resolve(c, tid) for c in w[match]]
+            }
+
+        base = ast["table"]
+        out: dict[str, Any] = {"table": table_label(base)}
+        if ast.get("where"):
+            out["where"] = where(ast["where"], base)
+        if ast.get("related"):
+            out["related"] = [related(r, base) for r in ast["related"]]
+        for name in ("group_by", "measures", "select"):
+            if ast.get(name):
+                out[name] = [resolve(i, base) for i in ast[name]]
+        for name in ("order_by", "limit"):
+            if ast.get(name):
+                out[name] = ast[name]
+        return out
+
     def query(self, q: dict[str, Any]) -> dict[str, Any]:
         from apps.query.engine import run_query
 
@@ -706,8 +778,10 @@ class Workspace:
             if self.run.live:
                 contract = None  # the live AI writes its own query
             else:
+                # A replayed live run asks what the live Ask asked (ask.json, by label).
+                query = (self.run.case.ask or {}).get(question) or item["query"]
                 try:
-                    contract = _contract(self.to_ast(item["query"]), item)
+                    contract = _contract(self.to_ast(query), item)
                 except KeyError as exc:
                     self.r.check(
                         False, f"Ask {question!r}: recorded query names {exc} which isn't there"
@@ -718,7 +792,9 @@ class Workspace:
             else:
                 with override_provider(FakeProvider({"ask": contract})):
                     response = self.run.api("post", "ask/", {"question": question})
-            self.r.recorded.setdefault("ask", {})[question] = response.get("query")
+            if response.get("query"):
+                # Saved with labels, so --design can replay it on a fresh build (new IDs).
+                self.r.recorded.setdefault("ask", {})[question] = self.to_labels(response["query"])
             if not self.r.check(
                 response["outcome"] == "answer" and response.get("result"),
                 f"Ask {question!r} didn't answer: "
@@ -768,6 +844,13 @@ class Workspace:
                 for w, g in zip(want, got, strict=False)
             )
 
+        # Another design's Ask may answer the same question in another shape: the 30 clients
+        # themselves for "how many", or each client's name with other columns. The facts must
+        # still agree: as many records, and the same names.
+        other_design = self.run.live or self.run.case.reference is not None
+        if other_design and self._same_records(rows, answer):
+            self.r.checks += 1
+            return
         if not self.r.check(
             len(rows) == len(answer),
             f"{what}: {len(rows)} rows, expected {len(answer)}. "
@@ -800,6 +883,22 @@ class Workspace:
             ):
                 return
             left.remove(match)
+
+    @staticmethod
+    def _same_records(rows: list[list[Any]], answer: list[list[Any]]) -> bool:
+        if len(answer) == 1 and len(answer[0]) == 1 and isinstance(answer[0][0], int):
+            # A count, answered with the records counted.
+            return len(rows) == answer[0][0] and (len(rows) != 1 or len(rows[0]) > 1)
+        names = [w[0] for w in answer if w and isinstance(w[0], str)]
+        if len(names) != len(answer) or len(rows) != len(answer):
+            return False
+        got = [{_text(c) for c in row if isinstance(c, str)} for row in rows]
+        for name in names:
+            hit = next((g for g in got if _text(name) in g), None)
+            if hit is None:
+                return False
+            got.remove(hit)
+        return True
 
     def check_reports(self) -> None:
         from apps.reports.models import Report
@@ -876,6 +975,20 @@ class Workspace:
                         (o.key for o in f.options if _text(o.label) == _text(value)), value
                     )
                 values[f.id] = value
+            # A design may require fields the case doesn't give (a waybill's payment method):
+            # the owner would fill them in, so take the first record's value. Worked-out and
+            # numbered fields fill themselves.
+            first = next(iter(self.records(table)), None)
+            for f in table.fields:
+                if (
+                    f.required
+                    and f.id not in values
+                    and f.rule is None
+                    and not getattr(f, "generated", None)
+                    and first is not None
+                    and first.values.get(f.id) not in (None, "")
+                ):
+                    values[f.id] = first.values[f.id]
             response = self.run.client.post(
                 f"/api/workspaces/{self.run.ws}/tables/{table.id}/records/",
                 {"values": values},

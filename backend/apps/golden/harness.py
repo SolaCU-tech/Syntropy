@@ -63,6 +63,9 @@ class Case:
     # The design expected.json was written against, when the run replays another one
     # (``with_design``). None: ``proposal`` is that design.
     reference: dict[str, Any] | None = None
+    # The queries a live Ask built, by question, written with labels (``ask.json``):
+    # replayed instead of the expected queries when present.
+    ask: dict[str, Any] | None = None
 
     def file_bytes(self) -> dict[str, bytes]:
         return {name: (self.dir / "files" / name).read_bytes() for name in self.files}
@@ -99,6 +102,7 @@ def with_design(case: Case, folder: Path) -> Case:
         investigate=_optional(folder / "investigate.json"),
         qa_checks=_optional(folder / "qa_checks.json"),
         explain=_optional(folder / "explain.json") or {"explanations": []},
+        ask=_optional(folder / "ask.json") or None,
     )
 
 

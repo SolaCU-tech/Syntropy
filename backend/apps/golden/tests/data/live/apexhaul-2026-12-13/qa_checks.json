@@ -1,0 +1,82 @@
+[
+ {
+  "checks": [
+   {
+    "id": "c1",
+    "why": "Check if Base Diesel Cost follows a consistent cost per KM formula.",
+    "check": "try_rule",
+    "sheet": "Freight_Rate_Card",
+    "column": "Base_Diesel_Cost_NGN",
+    "formula": "[Distance_KM] * 110"
+   },
+   {
+    "id": "c2",
+    "why": "Verify that Total Trip Cost equals Base Diesel Cost plus Crew and Toll Cost.",
+    "check": "try_rule",
+    "sheet": "Freight_Rate_Card",
+    "column": "Total_Trip_Cost_NGN",
+    "formula": "[Base_Diesel_Cost_NGN] + [Crew_And_Toll_Cost_NGN]"
+   },
+   {
+    "id": "c3",
+    "why": "Check if Net Freight Revenue correctly calculates loads, rate, and volume discount.",
+    "check": "try_rule",
+    "sheet": "Freight_Waybills",
+    "column": "Net_Freight_Revenue_NGN",
+    "formula": "[Loads_Count] * [Rate_Per_Load_NGN] * (1 - [Volume_Discount_Pct])"
+   },
+   {
+    "id": "c4",
+    "why": "Verify that Balance Due correctly reflects Net Freight Revenue minus Amount Paid.",
+    "check": "try_rule",
+    "sheet": "Freight_Waybills",
+    "column": "Balance_Due_NGN",
+    "formula": "MAX(0, [Net_Freight_Revenue_NGN] - [Amount_Paid_NGN])"
+   },
+   {
+    "id": "c5",
+    "agg": "sum",
+    "why": "Ensure Client Lifetime Freight Spend matches the sum of their Net Freight Revenues in Freight Waybills.",
+    "check": "compare_total",
+    "sheet": "Clients",
+    "column": "Lifetime_Freight_Spend_NGN",
+    "key_column": "Client_Name",
+    "other_sheet": "Freight_Waybills",
+    "other_column": "Net_Freight_Revenue_NGN",
+    "other_key_column": "Client_Name"
+   },
+   {
+    "id": "c6",
+    "agg": "count",
+    "why": "Verify that Total Waybills on Clients matches the count of waybills per client.",
+    "check": "compare_total",
+    "sheet": "Clients",
+    "column": "Total_Waybills",
+    "key_column": "Client_Name",
+    "other_sheet": "Freight_Waybills",
+    "other_column": "Waybill_Number",
+    "other_key_column": "Client_Name"
+   },
+   {
+    "id": "c7",
+    "why": "Check if Outstanding Balance is correctly computed as Waybill Total minus Total Collected.",
+    "check": "try_rule",
+    "sheet": "Credit_Sales",
+    "column": "Outstanding_Balance_NGN",
+    "formula": "MAX(0, [Waybill_Total_NGN] - [Total_Collected_NGN])"
+   },
+   {
+    "id": "c8",
+    "agg": "sum",
+    "why": "Verify that Total Collected on Credit Sales equals the sum of Settlement Amounts in Credit Repayments.",
+    "check": "compare_total",
+    "sheet": "Credit_Sales",
+    "column": "Total_Collected_NGN",
+    "key_column": "Credit_Ref",
+    "other_sheet": "Credit_Repayments",
+    "other_column": "Settlement_Amount_NGN",
+    "other_key_column": "Credit_Ref"
+   }
+  ]
+ }
+]

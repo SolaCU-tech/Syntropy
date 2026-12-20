@@ -99,3 +99,22 @@ def test_names_whose_rows_agree_stay_one_table():
     )
     built = build_ssd(Proposal(tables=[_clients()]), [same], currency="NGN")
     assert set(_labels(built)) == {"Clients"}
+
+
+def test_a_date_or_amount_is_never_unique():
+    """Sola's 20 Dec live run marked dispatch and hire dates unique (no two in the file
+    matched): two trips can still leave on one day."""
+    table = {
+        "label": "Trips",
+        "source_file": "book.xlsx",
+        "source_sheet": "Sales",
+        "fields": [
+            _field("Ref", role="title", unique=True, required=True),
+            _field("Amount", "money", unique=True),
+        ],
+    }
+    built = build_ssd(Proposal(tables=[table]), [SALES], currency="NGN")
+    fields = {f["label"]: f for f in built.document["tables"][0]["fields"]}
+    assert fields["Ref"]["unique"] is True
+    assert not fields["Amount"].get("unique")
+    assert any(a.get("field") == "Amount" for a in built.assumptions)

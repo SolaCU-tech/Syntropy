@@ -72,6 +72,10 @@ use measures as usual (count, or count_distinct of the title field when names re
 - A field with "worked_out" (such as "In stock") is computed from other records and is \
 always current. For how many are in stock, left or on hand now, use it, not the count it \
 starts from.
+- "Owe", "still owe", "unpaid", "outstanding" or "not paid" mean an amount still to pay \
+greater than 0: use the balance, outstanding or amount-due field (gt 0), not a status \
+such as "Overdue", which is only the part past its due date. Use the status only when the \
+owner says "overdue" or "late".
 - "Sales", "sold", "bought" or "spent" without saying money or how many: don't ask. Give \
 both, money first: m0 = sum of the money total field, m1 = count. When the question is \
 about items or products ("sold best", "how many cartons"), the second measure is the sum of \
