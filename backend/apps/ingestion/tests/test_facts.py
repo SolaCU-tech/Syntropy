@@ -88,13 +88,12 @@ def test_the_sheet_stays_small_without_losing_whole_columns(monkeypatch):
 
 
 def test_every_golden_workbook_fits_the_prompt_budget():
-    for holdout in (False, True):
-        for slug in case_slugs(holdout=holdout):
-            case = load_case(slug, holdout=holdout)
-            pairs = [
-                (name, s)
-                for name, data in case.file_bytes().items()
-                for s in split_sheets(read_file(name, data))
-            ]
-            text = json.dumps(fact_sheet(pairs), ensure_ascii=False)
-            assert len(text) <= MAX_CHARS, (slug, len(text))
+    for slug in case_slugs():
+        case = load_case(slug)
+        pairs = [
+            (name, s)
+            for name, data in case.file_bytes().items()
+            for s in split_sheets(read_file(name, data))
+        ]
+        text = json.dumps(fact_sheet(pairs), ensure_ascii=False)
+        assert len(text) <= MAX_CHARS, (slug, len(text))

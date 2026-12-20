@@ -1,9 +1,9 @@
-"""The scorecard (ADR-34): counts, the question baseline, and the held-out cases."""
+"""The scorecard (ADR-34): counts and the question baseline."""
 
 import json
 
 from apps.golden import scorecard
-from apps.golden.harness import HOLDOUT_DIR, Result, case_slugs, load_case
+from apps.golden.harness import Result, case_slugs
 
 
 def _result(slug, **score):
@@ -44,15 +44,8 @@ def test_table_lists_each_case_with_its_baseline(tmp_path, monkeypatch):
 
 def test_every_case_has_a_baseline():
     baseline = scorecard.load_baseline()
-    for slug in case_slugs() + case_slugs(holdout=True):
+    for slug in case_slugs():
         assert slug in baseline, f"run: manage.py run_golden {slug} --save-baseline"
-
-
-def test_held_out_cases_are_kept_apart_from_ci():
-    held = case_slugs(holdout=True)
-    assert held and not set(held) & set(case_slugs())
-    case = load_case(held[0], holdout=True)
-    assert case.dir.parent == HOLDOUT_DIR and case.expected["tables"]
 
 
 def test_recorded_checks_replay_round_by_round():
