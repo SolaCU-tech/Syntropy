@@ -37,6 +37,7 @@ from .operations import (
     AddChoice,
     AddField,
     AddLink,
+    AddReport,
     AddTable,
     ChangeError,
     ConvertToChoice,
@@ -80,6 +81,8 @@ def _check(workspace, doc: dict[str, Any], ops: list[Any]) -> dict[str, Any]:
         message = exc.errors[0]["message"] if exc.errors else str(exc)
         raise ChangeError(f"This change would leave the structure invalid: {message}") from None
     tables = {t["id"]: t for t in after["tables"]}
+    if not any(isinstance(op, STRUCTURE_OPS) for op in ops):
+        _check_reports(workspace, ops)
     for op in ops:
         if isinstance(op, MergeRecords):
             if op.table not in tables:
@@ -242,6 +245,36 @@ def approve(proposal: ChangeProposal, user) -> ChangeProposal:
     return proposal
 
 
+def _check_reports(workspace, ops: list[Any]) -> None:
+    from apps.query.compiler import QueryError
+    from apps.reports.services import check_definition
+
+    for op in ops:
+        if isinstance(op, AddReport):
+            try:
+                check_definition(workspace, op.query, op.date_field)
+            except (QueryError, ValueError) as exc:
+                raise ChangeError(f"The report {op.title} can't run: {exc}") from None
+
+
+def _add_report(workspace, op: AddReport, user) -> str:
+    from apps.storage.schema import active_schema
+
+    report = Report.objects.create(
+        id=op.report_id,
+        workspace=workspace,
+        title=op.title,
+        description=op.description,
+        query=op.query,
+        date_field=op.date_field,
+        default_period=op.default_period,
+        chart=op.chart,
+        schema_version=active_schema(workspace).version.number,
+        created_by=user,
+    )
+    return str(report.id)
+
+
 def _plain(exc: Exception) -> str:
     message = getattr(exc, "message", None)
     if isinstance(message, str) and message:
@@ -272,6 +305,7 @@ def _apply(proposal: ChangeProposal, user) -> dict[str, Any]:
     replaced: list[dict[str, Any]] = []
     merged: list[dict[str, Any]] = []
     converted: list[dict[str, Any]] = []
+    reports: list[str] = []
     for op in ops:
         if isinstance(op, ConvertToChoice):
             converted.append({**convert.apply_choice(store, op), "original": originals[op.field]})
@@ -298,7 +332,15 @@ def _apply(proposal: ChangeProposal, user) -> dict[str, Any]:
                     )
         elif isinstance(op, MergeRecords):
             merged.append(_merge(store, op, user))
-    return {"filled": filled, "replaced": replaced, "merged": merged, "converted": converted}
+        elif isinstance(op, AddReport):
+            reports.append(_add_report(workspace, op, user))
+    return {
+        "filled": filled,
+        "replaced": replaced,
+        "merged": merged,
+        "converted": converted,
+        "reports": reports,
+    }
 
 
 def _merge(store, op: MergeRecords, user) -> dict[str, Any]:
@@ -466,6 +508,14 @@ def blockers(proposal: ChangeProposal) -> list[str]:
     for item in (proposal.undo or {}).get("merged", []):
         if not store.queryset(item["table"]).filter(id=item["keep"]).exists():
             reasons.append("The record that was kept has been deleted since.")
+    applied = proposal.applied_at
+    for report in Report.objects.filter(
+        workspace=workspace, id__in=(proposal.undo or {}).get("reports", [])
+    ):
+        if applied and report.updated_at > applied + timedelta(seconds=5):
+            reasons.append(
+                f"The report {report.title} was changed since; delete it from Reports instead."
+            )
     return list(dict.fromkeys(reasons))
 
 
@@ -502,6 +552,9 @@ def undo(proposal: ChangeProposal, user) -> ChangeProposal:
                 kept += 1
         for item in reversed((proposal.undo or {}).get("merged", [])):
             kept += _unmerge(store, item, user)
+        Report.objects.filter(
+            workspace=workspace, id__in=(proposal.undo or {}).get("reports", [])
+        ).delete()
         structure = [op for op in ops if isinstance(op, STRUCTURE_OPS)]
         if structure:
             _version, doc = _document(workspace)

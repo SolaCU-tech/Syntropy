@@ -1585,6 +1585,8 @@ export interface components {
             readonly can_undo: boolean;
             /** @description Why it can't be undone now, in plain words. */
             readonly undo_blockers: string[];
+            /** @description The report an applied report idea saved. */
+            readonly report_id: string | null;
         };
         /**
          * @description * `structure` - Structure change

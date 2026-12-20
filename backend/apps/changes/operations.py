@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import copy
 from typing import Annotated, Any, Literal
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -143,6 +144,19 @@ class ConvertToLink(_Op):
     create: list[NewRecord] = Field(default_factory=list, max_length=200)
 
 
+class AddReport(_Op):
+    """A saved report (a report idea). Undo removes it again."""
+
+    op: Literal["add_report"] = "add_report"
+    title: Label
+    description: str = Field(default="", max_length=300)
+    query: dict[str, Any]
+    date_field: dict[str, Any] | None = None
+    default_period: str = Field(default="all", max_length=20)
+    chart: Literal["auto", "line", "bar", "number", "table"] = "auto"
+    report_id: str | None = None
+
+
 Operation = Annotated[
     AddField
     | AddChoice
@@ -151,7 +165,8 @@ Operation = Annotated[
     | SetValues
     | MergeRecords
     | ConvertToChoice
-    | ConvertToLink,
+    | ConvertToLink
+    | AddReport,
     Field(discriminator="op"),
 ]
 
@@ -193,6 +208,8 @@ def assign_ids(ops: list[Any]) -> list[Any]:
             op.relationship_id = op.relationship_id or new_id("relationship")
         elif isinstance(op, ConvertToLink):
             op.relationship_id = op.relationship_id or new_id("relationship")
+        elif isinstance(op, AddReport):
+            op.report_id = op.report_id or str(uuid4())
     return ops
 
 

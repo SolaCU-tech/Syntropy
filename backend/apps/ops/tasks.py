@@ -39,6 +39,10 @@ def cleanup() -> dict[str, int]:
     # Delivery logs are for troubleshooting, not history: keep 90 days.
     old_logs = EmailLog.objects.filter(created_at__lt=timezone.now() - timedelta(days=90))
     removed["old_email_logs"] = old_logs.delete()[0]
+    from apps.changes.reportideas import forget_old
+
+    # Ask questions are kept 90 days, for report ideas (apps/changes/reportideas.py).
+    removed["old_ask_questions"] = forget_old()
     # Phase 4 adds uploads and onboarding drafts; their expiry rules plug in here:
     # expired uploads after 30 days, onboarding drafts untouched for 30 days.
     removed["expired_uploads"] = 0
@@ -83,11 +87,15 @@ def suggest_all() -> int:
 @workspace_job("syntropy.changes.suggest_workspace")
 def suggest_workspace(workspace: Workspace) -> dict[str, object]:
     """Check one workspace's data and add the fixes it finds to its Suggestions feed."""
-    from apps.changes import arrange, quality
+    from apps.changes import arrange, quality, reportideas
     from apps.changes.engine import wake_later
 
     woke = wake_later(workspace)
-    made = quality.suggest(workspace) + arrange.suggest(workspace, ai=True)
+    made = (
+        quality.suggest(workspace)
+        + arrange.suggest(workspace, ai=True)
+        + reportideas.suggest(workspace)
+    )
     return {"workspace_id": str(workspace.id), "suggestions": len(made), "back": woke}
 
 

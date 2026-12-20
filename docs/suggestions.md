@@ -29,6 +29,12 @@ Each night at 01:15 UTC ("Nightly suggestions"), and when someone presses "Check
 | Notes that keep saying "Label: value" | A new field, filled from the notes |
 | Phrases that recur in notes (AI, weekly) | A new yes/no or number field, checked against the records first |
 
+| A table with records that no report reads | One report that fits it (money by month, by what it links to, or a count by a list of choices) |
+| A list of choices no report groups by | A count by it |
+| An Ask question asked on 3+ different days in 60 days | Save it as a report; its date range becomes the report's period |
+
+Answered Ask questions are kept 90 days for this (question text and its query only).
+
 Missing values, odd numbers, dates and codes, repeated names and Needs check records are shown
 on the Data quality tab, linked to the records, because they need a person.
 
