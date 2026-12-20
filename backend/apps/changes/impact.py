@@ -12,7 +12,17 @@ from typing import Any
 from apps.reports.models import Report
 from apps.storage.models import BusinessRecord, RecordRelationship
 
-from .operations import AddChoice, AddField, AddLink, AddTable, MergeRecords, SetValues, dump
+from .operations import (
+    AddChoice,
+    AddField,
+    AddLink,
+    AddTable,
+    ConvertToChoice,
+    ConvertToLink,
+    MergeRecords,
+    SetValues,
+    dump,
+)
 
 MAX_EXAMPLES = 10
 
@@ -105,6 +115,60 @@ def preview(workspace, before: dict[str, Any], after: dict[str, Any], ops: list[
             writes.setdefault(op.table, set()).update(records)
             for c in op.changes[:MAX_EXAMPLES]:
                 pending_examples.append((op.table, c.record, c.field, c.before, c.after))
+        elif isinstance(op, ConvertToChoice):
+            table = tables_after[op.table]
+            field = next(f for f in table["fields"] if f["id"] == op.field)
+            touched[op.table] = None
+            rows = _rows_with(workspace, op.table, op.field)
+            labels = {o.key: o.label for o in op.options}
+            shown = ", ".join(o.label for o in op.options[:8])
+            more = len(op.options) - 8
+            lines.append(
+                f"Turns {field['label']} in {table['label']} into a list of choices: {shown}"
+                + (f" and {more} more." if more > 0 else ".")
+            )
+            lines.append(
+                f"{len(rows):,} records keep their {field['label']}, now picked from the list."
+            )
+            forms.append(
+                f"The {_one(table['label'])} form shows {field['label']} as a list to pick from."
+            )
+            writes.setdefault(op.table, set()).update(rid for rid, _v in rows)
+            respelled = [
+                (rid, v)
+                for rid, v in rows
+                if isinstance(v, str) and labels.get(op.mapping.get(_norm(v), "")) not in (v, None)
+            ]
+            for rid, v in respelled[:MAX_EXAMPLES]:
+                pending_examples.append((op.table, rid, op.field, v, labels[op.mapping[_norm(v)]]))
+            if respelled:
+                lines.append(
+                    f"{len(respelled):,} of them were spelled another way and get the "
+                    "list's spelling."
+                )
+        elif isinstance(op, ConvertToLink):
+            table = tables_after[op.table]
+            target = tables_after[op.to_table]
+            field = next(f for f in table["fields"] if f["id"] == op.field)
+            touched[op.table] = None
+            rows = _rows_with(workspace, op.table, op.field)
+            lines.append(
+                f"Turns {field['label']} in {table['label']} into a link to {target['label']}. "
+                f"{len(rows):,} records are linked to the {_one(target['label'])} with the "
+                "same name."
+            )
+            if op.create:
+                names = ", ".join(n.name for n in op.create[:8])
+                more = len(op.create) - 8
+                lines.append(
+                    f"Adds {len(op.create):,} {target['label']} records for names that aren't "
+                    f"there yet: {names}" + (f" and {more} more." if more > 0 else ".")
+                )
+            forms.append(
+                f"The {_one(table['label'])} form lets you pick {field['label']} from "
+                f"{target['label']}."
+            )
+            writes.setdefault(op.table, set()).update(rid for rid, _v in rows)
         elif isinstance(op, MergeRecords):
             table = tables_after[op.table]
             touched[op.table] = None
@@ -188,6 +252,23 @@ def preview(workspace, before: dict[str, Any], after: dict[str, Any], ops: list[
         "examples": examples,
         "operations": dump(ops),
     }
+
+
+def _norm(text: Any) -> str:
+    from .quality import norm
+
+    return norm(text)
+
+
+def _rows_with(workspace, table_id: str, field_id: str) -> list[tuple[str, Any]]:
+    """(record ID, value) for the table's records that have a value in the field."""
+    return [
+        (str(rid), (data or {}).get(field_id))
+        for rid, data in BusinessRecord.objects.filter(
+            workspace=workspace, table_id=table_id, data__has_key=field_id
+        ).values_list("id", "data")
+        if (data or {}).get(field_id) not in (None, "")
+    ]
 
 
 def _names(workspace, tables: dict[str, dict[str, Any]], ids: set[str]) -> dict[str, str]:

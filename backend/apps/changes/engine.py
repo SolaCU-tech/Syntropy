@@ -28,15 +28,19 @@ from apps.schema_registry.ssd import SSDValidationError
 from apps.storage.models import BusinessRecord, RecordRelationship
 from apps.storage.store import get_record_store
 
+from . import convert
 from . import impact as impact_mod
 from .models import ChangeProposal
 from .operations import (
+    CONVERSIONS,
     STRUCTURE_OPS,
     AddChoice,
     AddField,
     AddLink,
     AddTable,
     ChangeError,
+    ConvertToChoice,
+    ConvertToLink,
     MergeRecords,
     SetValues,
     added_ids,
@@ -249,8 +253,13 @@ def _apply(proposal: ChangeProposal, user) -> dict[str, Any]:
     workspace = proposal.workspace
     ops = parse(proposal.operations)
     structure = [op for op in ops if isinstance(op, STRUCTURE_OPS)]
+    originals: dict[str, dict[str, Any]] = {}
     if structure:
         _version, doc = _document(workspace)
+        for op in ops:
+            if isinstance(op, CONVERSIONS):
+                table = next(t for t in doc["tables"] if t["id"] == op.table)
+                originals[op.field] = next(f for f in table["fields"] if f["id"] == op.field)
         after = _check(workspace, doc, ops)
         try:
             draft = registry.create_draft(workspace, after, created_by=user)
@@ -262,7 +271,14 @@ def _apply(proposal: ChangeProposal, user) -> dict[str, Any]:
     filled: dict[str, list[str]] = {}
     replaced: list[dict[str, Any]] = []
     merged: list[dict[str, Any]] = []
+    converted: list[dict[str, Any]] = []
     for op in ops:
+        if isinstance(op, ConvertToChoice):
+            converted.append({**convert.apply_choice(store, op), "original": originals[op.field]})
+        elif isinstance(op, ConvertToLink):
+            converted.append(
+                {**convert.apply_link(store, op, user), "original": originals[op.field]}
+            )
         if isinstance(op, AddField | AddLink) and op.fill:
             field_id = op.field.field_id if isinstance(op, AddField) else op.field_id
             for rid, value in op.fill.items():
@@ -282,7 +298,7 @@ def _apply(proposal: ChangeProposal, user) -> dict[str, Any]:
                     )
         elif isinstance(op, MergeRecords):
             merged.append(_merge(store, op, user))
-    return {"filled": filled, "replaced": replaced, "merged": merged}
+    return {"filled": filled, "replaced": replaced, "merged": merged, "converted": converted}
 
 
 def _merge(store, op: MergeRecords, user) -> dict[str, Any]:
@@ -389,7 +405,7 @@ def blockers(proposal: ChangeProposal) -> list[str]:
     filled = {f: set(ids) for f, ids in (proposal.undo or {}).get("filled", {}).items()}
     _version, doc = _document(workspace)
     reasons: list[str] = []
-    ids = added["tables"] | added["fields"]
+    ids = added["tables"] | added["fields"] | added["relationships"]
 
     if ids:
         for report in Report.objects.filter(workspace=workspace):
@@ -490,12 +506,32 @@ def undo(proposal: ChangeProposal, user) -> ChangeProposal:
         if structure:
             _version, doc = _document(workspace)
             added = added_ids(ops)
+            converted = (proposal.undo or {}).get("converted", [])
+            labels = _choice_labels(doc, converted)
+            link_texts = {
+                item["field"]: convert.undo_link_links(store, item)
+                for item in converted
+                if item["op"] == "convert_to_link"
+            }
             _strip_values(workspace, ops)
             RecordRelationship.objects.filter(
                 workspace=workspace, relationship_id__in=list(added["relationships"])
             ).delete()
-            draft = registry.create_draft(workspace, remove_structure(doc, ops), created_by=user)
+            rest = remove_structure(doc, ops)
+            for item in converted:
+                table = next(t for t in rest["tables"] if t["id"] == item["table"])
+                table["fields"] = [
+                    item["original"] if f["id"] == item["field"] else f for f in table["fields"]
+                ]
+            draft = registry.create_draft(workspace, rest, created_by=user)
             registry.publish(draft, published_by=user)
+            store = get_record_store(workspace)
+            for item in converted:
+                convert.restore_reports(workspace, item.get("reports", {}))
+                if item["op"] == "convert_to_choice":
+                    convert.undo_choice(store, item, labels.get(item["field"], {}))
+                else:
+                    convert.undo_link_values(store, item, link_texts[item["field"]], user)
         proposal.status = ChangeProposal.Status.UNDONE
         proposal.undone_at = timezone.now()
         proposal.save(update_fields=["status", "undone_at", "updated_at"])
@@ -531,6 +567,17 @@ def _unmerge(store, item: dict[str, Any], user) -> int:
         ):
             kept += 1
     return kept
+
+
+def _choice_labels(doc: dict[str, Any], converted: list[dict[str, Any]]) -> dict[str, dict]:
+    out: dict[str, dict[str, str]] = {}
+    for item in converted:
+        if item["op"] != "convert_to_choice":
+            continue
+        table = next(t for t in doc["tables"] if t["id"] == item["table"])
+        field = next(f for f in table["fields"] if f["id"] == item["field"])
+        out[item["field"]] = {o["key"]: o["label"] for o in field.get("options", [])}
+    return out
 
 
 def _strip_values(workspace, ops: list[Any]) -> None:

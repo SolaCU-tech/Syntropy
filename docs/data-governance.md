@@ -22,7 +22,9 @@ Syntropy is the controller. The privacy notice names the Nigeria Data Protection
 | Error reports (Sentry) | Sentry's plan default (30 to 90 days) | Deleted by Sentry |
 
 What goes to the AI provider (Gemini): column profiles and up to a few sample rows during setup;
-only the structure (table and field names) for Ask. Use a paid Gemini key before real customer
+only the structure (table and field names) for Ask; and, at most once a week for the
+Suggestions feed, the structure plus the phrases that recur in notes fields with their counts
+(never whole records; off with `ARRANGE_AI=false`). Use a paid Gemini key before real customer
 data, because free-tier prompts are used by Google.
 
 ## Deleting
