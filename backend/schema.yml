@@ -501,6 +501,266 @@ paths:
               schema:
                 $ref: '#/components/schemas/AskExamples'
           description: ''
+  /api/workspaces/{workspace_id}/changes/:
+    get:
+      operationId: changes_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - data_fix
+          - report
+          - structure
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - done
+          - later
+          - open
+          - pending
+        description: Default open.
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/:
+    get:
+      operationId: changes_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/approve/:
+    post:
+      operationId: changes_approve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/decline/:
+    post:
+      operationId: changes_decline
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/later/:
+    post:
+      operationId: changes_later
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/undo/:
+    post:
+      operationId: changes_undo
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/workspaces/{workspace_id}/generation-jobs/:
     get:
       operationId: generation_jobs_latest
@@ -2802,6 +3062,10 @@ components:
       - report_deleted
       - settings_changed
       - exported
+      - change_applied
+      - change_failed
+      - change_declined
+      - change_undone
       type: string
       description: |-
         * `record_created` - Record added
@@ -2820,6 +3084,10 @@ components:
         * `report_deleted` - Report deleted
         * `settings_changed` - Settings changed
         * `exported` - Data exported
+        * `change_applied` - Change approved
+        * `change_failed` - Change failed
+        * `change_declined` - Suggestion declined
+        * `change_undone` - Change undone
     AuditPage:
       type: object
       properties:
@@ -2935,6 +3203,125 @@ components:
       - one_to_one
       title: Cardinality
       type: string
+    ChangeProposal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ChangeProposalKindEnum'
+          readOnly: true
+        source:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        explanation:
+          type: string
+          readOnly: true
+        evidence:
+          readOnly: true
+        risk:
+          allOf:
+          - $ref: '#/components/schemas/RiskEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ChangeProposalStatusEnum'
+          readOnly: true
+        impact:
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        later_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        decided_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        applied_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        undone_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        can_undo:
+          type: boolean
+          readOnly: true
+          description: Applied and nothing depends on it.
+        undo_blockers:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Why it can't be undone now, in plain words.
+      required:
+      - applied_at
+      - can_undo
+      - created_at
+      - decided_at
+      - error
+      - evidence
+      - explanation
+      - id
+      - impact
+      - kind
+      - later_until
+      - risk
+      - source
+      - status
+      - title
+      - undo_blockers
+      - undone_at
+    ChangeProposalKindEnum:
+      enum:
+      - structure
+      - data_fix
+      - report
+      type: string
+      description: |-
+        * `structure` - Structure change
+        * `data_fix` - Data fix
+        * `report` - Report idea
+    ChangeProposalStatusEnum:
+      enum:
+      - pending
+      - later
+      - declined
+      - applying
+      - applied
+      - failed
+      - undone
+      type: string
+      description: |-
+        * `pending` - Waiting for approval
+        * `later` - Set aside for later
+        * `declined` - Declined
+        * `applying` - Being applied
+        * `applied` - Applied
+        * `failed` - Failed
+        * `undone` - Undone
     ChartEnum:
       enum:
       - auto
@@ -5313,6 +5700,16 @@ components:
       - label
       - records
       - sentence
+    RiskEnum:
+      enum:
+      - low
+      - medium
+      - high
+      type: string
+      description: |-
+        * `low` - Low
+        * `medium` - Medium
+        * `high` - High
     RoleEnum:
       enum:
       - owner
