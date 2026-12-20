@@ -195,3 +195,34 @@ def test_ai_ideas_are_checked_against_the_records(store, owner, workspace, peopl
     assert "Customer 1" not in sent and "prefers delivery to the office" not in sent
     assert again == []
     assert AIUsage.objects.filter(workspace=workspace, purpose="arrange").count() == 1
+
+
+def test_counts_written_in_words_become_number_fields(store, owner, workspace):
+    texts = ["1 ripe 1 unripe", "5 ripe 5 unripe", "2 ripe, 1 unripe", "3 ripe"]
+    texts += ["all ripe"] * 6 + ["2 ripe 2 ripe", "jar. 6800"]
+    made = [
+        store.create(CUSTOMERS, {NAME: f"Customer {i}", NOTES: text}, actor=owner)
+        for i, text in enumerate(texts)
+    ]
+    counts = next(i for i in arrange.ideas(workspace) if i["source"] == "detector:counts")
+    ripe, unripe = counts["operations"]
+    assert (ripe["field"], unripe["field"]) == (
+        {"label": "Ripe", "type": "integer"},
+        {"label": "Unripe", "type": "integer"},
+    )
+    ids = [str(r.id) for r in made]
+    # Only values that are counts and nothing else; a word written twice isn't guessed at.
+    assert ripe["fill"] == {ids[0]: 1, ids[1]: 5, ids[2]: 2, ids[3]: 3}
+    assert unripe["fill"] == {ids[0]: 1, ids[1]: 5, ids[2]: 1}
+    proposal = engine.propose(workspace, **counts)
+    engine.approve(proposal, owner)
+    labels = {f.label for f in get_record_store(workspace).schema.ssd.table_by_id(CUSTOMERS).fields}
+    assert {"Ripe", "Unripe", "Notes"} <= labels
+
+
+def test_counts_need_a_word_that_keeps_coming_back():
+    assert arrange._counts("5 ripe 5 unripe") == {"ripe": 5, "unripe": 5}
+    assert arrange._counts("2 large and 1 small") == {"large": 2, "small": 1}
+    assert arrange._counts("all ripe") is None
+    assert arrange._counts("jar. 6800") is None
+    assert arrange._counts("paid 7k each") is None
