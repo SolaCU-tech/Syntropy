@@ -14,8 +14,13 @@ from apps.storage.errors import StorageError
 from apps.tenancy.api import WorkspaceScopedAPIView
 from apps.tenancy.permissions import Action
 
-from .models import Report
-from .serializers import ReportRunSerializer, ReportSerializer, RunRequestSerializer
+from .models import Dashboard, Report
+from .serializers import (
+    DashboardSerializer,
+    ReportRunSerializer,
+    ReportSerializer,
+    RunRequestSerializer,
+)
 from .services import check_definition, run_report
 
 _ERROR = OpenApiResponse(ErrorSerializer)
@@ -212,3 +217,95 @@ class ReportRunView(_Base):
                 }
             ).data
         )
+
+
+# --- Custom dashboards (FR-24) --------------------------------------------------------------------
+
+
+class _DashboardBase(_Base):
+    def dashboard(self, dashboard_id) -> Dashboard:
+        return get_object_or_404(
+            Dashboard, pk=dashboard_id, workspace=self.workspace_context.workspace
+        )
+
+    def hidden(self) -> set[str]:
+        """Reports this member can't see (their table isn't granted to them)."""
+        return {
+            str(r.id)
+            for r in Report.objects.filter(workspace=self.workspace_context.workspace)
+            if not self.workspace_context.can_see_table(str((r.query or {}).get("table")))
+        }
+
+    def shown(self, dashboard: Dashboard) -> dict:
+        """The dashboard with only the tiles this member can see, of reports that exist."""
+        data = DashboardSerializer(dashboard, context=self.context()).data
+        hidden = self.hidden()
+        existing = {
+            str(i)
+            for i in Report.objects.filter(workspace=dashboard.workspace_id).values_list(
+                "id", flat=True
+            )
+        }
+        data["tiles"] = [
+            t for t in data["tiles"] if t["report"] in existing and t["report"] not in hidden
+        ]
+        return data
+
+    def context(self) -> dict:
+        return {"workspace": self.workspace_context.workspace}
+
+
+class DashboardListView(_DashboardBase):
+    @extend_schema(operation_id="dashboards_list", responses=DashboardSerializer(many=True))
+    def get(self, request: Request, workspace_id: str) -> Response:
+        dashboards = Dashboard.objects.filter(workspace=self.workspace_context.workspace)
+        return Response([self.shown(d) for d in dashboards])
+
+    @extend_schema(
+        operation_id="dashboards_create",
+        request=DashboardSerializer,
+        responses={201: DashboardSerializer, 400: _ERROR},
+    )
+    def post(self, request: Request, workspace_id: str) -> Response:
+        serializer = DashboardSerializer(data=request.data, context=self.context())
+        serializer.is_valid(raise_exception=True)
+        hidden = self.hidden()
+        if any(t["report"] in hidden for t in serializer.validated_data.get("tiles", [])):
+            raise Http404
+        dashboard = serializer.save(
+            workspace=self.workspace_context.workspace, created_by=request.user
+        )
+        return Response(self.shown(dashboard), status=status.HTTP_201_CREATED)
+
+
+class DashboardDetailView(_DashboardBase):
+    @extend_schema(operation_id="dashboards_retrieve", responses=DashboardSerializer)
+    def get(self, request: Request, workspace_id: str, dashboard_id) -> Response:
+        return Response(self.shown(self.dashboard(dashboard_id)))
+
+    @extend_schema(
+        operation_id="dashboards_partial_update",
+        request=DashboardSerializer,
+        responses={200: DashboardSerializer, 400: _ERROR},
+    )
+    def patch(self, request: Request, workspace_id: str, dashboard_id) -> Response:
+        dashboard = self.dashboard(dashboard_id)
+        serializer = DashboardSerializer(
+            dashboard, data=request.data, partial=True, context=self.context()
+        )
+        serializer.is_valid(raise_exception=True)
+        if "tiles" in serializer.validated_data:
+            hidden = self.hidden()
+            tiles = serializer.validated_data["tiles"]
+            if any(t["report"] in hidden for t in tiles):
+                raise Http404
+            # Tiles of reports this member can't see stay where they were.
+            kept = [t for t in dashboard.tiles if t.get("report") in hidden]
+            serializer.validated_data["tiles"] = tiles + kept
+        dashboard = serializer.save()
+        return Response(self.shown(dashboard))
+
+    @extend_schema(operation_id="dashboards_destroy", responses={204: None})
+    def delete(self, request: Request, workspace_id: str, dashboard_id) -> Response:
+        self.dashboard(dashboard_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

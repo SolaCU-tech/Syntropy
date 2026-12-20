@@ -784,6 +784,189 @@ paths:
               schema:
                 $ref: '#/components/schemas/ScanResult'
           description: ''
+  /api/workspaces/{workspace_id}/dashboards/:
+    get:
+      operationId: dashboards_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dashboard'
+          description: ''
+    post:
+      operationId: dashboards_create
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DashboardRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DashboardRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DashboardRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/dashboards/{dashboard_id}/:
+    get:
+      operationId: dashboards_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: dashboard_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+    patch:
+      operationId: dashboards_partial_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: dashboard_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDashboardRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDashboardRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDashboardRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    delete:
+      operationId: dashboards_destroy
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: dashboard_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/workspaces/{workspace_id}/generation-jobs/:
     get:
       operationId: generation_jobs_latest
@@ -3432,6 +3615,94 @@ components:
         * `USD` - USD
         * `GBP` - GBP
         * `EUR` - EUR
+    Dashboard:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        period:
+          $ref: '#/components/schemas/DashboardPeriodEnum'
+        tiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tile'
+        created_by:
+          type:
+          - integer
+          - 'null'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - id
+      - title
+      - updated_at
+    DashboardPeriodEnum:
+      enum:
+      - all
+      - today
+      - this_week
+      - last_week
+      - this_month
+      - last_month
+      - this_quarter
+      - last_quarter
+      - this_year
+      - last_year
+      - last_7_days
+      - last_30_days
+      - last_90_days
+      - last_365_days
+      type: string
+      description: |-
+        * `all` - all
+        * `today` - today
+        * `this_week` - this_week
+        * `last_week` - last_week
+        * `this_month` - this_month
+        * `last_month` - last_month
+        * `this_quarter` - this_quarter
+        * `last_quarter` - last_quarter
+        * `this_year` - this_year
+        * `last_year` - last_year
+        * `last_7_days` - last_7_days
+        * `last_30_days` - last_30_days
+        * `last_90_days` - last_90_days
+        * `last_365_days` - last_365_days
+    DashboardRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        period:
+          $ref: '#/components/schemas/DashboardPeriodEnum'
+        tiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TileRequest'
+      required:
+      - title
     DaysEnum:
       enum:
       - 1
@@ -4832,6 +5103,22 @@ components:
         consent:
           type: boolean
           writeOnly: true
+    PatchedDashboardRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        period:
+          $ref: '#/components/schemas/DashboardPeriodEnum'
+        tiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TileRequest'
     PatchedImportUpdateRequest:
       type: object
       properties:
@@ -6681,6 +6968,62 @@ components:
       - needs_check_count
       - record_count
       - table_id
+    Tile:
+      type: object
+      properties:
+        report:
+          type: string
+          format: uuid
+        x:
+          type: integer
+          maximum: 11
+          minimum: 0
+        y:
+          type: integer
+          maximum: 1000
+          minimum: 0
+        w:
+          type: integer
+          maximum: 12
+          minimum: 2
+        h:
+          type: integer
+          maximum: 12
+          minimum: 2
+      required:
+      - h
+      - report
+      - w
+      - x
+      - y
+    TileRequest:
+      type: object
+      properties:
+        report:
+          type: string
+          format: uuid
+        x:
+          type: integer
+          maximum: 11
+          minimum: 0
+        y:
+          type: integer
+          maximum: 1000
+          minimum: 0
+        w:
+          type: integer
+          maximum: 12
+          minimum: 2
+        h:
+          type: integer
+          maximum: 12
+          minimum: 2
+      required:
+      - h
+      - report
+      - w
+      - x
+      - y
     Transform:
       description: Deterministic transforms applied to a source value during import
         (Phase 4).

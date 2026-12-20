@@ -258,6 +258,7 @@ def _check_reports(workspace, ops: list[Any]) -> None:
 
 
 def _add_report(workspace, op: AddReport, user) -> str:
+    from apps.reports.services import PERIODS
     from apps.storage.schema import active_schema
 
     report = Report.objects.create(
@@ -267,7 +268,7 @@ def _add_report(workspace, op: AddReport, user) -> str:
         description=op.description,
         query=op.query,
         date_field=op.date_field,
-        default_period=op.default_period,
+        default_period=op.default_period if op.default_period in PERIODS else "all",
         chart=op.chart,
         schema_version=active_schema(workspace).version.number,
         created_by=user,
