@@ -2,14 +2,16 @@ import { ArrowLeft, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
+import { exportPaths } from '@/api/exports'
 import { PERIOD_LABELS, useReport, useRunReport } from '@/api/reports'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Label, PageHeader, Select } from '@/components/ui/field'
 import type { QueryAst, Ref } from '@/features/analysis/result'
+import { ExportButton } from '@/features/exports/ExportButton'
 import { Kpis, ResultView } from '@/features/analysis/ResultView'
 import { useWorkspace } from '@/features/workspace/context'
 import { formatDate } from '@/lib/format'
-import { canSaveReports } from '@/lib/roles'
+import { canExport, canSaveReports } from '@/lib/roles'
 
 import { PinButton } from './ReportsIndex'
 
@@ -30,6 +32,7 @@ export function ReportPage() {
   const chosen = period ?? (dated ? (report.data?.default_period ?? 'all') : 'all')
   const run = useRunReport(workspace.id, reportId, { period: chosen, compare: dated && compare, enabled: !!report.data })
   const base = `/w/${workspace.slug}`
+  const exportParams = new URLSearchParams(dated ? { period: chosen } : {})
 
   if (report.error) {
     return (
@@ -59,6 +62,26 @@ export function ReportPage() {
                   </Button>
                 )}
                 <PinButton report={report.data} />
+                {canExport(workspace.role) && (
+                  <>
+                    <ExportButton
+                      path={exportPaths.report(workspace.id, report.data.id, 'csv')}
+                      params={exportParams}
+                      fallbackName="report.csv"
+                      label="Export this report to CSV"
+                    >
+                      CSV
+                    </ExportButton>
+                    <ExportButton
+                      path={exportPaths.report(workspace.id, report.data.id, 'pdf')}
+                      params={exportParams}
+                      fallbackName="report.pdf"
+                      label="Export this report to PDF"
+                    >
+                      PDF
+                    </ExportButton>
+                  </>
+                )}
               </>
             )
           }

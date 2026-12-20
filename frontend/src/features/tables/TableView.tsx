@@ -10,17 +10,19 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import type { ApiRecord } from '@/api/client'
+import { exportPaths } from '@/api/exports'
 import { useQueue, useRecords, useTables } from '@/api/hooks'
 import { TableIcon } from '@/components/table-icon'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, EmptyState, Input, PageHeader } from '@/components/ui/field'
+import { ExportButton } from '@/features/exports/ExportButton'
 import { NeedsCheckBadge } from '@/features/records/NeedsCheck'
 import { FieldValue } from '@/features/records/values'
 import { NotCachedError } from '@/features/sync/cache'
 import { overlay } from '@/features/sync/local'
 import { useSSD, useWorkspace } from '@/features/workspace/context'
 import { isNumeric } from '@/lib/format'
-import { canManageMembers } from '@/lib/roles'
+import { canExport, canManageMembers } from '@/lib/roles'
 import { recordTitle, singularLabel, titleField, type Values } from '@/lib/ssd'
 import { cn } from '@/lib/utils'
 
@@ -82,6 +84,10 @@ function TableViewInner() {
     if (v) apiParams.set(key, v)
   }
   const records = useRecords(workspace.id, table.id, apiParams)
+  // The export has the same filter, search and order as the screen, without the paging.
+  const exportParams = new URLSearchParams(apiParams)
+  exportParams.delete('page')
+  exportParams.delete('page_size')
   const queue = useQueue(workspace.id)
 
   const rows: Row[] = useMemo(() => {
@@ -196,6 +202,16 @@ function TableViewInner() {
         description={table.description ?? undefined}
         actions={
           <div className="flex flex-wrap gap-2">
+            {canExport(workspace.role) && (
+              <ExportButton
+                path={exportPaths.table(workspace.id, table.id)}
+                params={exportParams}
+                fallbackName={`${table.key}.csv`}
+                label={`Export ${table.label} to CSV`}
+              >
+                Export CSV
+              </ExportButton>
+            )}
             {canManageMembers(workspace.role) && (
               <Button asChild variant="outline">
                 <Link to={`${base}/rules`}>

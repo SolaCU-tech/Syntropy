@@ -362,6 +362,7 @@ paths:
         schema:
           type: string
           enum:
+          - exports
           - imports
           - members
           - records
@@ -1452,6 +1453,77 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/workspaces/{workspace_id}/reports/{report_id}/export/{kind}/:
+    get:
+      operationId: reports_export
+      description: A report for a period as CSV (its rows) or PDF (totals, chart and
+        rows).
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: For period=custom.
+      - in: path
+        name: kind
+        schema:
+          type: string
+          enum:
+          - csv
+          - pdf
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+        description: As for running the report.
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: For period=custom.
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/workspaces/{workspace_id}/reports/{report_id}/run/:
     post:
       operationId: reports_run
@@ -1835,6 +1907,67 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TableSummary'
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/export/:
+    get:
+      operationId: tables_export
+      description: A table's records as CSV, filtered, searched and sorted like the
+        table screen.
+      parameters:
+      - in: query
+        name: filter
+        schema:
+          type: string
+        description: The same filter as the record list.
+      - in: query
+        name: needs_check
+        schema:
+          type: boolean
+        description: Only records flagged Needs check.
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: As in the record list.
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Text to find in the text fields.
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
           description: ''
   /api/workspaces/{workspace_id}/tables/{table_id}/lookup/:
     get:
@@ -2668,6 +2801,7 @@ components:
       - report_saved
       - report_deleted
       - settings_changed
+      - exported
       type: string
       description: |-
         * `record_created` - Record added
@@ -2685,6 +2819,7 @@ components:
         * `report_saved` - Report saved
         * `report_deleted` - Report deleted
         * `settings_changed` - Settings changed
+        * `exported` - Data exported
     AuditPage:
       type: object
       properties:

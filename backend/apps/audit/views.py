@@ -26,6 +26,7 @@ GROUPS = {
         "invite_revoked",
     ],
     "reports": ["report_saved", "report_deleted"],
+    "exports": ["exported"],
     "settings": ["settings_changed"],
 }
 

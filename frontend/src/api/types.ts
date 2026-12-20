@@ -824,6 +824,23 @@ export interface paths {
         patch: operations["reports_partial_update"];
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/reports/{report_id}/export/{kind}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A report for a period as CSV (its rows) or PDF (totals, chart and rows). */
+        get: operations["reports_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/reports/{report_id}/run/": {
         parameters: {
             query?: never;
@@ -1007,6 +1024,23 @@ export interface paths {
         };
         /** @description Record count and last change for every table in the active schema (Tables index). */
         get: operations["tables_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A table's records as CSV, filtered, searched and sorted like the table screen. */
+        get: operations["tables_export"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1288,9 +1322,10 @@ export interface components {
          *     * `report_saved` - Report saved
          *     * `report_deleted` - Report deleted
          *     * `settings_changed` - Settings changed
+         *     * `exported` - Data exported
          * @enum {string}
          */
-        AuditEventKindEnum: "record_created" | "record_updated" | "record_deleted" | "import" | "activated" | "schema_published" | "sync_conflict" | "member_invited" | "member_joined" | "member_changed" | "member_removed" | "invite_revoked" | "report_saved" | "report_deleted" | "settings_changed";
+        AuditEventKindEnum: "record_created" | "record_updated" | "record_deleted" | "import" | "activated" | "schema_published" | "sync_conflict" | "member_invited" | "member_joined" | "member_changed" | "member_removed" | "invite_revoked" | "report_saved" | "report_deleted" | "settings_changed" | "exported";
         AuditPage: {
             count: number;
             next: string | null;
@@ -3156,7 +3191,7 @@ export interface operations {
                 /** @description Only this person's actions. */
                 actor?: number;
                 /** @description A kind of event. */
-                group?: "imports" | "members" | "records" | "reports" | "settings" | "structure" | "sync";
+                group?: "exports" | "imports" | "members" | "records" | "reports" | "settings" | "structure" | "sync";
                 page?: number;
                 /** @description Only this record's history. */
                 record?: string;
@@ -3962,6 +3997,53 @@ export interface operations {
             };
         };
     };
+    reports_export: {
+        parameters: {
+            query?: {
+                /** @description For period=custom. */
+                end?: string;
+                /** @description As for running the report. */
+                period?: string;
+                /** @description For period=custom. */
+                start?: string;
+            };
+            header?: never;
+            path: {
+                kind: "csv" | "pdf";
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/pdf": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     reports_run: {
         parameters: {
             query?: never;
@@ -4265,6 +4347,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TableSummary"][];
+                };
+            };
+        };
+    };
+    tables_export: {
+        parameters: {
+            query?: {
+                /** @description The same filter as the record list. */
+                filter?: string;
+                /** @description Only records flagged Needs check. */
+                needs_check?: boolean;
+                /** @description As in the record list. */
+                ordering?: string;
+                /** @description Text to find in the text fields. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
