@@ -27,6 +27,7 @@ Each night at 01:15 UTC ("Nightly suggestions"), and when someone presses "Check
 | Text field used like a short list (2 to 12 values, 20+ records) | Make it a list of choices |
 | Text field holding another table's record names (80%+ match) | Make it a link; missing names are added when that table needs nothing else |
 | Notes that keep saying "Label: value" | A new field, filled from the notes |
+| Text that is only counts of a few kinds ("5 ripe 5 unripe", "2 large, 1 small"), each kind in 3+ records | A number field per kind, filled from those values; the text stays, other records are left empty |
 | Phrases that recur in notes (AI, weekly) | A new yes/no or number field, checked against the records first |
 
 | A table with records that no report reads | One report that fits it (money by month, by what it links to, or a count by a list of choices) |

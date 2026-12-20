@@ -35,3 +35,19 @@ def test_saved_live_runs_replay_clean(run):
         result = journey(case)
     assert not result.problems, result.summary()
     assert result.score["questions"] == 0
+
+
+def test_preorder_counts_in_words_become_a_suggestion():
+    """After setup, the Suggestions feed offers Ripe and Unripe as number fields from the
+    orders' details ("5 ripe 5 unripe"). Prices written in text ("jar. 6800", "Paid 7k
+    each", "2k deposit") mean different things on each row, so they stay text."""
+    from apps.changes import arrange
+    from apps.tenancy.models import Workspace
+
+    result = journey(load_case("preorder"))
+    assert not result.problems, result.summary()
+    workspace = Workspace.objects.latest("created_at")
+    counts = [i for i in arrange.ideas(workspace) if i["source"] == "detector:counts"]
+    assert len(counts) == 1
+    added = [(op["field"]["label"], len(op["fill"])) for op in counts[0]["operations"]]
+    assert added == [("Ripe", 3), ("Unripe", 3)]

@@ -5,7 +5,9 @@ suggests a tidier structure, as change proposals the owner approves or declines:
 
 * a text field used like a short list becomes a list of choices;
 * a text field holding the names of another table's records becomes a link to them;
-* "Label: value" written again and again in a notes field becomes a field of its own.
+* "Label: value" written again and again in a notes field becomes a field of its own;
+* counts written in words ("5 ripe 5 unripe", "2 large, 1 small") become number fields, one
+  for each word that keeps coming back.
 
 These work from the structure and the values alone, never from words of one kind of
 business. What fixed rules miss in notes is left to the AI (``ai_ideas``), which sees only
@@ -52,6 +54,8 @@ MAX_CREATE = 200
 NOTES_MIN_LENGTH = 25  # average length that makes a text field a notes field
 AI_EVERY = timedelta(days=7)
 MAX_PHRASES = 40
+MIN_COUNTS = 3  # values a counted word needs (the pattern is narrow, so few are enough)
+MAX_COUNT_FIELDS = 4
 
 
 def _digest(items: Any) -> str:
@@ -340,6 +344,92 @@ def _notes_ideas(t: _Table):
     return out
 
 
+# --- Counts written in text --------------------------------------------------------------------
+
+COUNT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:x\s+)?([A-Za-z][A-Za-z-]{1,24})")
+COUNT_GLUE = re.compile(r"^(?:\s|,|&|\+|/|;|\band\b)*$", re.IGNORECASE)
+
+
+def _counts(text: str) -> dict[str, Decimal] | None:
+    """{word: number} when the whole text is counts of things ("5 ripe 5 unripe", "2 large,
+    1 small"), else None. A word written twice is never guessed at."""
+    found: dict[str, Decimal] = {}
+    end = 0
+    for m in COUNT.finditer(text):
+        if not COUNT_GLUE.match(text[end : m.start()]):
+            return None
+        word = m.group(2).casefold()
+        if word in found:
+            return None
+        found[word] = Decimal(m.group(1))
+        end = m.end()
+    if not found or not COUNT_GLUE.match(text[end:]):
+        return None
+    return found
+
+
+def _count_ideas(t: _Table):
+    """A text field where some values are only counts of a few kinds of thing: one number
+    field per kind that keeps coming back, filled from those values. The text stays as it is,
+    and values that aren't counts ("all ripe") are left for the owner."""
+    out = []
+    taken = _taken_labels(t)
+    for f in _text_fields(t):
+        values = _values(t, f.id)
+        if len(values) < MIN_FILLED // 2:
+            continue
+        by_word: dict[str, dict[str, Decimal]] = defaultdict(dict)
+        spelled: dict[str, Counter] = defaultdict(Counter)
+        for rid, text in values:
+            counts = _counts(text)
+            for word, n in (counts or {}).items():
+                by_word[word][rid] = n
+            for m in COUNT.finditer(text) if counts else []:
+                spelled[m.group(2).casefold()][m.group(2)] += 1
+        words = [
+            w
+            for w, found in sorted(by_word.items(), key=lambda kv: -len(kv[1]))
+            if len(found) >= MIN_COUNTS and norm(w) not in taken
+        ][:MAX_COUNT_FIELDS]
+        if not words:
+            continue
+        operations, labels = [], []
+        for word in words:
+            label = spelled[word].most_common(1)[0][0]
+            label = label[:1].upper() + label[1:]
+            numbers = by_word[word]
+            whole = all(n == n.to_integral_value() for n in numbers.values())
+            operations.append(
+                {
+                    "op": "add_field",
+                    "table": t.table.id,
+                    "field": {"label": label, "type": "integer" if whole else "decimal"},
+                    "fill": {rid: int(n) if whole else _number(n) for rid, n in numbers.items()},
+                }
+            )
+            labels.append(label)
+        shown = " and ".join(labels) if len(labels) <= 2 else ", ".join(labels)
+        records = len({rid for w in words for rid in by_word[w]})
+        example = next(text for rid, text in values if _counts(text))
+        out.append(
+            {
+                "kind": "structure",
+                "source": "detector:counts",
+                "title": f"Count {shown} in {t.table.label} as numbers",
+                "explanation": (
+                    f'{f.label} sometimes holds counts written in words, like "{example}". '
+                    f"As number fields, {shown} can be added up, filtered and used in "
+                    f"reports. {f.label} stays as it is, and records that don't give a count "
+                    "are left empty for you to fill in."
+                ),
+                "evidence": [f"{records:,} {t.table.label} records give counts in {f.label}."],
+                "operations": operations,
+                "dedupe_key": f"counts:{t.table.id}:{f.id}:{':'.join(words)}",
+            }
+        )
+    return out
+
+
 # --- AI ideas for notes -------------------------------------------------------------------------
 
 STOP = frozenset(
@@ -531,6 +621,7 @@ def ideas(workspace, *, ai: bool = False) -> list[dict[str, Any]]:
         out += _link_ideas(t, tables, linked[t.table.id], used)
         out += _choice_ideas(t, used)
         out += _notes_ideas(t)
+        out += _count_ideas(t)
     if ai:
         out += ai_ideas(workspace, tables)
     return out
