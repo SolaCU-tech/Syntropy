@@ -5,6 +5,7 @@ from typing import Any
 
 from apps.ai.proposal import singular
 from apps.schema_registry import registry
+from apps.tenancy.models import Workspace
 
 from .mapping import MUST
 from .models import GenerationJob, ReviewItem
@@ -18,6 +19,8 @@ GROUP_TITLES = {
     "orphan_link": "Names that don't match",
     "reconciliation_mismatch": "Numbers that don't add up",
     "design": "Things to check in the design",
+    "rule_mismatch": "Worked-out values your file disagrees with",
+    "worked_out_mismatch": "Worked-out values your file disagrees with",
     "qa_flag": "Our independent check found",
     "low_confidence": "How sure we are",
 }
@@ -137,6 +140,9 @@ def build_review(job: GenerationJob) -> dict[str, Any]:
         "groups": groups,
         "assumptions": assumed,
         "must_decide": open_must,
-        "can_activate": open_must == 0 and job.status == GenerationJob.Status.READY,
+        "can_activate": open_must == 0
+        and job.status == GenerationJob.Status.READY
+        and job.workspace.status == Workspace.Status.SETUP
+        and job.activation_status not in ("queued", "running", "done"),
         "cost_usd": job.cost_usd,
     }

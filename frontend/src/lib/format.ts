@@ -25,6 +25,32 @@ export function formatDecimal(value: string, scale: number | null): string {
   }).format(value as unknown as number)
 }
 
+/**
+ * A percent kept as a fraction: "0.0133" -> "1.33%". The decimal point moves in the string,
+ * never through a float (ADR-25); a fraction at scale 4 shows 2 decimals of a percent.
+ */
+/** Move a decimal string's point by ``places`` (2: "0.0133" -> "1.33"), without floats. */
+export function shiftDecimal(value: string, places: number): string {
+  const text = value.trim()
+  const sign = text.startsWith('-') ? '-' : ''
+  const [whole = '0', frac = ''] = text.replace(/^[-+]/, '').split('.')
+  let digits = whole + frac
+  let point = whole.length + places
+  if (point < 0) {
+    digits = '0'.repeat(-point) + digits
+    point = 0
+  }
+  digits = digits.padEnd(point, '0')
+  const intPart = digits.slice(0, point).replace(/^0+(?=\d)/, '') || '0'
+  const fracPart = digits.slice(point).replace(/0+$/, '')
+  const out = fracPart ? `${intPart}.${fracPart}` : intPart
+  return out === '0' ? '0' : `${sign}${out}`
+}
+
+export function formatPercent(value: string, scale: number | null): string {
+  return `${formatDecimal(shiftDecimal(value, 2), Math.max(0, (scale ?? 2) - 2))}%`
+}
+
 /** "2026-11-24" -> "24 Nov 2026", without any timezone shift. */
 export function formatDate(value: string): string {
   const [y, m, d] = value.split('-').map(Number)
@@ -56,7 +82,9 @@ export function formatValue(field: FieldDef, value: unknown): string {
   if (value === null || value === undefined || value === '') return ''
   switch (field.type) {
     case 'decimal':
-      return field.currency ? formatMoney(String(value), field.currency) : formatDecimal(String(value), field.scale)
+      if (field.currency) return formatMoney(String(value), field.currency)
+      if (field.display_format === 'percent') return formatPercent(String(value), field.scale)
+      return formatDecimal(String(value), field.scale)
     case 'integer':
       return new Intl.NumberFormat('en-NG').format(Number(value))
     case 'date':

@@ -56,6 +56,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A community pharmacy tracking its stock and running costs.",
+    "left_out_sheets": [],
     "confidence": 0.9,
     "assumptions": [],
     "tables": [

@@ -7,6 +7,7 @@ import { useLocalRecord, useRecords } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, EmptyState } from '@/components/ui/field'
 import { useToast } from '@/components/toast-context'
+import { RecordHistory } from '@/features/activity/ActivityPage'
 import { NotCachedError } from '@/features/sync/cache'
 import { useSyncState } from '@/features/sync/state'
 import { useRouteTable } from '@/features/tables/useTable'
@@ -15,13 +16,14 @@ import { formatDateTime } from '@/lib/format'
 import { recordTitle, singularLabel, tableById, titleField, type Relationship, type SSD, type Table } from '@/lib/ssd'
 import { useQueryClient } from '@tanstack/react-query'
 
+import { NeedsCheckBadge, NeedsCheckCard, Origin } from './NeedsCheck'
 import { FieldValue } from './values'
 
 export function RecordPage() {
   const ssd = useSSD()
   const table = useRouteTable()
   const { recordId = '' } = useParams()
-  const { workspace } = useWorkspace()
+  const { workspace, tables } = useWorkspace()
   const { record, server, ops } = useLocalRecord(workspace.id, table?.id ?? '', recordId)
 
   if (!table) return <EmptyState title="We couldn't find that table" />
@@ -38,6 +40,9 @@ export function RecordPage() {
 
   const title = titleField(table)
   const canEdit = workspace.role !== 'viewer'
+  // Older offline copies may predate flags and origins, so both are optional here.
+  const detail = server.data?.data
+  const flagged = !!detail?.flags?.length
   const fields = table.fields.filter((f) => f.id !== title?.id)
 
   return (
@@ -59,6 +64,7 @@ export function RecordPage() {
                   <CloudOff /> Not synced yet
                 </Badge>
               ) : null}
+              {flagged && <NeedsCheckBadge />}
               {server.data?.fromCache && (
                 <Badge>
                   <CloudOff /> Offline copy
@@ -88,6 +94,8 @@ export function RecordPage() {
         </Card>
       )}
 
+      {flagged && detail && <NeedsCheckCard workspaceId={workspace.id} tableId={table.id} record={detail} canEdit={canEdit} />}
+
       <Card>
         <dl className="divide-y">
           {fields.map((field) => (
@@ -95,21 +103,40 @@ export function RecordPage() {
               <dt className="text-text-secondary">{field.label}</dt>
               <dd className="sm:col-span-2">
                 <FieldValue field={field} value={record.values[field.id]} ssd={ssd} />
+                {field.generated && record.values[field.id] == null && (
+                  <p className="text-xs text-text-muted">Given when this {singularLabel(table).toLowerCase()} is saved online.</p>
+                )}
+                {field.balance && (
+                  <p className="mt-0.5 text-xs text-text-muted">Worked out from the last stock count and what's been recorded since.</p>
+                )}
+                {field.rule && field.rule.kind !== 'fill' && (
+                  <p className="mt-0.5 text-xs text-text-muted">Worked out{field.description ? `: ${field.description}` : ' by Syntropy'}</p>
+                )}
+                {field.rule?.kind === 'fill' && (
+                  <p className="mt-0.5 text-xs text-text-muted">Filled in when saved{field.description ? `: ${field.description}` : ''}</p>
+                )}
               </dd>
             </div>
           ))}
         </dl>
         {record.server && (
-          <p className="border-t px-5 py-3 text-xs text-text-muted">
-            Added {formatDateTime(record.server.created_at)} · Last changed {formatDateTime(record.server.updated_at)}
-          </p>
+          <div className="flex flex-col gap-1 border-t px-5 py-3">
+            <p className="text-xs text-text-muted">
+              Added {formatDateTime(record.server.created_at)} · Last changed {formatDateTime(record.server.updated_at)}
+            </p>
+            {detail?.origin && <Origin origin={detail.origin} />}
+          </div>
         )}
       </Card>
 
       {!record.createdHere &&
-        ssdIncoming(ssd, table).map((rel) => (
+        ssdIncoming(ssd, table)
+          .filter((rel) => tables.some((t) => t.id === rel.from_table))
+          .map((rel) => (
           <LinkedRecords key={rel.id} ssd={ssd} rel={rel} recordId={record.id} parentTitle={recordTitle(table, record.values)} canAdd={canEdit} />
         ))}
+
+      {record.server && <RecordHistory recordId={record.id} />}
     </div>
   )
 }

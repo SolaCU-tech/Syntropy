@@ -1,0 +1,2629 @@
+{
+ "tables": {
+  "Patients": {
+   "key": "Patient ID",
+   "records": {
+    "P-0001": {
+     "Patient ID": "P-0001",
+     "Full name": "Sade Ogunleye",
+     "Phone": "08137326441",
+     "Date of birth": "1982-06-16",
+     "Gender": "Female",
+     "Hmo": "Hygeia",
+     "Registered on": "2025-04-05",
+     "Total visits": 4,
+     "Outstanding": 3250
+    },
+    "P-0002": {
+     "Patient ID": "P-0002",
+     "Full name": "Sade Danjuma",
+     "Phone": "08038813715",
+     "Date of birth": "1984-06-28",
+     "Gender": "Male",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2025-01-31",
+     "Total visits": 4,
+     "Outstanding": 6500
+    },
+    "P-0003": {
+     "Patient ID": "P-0003",
+     "Full name": "Tunde Ibrahim",
+     "Phone": "08066465960",
+     "Date of birth": "1981-05-24",
+     "Gender": "Male",
+     "Hmo": "Hygeia",
+     "Registered on": "2024-07-22",
+     "Total visits": 3,
+     "Outstanding": 0
+    },
+    "P-0004": {
+     "Patient ID": "P-0004",
+     "Full name": "Damilola Balogun",
+     "Phone": "08065142706",
+     "Date of birth": "1992-05-26",
+     "Gender": "Male",
+     "Hmo": null,
+     "Registered on": "2025-04-18",
+     "Total visits": 1,
+     "Outstanding": 0
+    },
+    "P-0005": {
+     "Patient ID": "P-0005",
+     "Full name": "Gbenga Bello",
+     "Phone": "08032274171",
+     "Date of birth": "1979-04-07",
+     "Gender": "Female",
+     "Hmo": null,
+     "Registered on": "2024-02-27",
+     "Total visits": 2,
+     "Outstanding": 1250
+    },
+    "P-0006": {
+     "Patient ID": "P-0006",
+     "Full name": "Rotimi Adeyemi",
+     "Phone": "07063582703",
+     "Date of birth": "1963-03-27",
+     "Gender": "Female",
+     "Hmo": "Hygeia",
+     "Registered on": "2025-05-23",
+     "Total visits": 6,
+     "Outstanding": 0
+    },
+    "P-0007": {
+     "Patient ID": "P-0007",
+     "Full name": "Damilola Bello",
+     "Phone": "07039730347",
+     "Date of birth": "1969-07-10",
+     "Gender": "Male",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2025-02-09",
+     "Total visits": 4,
+     "Outstanding": 5000
+    },
+    "P-0008": {
+     "Patient ID": "P-0008",
+     "Full name": "Jide Ibrahim",
+     "Phone": "07035405842",
+     "Date of birth": "1958-08-03",
+     "Gender": "Female",
+     "Hmo": null,
+     "Registered on": "2024-02-22",
+     "Total visits": 3,
+     "Outstanding": 8000
+    },
+    "P-0009": {
+     "Patient ID": "P-0009",
+     "Full name": "Damilola Okafor",
+     "Phone": "07066615798",
+     "Date of birth": "1975-04-15",
+     "Gender": "Male",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2024-12-09",
+     "Total visits": 3,
+     "Outstanding": 0
+    },
+    "P-0010": {
+     "Patient ID": "P-0010",
+     "Full name": "Ifeanyi Adeyemi",
+     "Phone": "09083118561",
+     "Date of birth": "1975-02-13",
+     "Gender": "Male",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2025-01-27",
+     "Total visits": 2,
+     "Outstanding": 0
+    },
+    "P-0011": {
+     "Patient ID": "P-0011",
+     "Full name": "Tunde Okon",
+     "Phone": "09086172984",
+     "Date of birth": "2013-06-05",
+     "Gender": "Female",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2025-09-24",
+     "Total visits": 1,
+     "Outstanding": 0
+    },
+    "P-0012": {
+     "Patient ID": "P-0012",
+     "Full name": "Efe Bello",
+     "Phone": "08067971004",
+     "Date of birth": "2013-12-21",
+     "Gender": "Male",
+     "Hmo": null,
+     "Registered on": "2024-04-21",
+     "Total visits": 0,
+     "Outstanding": 0
+    },
+    "P-0013": {
+     "Patient ID": "P-0013",
+     "Full name": "Adaeze Adeyemi",
+     "Phone": "07032191092",
+     "Date of birth": "1974-03-16",
+     "Gender": "Female",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2025-11-03",
+     "Total visits": 3,
+     "Outstanding": 4500
+    },
+    "P-0014": {
+     "Patient ID": "P-0014",
+     "Full name": "Rotimi Nwosu",
+     "Phone": "08067444778",
+     "Date of birth": "2009-12-14",
+     "Gender": "Female",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2025-04-28",
+     "Total visits": 4,
+     "Outstanding": 18000
+    },
+    "P-0015": {
+     "Patient ID": "P-0015",
+     "Full name": "Wale Okafor",
+     "Phone": "08061241539",
+     "Date of birth": "1990-07-30",
+     "Gender": "Male",
+     "Hmo": "Hygeia",
+     "Registered on": "2025-04-22",
+     "Total visits": 8,
+     "Outstanding": 0
+    },
+    "P-0016": {
+     "Patient ID": "P-0016",
+     "Full name": "Adaeze Nwosu",
+     "Phone": "08032500104",
+     "Date of birth": "1973-09-10",
+     "Gender": "Female",
+     "Hmo": null,
+     "Registered on": "2025-07-14",
+     "Total visits": 4,
+     "Outstanding": 14500
+    },
+    "P-0017": {
+     "Patient ID": "P-0017",
+     "Full name": "Jide Danjuma",
+     "Phone": "07036618616",
+     "Date of birth": "1958-12-08",
+     "Gender": "Female",
+     "Hmo": "Hygeia",
+     "Registered on": "2024-02-04",
+     "Total visits": 4,
+     "Outstanding": 23750
+    },
+    "P-0018": {
+     "Patient ID": "P-0018",
+     "Full name": "Jide Eze",
+     "Phone": "08057701307",
+     "Date of birth": "1966-03-14",
+     "Gender": "Male",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2024-10-01",
+     "Total visits": 3,
+     "Outstanding": 0
+    },
+    "P-0019": {
+     "Patient ID": "P-0019",
+     "Full name": "Rotimi Danjuma",
+     "Phone": "07033183740",
+     "Date of birth": "1988-04-28",
+     "Gender": "Female",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2024-11-04",
+     "Total visits": 4,
+     "Outstanding": 7750
+    },
+    "P-0020": {
+     "Patient ID": "P-0020",
+     "Full name": "Gbenga Balogun",
+     "Phone": "08050515764",
+     "Date of birth": "2014-10-16",
+     "Gender": "Male",
+     "Hmo": "Hygeia",
+     "Registered on": "2025-04-06",
+     "Total visits": 2,
+     "Outstanding": 8500
+    },
+    "P-0021": {
+     "Patient ID": "P-0021",
+     "Full name": "Gbenga Ibrahim",
+     "Phone": "07063829103",
+     "Date of birth": "1966-02-11",
+     "Gender": "Female",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2024-02-26",
+     "Total visits": 1,
+     "Outstanding": 0
+    },
+    "P-0022": {
+     "Patient ID": "P-0022",
+     "Full name": "Bola Balogun",
+     "Phone": "07032813586",
+     "Date of birth": "1979-01-20",
+     "Gender": "Female",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2025-04-01",
+     "Total visits": 4,
+     "Outstanding": 3500
+    },
+    "P-0023": {
+     "Patient ID": "P-0023",
+     "Full name": "Sade Bello",
+     "Phone": "07067305012",
+     "Date of birth": "1961-12-19",
+     "Gender": "Female",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2025-03-18",
+     "Total visits": 3,
+     "Outstanding": 15000
+    },
+    "P-0024": {
+     "Patient ID": "P-0024",
+     "Full name": "Ngozi Ogunleye",
+     "Phone": "09087020881",
+     "Date of birth": "2001-03-22",
+     "Gender": "Male",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2025-10-10",
+     "Total visits": 2,
+     "Outstanding": 0
+    },
+    "P-0025": {
+     "Patient ID": "P-0025",
+     "Full name": "Hauwa Nwosu",
+     "Phone": "09080952359",
+     "Date of birth": "1988-08-19",
+     "Gender": "Female",
+     "Hmo": "Hygeia",
+     "Registered on": "2024-09-25",
+     "Total visits": 6,
+     "Outstanding": 0
+    },
+    "P-0026": {
+     "Patient ID": "P-0026",
+     "Full name": "Wale Bello",
+     "Phone": "08039949466",
+     "Date of birth": "1963-04-25",
+     "Gender": "Male",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2024-12-10",
+     "Total visits": 4,
+     "Outstanding": 30000
+    },
+    "P-0027": {
+     "Patient ID": "P-0027",
+     "Full name": "Chidi Okon",
+     "Phone": "08139275954",
+     "Date of birth": "1966-07-04",
+     "Gender": "Female",
+     "Hmo": "Hygeia",
+     "Registered on": "2025-09-16",
+     "Total visits": 3,
+     "Outstanding": 1000
+    },
+    "P-0028": {
+     "Patient ID": "P-0028",
+     "Full name": "Ngozi Nwosu",
+     "Phone": "07035575597",
+     "Date of birth": "1969-04-07",
+     "Gender": "Female",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2024-04-30",
+     "Total visits": 5,
+     "Outstanding": 0
+    },
+    "P-0029": {
+     "Patient ID": "P-0029",
+     "Full name": "Tunde Adeyemi",
+     "Phone": "08064079869",
+     "Date of birth": "1968-05-11",
+     "Gender": "Female",
+     "Hmo": "Hygeia",
+     "Registered on": "2024-12-29",
+     "Total visits": 2,
+     "Outstanding": 18000
+    },
+    "P-0030": {
+     "Patient ID": "P-0030",
+     "Full name": "Uche Nwosu",
+     "Phone": "07062370172",
+     "Date of birth": "1961-07-24",
+     "Gender": "Male",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2024-04-04",
+     "Total visits": 1,
+     "Outstanding": 0
+    },
+    "P-0031": {
+     "Patient ID": "P-0031",
+     "Full name": "Lanre Balogun",
+     "Phone": "08060048446",
+     "Date of birth": "1973-06-14",
+     "Gender": "Female",
+     "Hmo": null,
+     "Registered on": "2025-08-07",
+     "Total visits": 7,
+     "Outstanding": 22500
+    },
+    "P-0032": {
+     "Patient ID": "P-0032",
+     "Full name": "Bola Ogunleye",
+     "Phone": "09082846945",
+     "Date of birth": "2013-09-05",
+     "Gender": "Female",
+     "Hmo": null,
+     "Registered on": "2024-06-30",
+     "Total visits": 2,
+     "Outstanding": 12000
+    },
+    "P-0033": {
+     "Patient ID": "P-0033",
+     "Full name": "Rotimi Eze",
+     "Phone": "08032802354",
+     "Date of birth": "1957-07-19",
+     "Gender": "Male",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2024-06-25",
+     "Total visits": 0,
+     "Outstanding": 0
+    },
+    "P-0034": {
+     "Patient ID": "P-0034",
+     "Full name": "Zainab Nwosu",
+     "Phone": "09084564240",
+     "Date of birth": "1992-08-07",
+     "Gender": "Female",
+     "Hmo": "Hygeia",
+     "Registered on": "2025-10-08",
+     "Total visits": 1,
+     "Outstanding": 0
+    },
+    "P-0035": {
+     "Patient ID": "P-0035",
+     "Full name": "Wale Ibrahim",
+     "Phone": "08064024664",
+     "Date of birth": "1971-04-02",
+     "Gender": "Male",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2024-06-17",
+     "Total visits": 1,
+     "Outstanding": 0
+    },
+    "P-0036": {
+     "Patient ID": "P-0036",
+     "Full name": "Zainab Eze",
+     "Phone": "09087992064",
+     "Date of birth": "1960-04-10",
+     "Gender": "Male",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2025-10-01",
+     "Total visits": 2,
+     "Outstanding": 30000
+    },
+    "P-0037": {
+     "Patient ID": "P-0037",
+     "Full name": "Musa Adeyemi",
+     "Phone": "08135815599",
+     "Date of birth": "1977-01-14",
+     "Gender": "Male",
+     "Hmo": "Hygeia",
+     "Registered on": "2025-12-01",
+     "Total visits": 6,
+     "Outstanding": 9000
+    },
+    "P-0038": {
+     "Patient ID": "P-0038",
+     "Full name": "Wale Eze",
+     "Phone": "07031587548",
+     "Date of birth": "1981-03-04",
+     "Gender": "Male",
+     "Hmo": "Reliance HMO",
+     "Registered on": "2024-05-20",
+     "Total visits": 0,
+     "Outstanding": 0
+    },
+    "P-0039": {
+     "Patient ID": "P-0039",
+     "Full name": "Efe Adeyemi",
+     "Phone": "08033726388",
+     "Date of birth": "2017-08-28",
+     "Gender": "Female",
+     "Hmo": "AXA Mansard",
+     "Registered on": "2024-01-09",
+     "Total visits": 2,
+     "Outstanding": 0
+    },
+    "P-0040": {
+     "Patient ID": "P-0040",
+     "Full name": "Wale Ogunleye",
+     "Phone": "07062726408",
+     "Date of birth": "2000-06-09",
+     "Gender": "Male",
+     "Hmo": "Hygeia",
+     "Registered on": "2024-03-24",
+     "Total visits": 3,
+     "Outstanding": 0
+    }
+   },
+   "text": [
+    "Patient ID",
+    "Phone"
+   ]
+  },
+  "Services": {
+   "key": "Service name",
+   "records": {
+    "General consultation": {
+     "Service code": "SV-01",
+     "Service name": "General consultation",
+     "Category": "Consultation",
+     "Fee": 15000,
+     "Times billed": 6,
+     "Revenue": 90000
+    },
+    "Specialist consultation": {
+     "Service code": "SV-02",
+     "Service name": "Specialist consultation",
+     "Category": "Consultation",
+     "Fee": 30000,
+     "Times billed": 10,
+     "Revenue": 270000
+    },
+    "Malaria test (RDT)": {
+     "Service code": "SV-03",
+     "Service name": "Malaria test (RDT)",
+     "Category": "Laboratory",
+     "Fee": 4500,
+     "Times billed": 18,
+     "Revenue": 67500
+    },
+    "Full blood count": {
+     "Service code": "SV-04",
+     "Service name": "Full blood count",
+     "Category": "Laboratory",
+     "Fee": 8000,
+     "Times billed": 12,
+     "Revenue": 88000
+    },
+    "Urinalysis": {
+     "Service code": "SV-05",
+     "Service name": "Urinalysis",
+     "Category": "Laboratory",
+     "Fee": 3500,
+     "Times billed": 9,
+     "Revenue": 28000
+    },
+    "Typhoid (Widal) test": {
+     "Service code": "SV-06",
+     "Service name": "Typhoid (Widal) test",
+     "Category": "Laboratory",
+     "Fee": 5000,
+     "Times billed": 11,
+     "Revenue": 55000
+    },
+    "Antenatal visit": {
+     "Service code": "SV-07",
+     "Service name": "Antenatal visit",
+     "Category": "Maternity",
+     "Fee": 12000,
+     "Times billed": 10,
+     "Revenue": 120000
+    },
+    "Wound dressing": {
+     "Service code": "SV-08",
+     "Service name": "Wound dressing",
+     "Category": "Procedure",
+     "Fee": 6500,
+     "Times billed": 16,
+     "Revenue": 130000
+    },
+    "Injection administration": {
+     "Service code": "SV-09",
+     "Service name": "Injection administration",
+     "Category": "Procedure",
+     "Fee": 2500,
+     "Times billed": 17,
+     "Revenue": 65000
+    },
+    "Ultrasound scan": {
+     "Service code": "SV-10",
+     "Service name": "Ultrasound scan",
+     "Category": "Imaging",
+     "Fee": 18000,
+     "Times billed": 11,
+     "Revenue": 198000
+    }
+   },
+   "text": [
+    "Service code"
+   ]
+  },
+  "Doctors": {
+   "key": "Doctor name",
+   "records": {
+    "Dr. Funmi Adebayo": {
+     "Doctor name": "Dr. Funmi Adebayo",
+     "Specialty": "Family Medicine",
+     "Visits seen": 28
+    },
+    "Dr. Emeka Obi": {
+     "Doctor name": "Dr. Emeka Obi",
+     "Specialty": "Internal Medicine",
+     "Visits seen": 28
+    },
+    "Dr. Halima Sani": {
+     "Doctor name": "Dr. Halima Sani",
+     "Specialty": "Obstetrics",
+     "Visits seen": 42
+    },
+    "Nurse Grace Udo": {
+     "Doctor name": "Nurse Grace Udo",
+     "Specialty": "Nursing",
+     "Visits seen": 22
+    }
+   },
+   "text": []
+  },
+  "Visits": {
+   "key": "Visit no",
+   "records": {
+    "V-26001": {
+     "Visit no": "V-26001",
+     "Visit date": "2026-04-29",
+     "Patient": "P-0040",
+     "Service": "SV-05",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 3500,
+     "Amount": 3500,
+     "Paid": 3500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26002": {
+     "Visit no": "V-26002",
+     "Visit date": "2026-10-05",
+     "Patient": "P-0006",
+     "Service": "SV-09",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 2,
+     "Fee": 2500,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26003": {
+     "Visit no": "V-26003",
+     "Visit date": "2026-02-08",
+     "Patient": "P-0022",
+     "Service": "SV-03",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 3500,
+     "Balance": 1000,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26004": {
+     "Visit no": "V-26004",
+     "Visit date": "2026-03-04",
+     "Patient": "P-0036",
+     "Service": "SV-02",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 0,
+     "Balance": 30000,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26005": {
+     "Visit no": "V-26005",
+     "Visit date": "2026-08-22",
+     "Patient": "P-0016",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 12000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26006": {
+     "Visit no": "V-26006",
+     "Visit date": "2026-04-03",
+     "Patient": "P-0009",
+     "Service": "SV-10",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 18000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26007": {
+     "Visit no": "V-26007",
+     "Visit date": "2026-11-02",
+     "Patient": "P-0015",
+     "Service": "SV-06",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26008": {
+     "Visit no": "V-26008",
+     "Visit date": "2026-11-24",
+     "Patient": "P-0040",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 12000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26009": {
+     "Visit no": "V-26009",
+     "Visit date": "2026-02-28",
+     "Patient": "P-0015",
+     "Service": "SV-02",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 30000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26010": {
+     "Visit no": "V-26010",
+     "Visit date": "2026-09-01",
+     "Patient": "P-0025",
+     "Service": "SV-09",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 2500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26011": {
+     "Visit no": "V-26011",
+     "Visit date": "2026-08-25",
+     "Patient": "P-0032",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 0,
+     "Balance": 12000,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26012": {
+     "Visit no": "V-26012",
+     "Visit date": "2026-07-21",
+     "Patient": "P-0028",
+     "Service": "SV-05",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 3500,
+     "Amount": 3500,
+     "Paid": 0,
+     "Balance": 0,
+     "Visit status": "Cancelled",
+     "Payment status": "Void"
+    },
+    "V-26013": {
+     "Visit no": "V-26013",
+     "Visit date": "2026-04-02",
+     "Patient": "P-0021",
+     "Service": "SV-08",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26014": {
+     "Visit no": "V-26014",
+     "Visit date": "2026-07-30",
+     "Patient": "P-0037",
+     "Service": "SV-03",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26015": {
+     "Visit no": "V-26015",
+     "Visit date": "2026-02-15",
+     "Patient": "P-0001",
+     "Service": "SV-03",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 2250,
+     "Balance": 2250,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26016": {
+     "Visit no": "V-26016",
+     "Visit date": "2026-09-02",
+     "Patient": "P-0027",
+     "Service": "SV-04",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26017": {
+     "Visit no": "V-26017",
+     "Visit date": "2026-01-23",
+     "Patient": "P-0010",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 12000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26018": {
+     "Visit no": "V-26018",
+     "Visit date": "2026-02-05",
+     "Patient": "P-0025",
+     "Service": "SV-10",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 18000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26019": {
+     "Visit no": "V-26019",
+     "Visit date": "2026-08-26",
+     "Patient": "P-0018",
+     "Service": "SV-08",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26020": {
+     "Visit no": "V-26020",
+     "Visit date": "2026-11-27",
+     "Patient": "P-0006",
+     "Service": "SV-05",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 3500,
+     "Amount": 3500,
+     "Paid": 3500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26021": {
+     "Visit no": "V-26021",
+     "Visit date": "2026-07-01",
+     "Patient": "P-0009",
+     "Service": "SV-03",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26022": {
+     "Visit no": "V-26022",
+     "Visit date": "2026-05-19",
+     "Patient": "P-0004",
+     "Service": "SV-08",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26023": {
+     "Visit no": "V-26023",
+     "Visit date": "2026-08-06",
+     "Patient": "P-0028",
+     "Service": "SV-08",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26024": {
+     "Visit no": "V-26024",
+     "Visit date": "2026-10-08",
+     "Patient": "P-0037",
+     "Service": "SV-10",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 18000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26025": {
+     "Visit no": "V-26025",
+     "Visit date": "2026-05-09",
+     "Patient": "P-0029",
+     "Service": "SV-08",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 2,
+     "Fee": 6500,
+     "Amount": 13000,
+     "Paid": 13000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26026": {
+     "Visit no": "V-26026",
+     "Visit date": "2026-11-14",
+     "Patient": "P-0002",
+     "Service": "SV-02",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 30000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26027": {
+     "Visit no": "V-26027",
+     "Visit date": "2026-08-26",
+     "Patient": "P-0007",
+     "Service": "SV-08",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26028": {
+     "Visit no": "V-26028",
+     "Visit date": "2026-12-09",
+     "Patient": "P-0030",
+     "Service": "SV-09",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 2,
+     "Fee": 2500,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26029": {
+     "Visit no": "V-26029",
+     "Visit date": "2026-09-03",
+     "Patient": "P-0026",
+     "Service": "SV-06",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26030": {
+     "Visit no": "V-26030",
+     "Visit date": "2026-01-04",
+     "Patient": "P-0040",
+     "Service": "SV-03",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26031": {
+     "Visit no": "V-26031",
+     "Visit date": "2026-06-05",
+     "Patient": "P-0023",
+     "Service": "SV-08",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26032": {
+     "Visit no": "V-26032",
+     "Visit date": "2026-08-10",
+     "Patient": "P-0037",
+     "Service": "SV-03",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 0,
+     "Balance": 0,
+     "Visit status": "Cancelled",
+     "Payment status": "Void"
+    },
+    "V-26033": {
+     "Visit no": "V-26033",
+     "Visit date": "2026-08-26",
+     "Patient": "P-0031",
+     "Service": "SV-09",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 2500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26034": {
+     "Visit no": "V-26034",
+     "Visit date": "2026-01-28",
+     "Patient": "P-0008",
+     "Service": "SV-04",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 0,
+     "Balance": 8000,
+     "Visit status": "No-show",
+     "Payment status": "Void"
+    },
+    "V-26035": {
+     "Visit no": "V-26035",
+     "Visit date": "2026-02-04",
+     "Patient": "P-0006",
+     "Service": "SV-08",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 3,
+     "Fee": 6500,
+     "Amount": 19500,
+     "Paid": 19500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26036": {
+     "Visit no": "V-26036",
+     "Visit date": "2026-01-04",
+     "Patient": "P-0023",
+     "Service": "SV-02",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 15000,
+     "Balance": 15000,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26037": {
+     "Visit no": "V-26037",
+     "Visit date": "2026-04-03",
+     "Patient": "P-0013",
+     "Service": "SV-09",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 2,
+     "Fee": 2500,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26038": {
+     "Visit no": "V-26038",
+     "Visit date": "2026-09-09",
+     "Patient": "P-0017",
+     "Service": "SV-04",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26039": {
+     "Visit no": "V-26039",
+     "Visit date": "2026-06-21",
+     "Patient": "P-0016",
+     "Service": "SV-09",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 0,
+     "Balance": 2500,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26040": {
+     "Visit no": "V-26040",
+     "Visit date": "2026-02-01",
+     "Patient": "P-0029",
+     "Service": "SV-10",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 0,
+     "Balance": 18000,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26041": {
+     "Visit no": "V-26041",
+     "Visit date": "2026-05-14",
+     "Patient": "P-0031",
+     "Service": "SV-10",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 0,
+     "Balance": 18000,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26042": {
+     "Visit no": "V-26042",
+     "Visit date": "2026-10-25",
+     "Patient": "P-0019",
+     "Service": "SV-09",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 1250,
+     "Balance": 1250,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26043": {
+     "Visit no": "V-26043",
+     "Visit date": "2026-01-30",
+     "Patient": "P-0020",
+     "Service": "SV-01",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 15000,
+     "Amount": 15000,
+     "Paid": 7500,
+     "Balance": 7500,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26044": {
+     "Visit no": "V-26044",
+     "Visit date": "2026-08-24",
+     "Patient": "P-0015",
+     "Service": "SV-03",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 0,
+     "Balance": 0,
+     "Visit status": "Cancelled",
+     "Payment status": "Void"
+    },
+    "V-26045": {
+     "Visit no": "V-26045",
+     "Visit date": "2026-09-08",
+     "Patient": "P-0015",
+     "Service": "SV-02",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 0,
+     "Balance": 0,
+     "Visit status": "Cancelled",
+     "Payment status": "Void"
+    },
+    "V-26046": {
+     "Visit no": "V-26046",
+     "Visit date": "2026-08-06",
+     "Patient": "P-0014",
+     "Service": "SV-04",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26047": {
+     "Visit no": "V-26047",
+     "Visit date": "2026-03-29",
+     "Patient": "P-0036",
+     "Service": "SV-05",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 3500,
+     "Amount": 3500,
+     "Paid": 3500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26048": {
+     "Visit no": "V-26048",
+     "Visit date": "2026-06-09",
+     "Patient": "P-0025",
+     "Service": "SV-02",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 30000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26049": {
+     "Visit no": "V-26049",
+     "Visit date": "2026-11-13",
+     "Patient": "P-0003",
+     "Service": "SV-02",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 30000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26050": {
+     "Visit no": "V-26050",
+     "Visit date": "2026-09-09",
+     "Patient": "P-0001",
+     "Service": "SV-05",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 3500,
+     "Amount": 3500,
+     "Paid": 2500,
+     "Balance": 1000,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26051": {
+     "Visit no": "V-26051",
+     "Visit date": "2026-07-16",
+     "Patient": "P-0013",
+     "Service": "SV-01",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 15000,
+     "Amount": 15000,
+     "Paid": 15000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26052": {
+     "Visit no": "V-26052",
+     "Visit date": "2026-04-12",
+     "Patient": "P-0028",
+     "Service": "SV-06",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26053": {
+     "Visit no": "V-26053",
+     "Visit date": "2026-08-05",
+     "Patient": "P-0027",
+     "Service": "SV-05",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 3500,
+     "Amount": 3500,
+     "Paid": 2500,
+     "Balance": 1000,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26054": {
+     "Visit no": "V-26054",
+     "Visit date": "2026-01-31",
+     "Patient": "P-0035",
+     "Service": "SV-06",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26055": {
+     "Visit no": "V-26055",
+     "Visit date": "2026-06-29",
+     "Patient": "P-0028",
+     "Service": "SV-04",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26056": {
+     "Visit no": "V-26056",
+     "Visit date": "2026-05-12",
+     "Patient": "P-0002",
+     "Service": "SV-08",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 0,
+     "Balance": 6500,
+     "Visit status": "No-show",
+     "Payment status": "Void"
+    },
+    "V-26057": {
+     "Visit no": "V-26057",
+     "Visit date": "2026-09-03",
+     "Patient": "P-0039",
+     "Service": "SV-04",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26058": {
+     "Visit no": "V-26058",
+     "Visit date": "2026-02-02",
+     "Patient": "P-0015",
+     "Service": "SV-04",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26059": {
+     "Visit no": "V-26059",
+     "Visit date": "2026-12-06",
+     "Patient": "P-0039",
+     "Service": "SV-02",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 30000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26060": {
+     "Visit no": "V-26060",
+     "Visit date": "2026-04-16",
+     "Patient": "P-0014",
+     "Service": "SV-08",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26061": {
+     "Visit no": "V-26061",
+     "Visit date": "2026-07-10",
+     "Patient": "P-0022",
+     "Service": "SV-09",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 0,
+     "Balance": 2500,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26062": {
+     "Visit no": "V-26062",
+     "Visit date": "2026-01-21",
+     "Patient": "P-0014",
+     "Service": "SV-06",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26063": {
+     "Visit no": "V-26063",
+     "Visit date": "2026-01-12",
+     "Patient": "P-0031",
+     "Service": "SV-06",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26064": {
+     "Visit no": "V-26064",
+     "Visit date": "2026-06-23",
+     "Patient": "P-0015",
+     "Service": "SV-03",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26065": {
+     "Visit no": "V-26065",
+     "Visit date": "2026-05-14",
+     "Patient": "P-0026",
+     "Service": "SV-03",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26066": {
+     "Visit no": "V-26066",
+     "Visit date": "2026-01-06",
+     "Patient": "P-0016",
+     "Service": "SV-09",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 3,
+     "Fee": 2500,
+     "Amount": 7500,
+     "Paid": 7500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26067": {
+     "Visit no": "V-26067",
+     "Visit date": "2026-05-02",
+     "Patient": "P-0002",
+     "Service": "SV-03",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26068": {
+     "Visit no": "V-26068",
+     "Visit date": "2026-07-13",
+     "Patient": "P-0008",
+     "Service": "SV-05",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 3500,
+     "Amount": 3500,
+     "Paid": 3500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26069": {
+     "Visit no": "V-26069",
+     "Visit date": "2026-09-22",
+     "Patient": "P-0006",
+     "Service": "SV-04",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26070": {
+     "Visit no": "V-26070",
+     "Visit date": "2026-03-31",
+     "Patient": "P-0018",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 12000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26071": {
+     "Visit no": "V-26071",
+     "Visit date": "2026-08-18",
+     "Patient": "P-0022",
+     "Service": "SV-10",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 18000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26072": {
+     "Visit no": "V-26072",
+     "Visit date": "2026-11-19",
+     "Patient": "P-0009",
+     "Service": "SV-06",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26073": {
+     "Visit no": "V-26073",
+     "Visit date": "2026-03-06",
+     "Patient": "P-0016",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 0,
+     "Balance": 12000,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26074": {
+     "Visit no": "V-26074",
+     "Visit date": "2026-11-03",
+     "Patient": "P-0007",
+     "Service": "SV-09",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 2500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26075": {
+     "Visit no": "V-26075",
+     "Visit date": "2026-06-30",
+     "Patient": "P-0018",
+     "Service": "SV-06",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26076": {
+     "Visit no": "V-26076",
+     "Visit date": "2026-01-12",
+     "Patient": "P-0014",
+     "Service": "SV-10",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 0,
+     "Balance": 18000,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26077": {
+     "Visit no": "V-26077",
+     "Visit date": "2026-07-25",
+     "Patient": "P-0019",
+     "Service": "SV-08",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26078": {
+     "Visit no": "V-26078",
+     "Visit date": "2026-04-30",
+     "Patient": "P-0010",
+     "Service": "SV-09",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 3,
+     "Fee": 2500,
+     "Amount": 7500,
+     "Paid": 7500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26079": {
+     "Visit no": "V-26079",
+     "Visit date": "2026-10-05",
+     "Patient": "P-0026",
+     "Service": "SV-02",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 30000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26080": {
+     "Visit no": "V-26080",
+     "Visit date": "2026-07-06",
+     "Patient": "P-0003",
+     "Service": "SV-10",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 18000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26081": {
+     "Visit no": "V-26081",
+     "Visit date": "2026-11-03",
+     "Patient": "P-0037",
+     "Service": "SV-05",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 3500,
+     "Amount": 3500,
+     "Paid": 3500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26082": {
+     "Visit no": "V-26082",
+     "Visit date": "2026-08-10",
+     "Patient": "P-0025",
+     "Service": "SV-09",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 2500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26083": {
+     "Visit no": "V-26083",
+     "Visit date": "2026-01-18",
+     "Patient": "P-0003",
+     "Service": "SV-08",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26084": {
+     "Visit no": "V-26084",
+     "Visit date": "2026-07-19",
+     "Patient": "P-0013",
+     "Service": "SV-03",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 0,
+     "Balance": 4500,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26085": {
+     "Visit no": "V-26085",
+     "Visit date": "2026-04-12",
+     "Patient": "P-0011",
+     "Service": "SV-09",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 2,
+     "Fee": 2500,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26086": {
+     "Visit no": "V-26086",
+     "Visit date": "2026-01-08",
+     "Patient": "P-0031",
+     "Service": "SV-03",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 0,
+     "Balance": 0,
+     "Visit status": "Cancelled",
+     "Payment status": "Void"
+    },
+    "V-26087": {
+     "Visit no": "V-26087",
+     "Visit date": "2026-04-11",
+     "Patient": "P-0025",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 12000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26088": {
+     "Visit no": "V-26088",
+     "Visit date": "2026-11-24",
+     "Patient": "P-0032",
+     "Service": "SV-04",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26089": {
+     "Visit no": "V-26089",
+     "Visit date": "2026-05-07",
+     "Patient": "P-0027",
+     "Service": "SV-01",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 15000,
+     "Amount": 15000,
+     "Paid": 15000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26090": {
+     "Visit no": "V-26090",
+     "Visit date": "2026-04-27",
+     "Patient": "P-0002",
+     "Service": "SV-03",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26091": {
+     "Visit no": "V-26091",
+     "Visit date": "2026-05-28",
+     "Patient": "P-0017",
+     "Service": "SV-08",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 0,
+     "Balance": 6500,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26092": {
+     "Visit no": "V-26092",
+     "Visit date": "2026-05-13",
+     "Patient": "P-0005",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 12000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26093": {
+     "Visit no": "V-26093",
+     "Visit date": "2026-04-30",
+     "Patient": "P-0006",
+     "Service": "SV-09",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 2500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26094": {
+     "Visit no": "V-26094",
+     "Visit date": "2026-09-07",
+     "Patient": "P-0028",
+     "Service": "SV-10",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 18000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26095": {
+     "Visit no": "V-26095",
+     "Visit date": "2026-05-25",
+     "Patient": "P-0023",
+     "Service": "SV-04",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26096": {
+     "Visit no": "V-26096",
+     "Visit date": "2026-11-15",
+     "Patient": "P-0037",
+     "Service": "SV-06",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26097": {
+     "Visit no": "V-26097",
+     "Visit date": "2026-05-08",
+     "Patient": "P-0017",
+     "Service": "SV-03",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 2250,
+     "Balance": 2250,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26098": {
+     "Visit no": "V-26098",
+     "Visit date": "2026-11-11",
+     "Patient": "P-0017",
+     "Service": "SV-01",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 15000,
+     "Amount": 15000,
+     "Paid": 0,
+     "Balance": 15000,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26099": {
+     "Visit no": "V-26099",
+     "Visit date": "2026-08-09",
+     "Patient": "P-0001",
+     "Service": "SV-04",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26100": {
+     "Visit no": "V-26100",
+     "Visit date": "2026-06-26",
+     "Patient": "P-0007",
+     "Service": "SV-08",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 3,
+     "Fee": 6500,
+     "Amount": 19500,
+     "Paid": 19500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26101": {
+     "Visit no": "V-26101",
+     "Visit date": "2026-05-25",
+     "Patient": "P-0034",
+     "Service": "SV-01",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 15000,
+     "Amount": 15000,
+     "Paid": 15000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26102": {
+     "Visit no": "V-26102",
+     "Visit date": "2026-02-05",
+     "Patient": "P-0019",
+     "Service": "SV-08",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 0,
+     "Balance": 6500,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26103": {
+     "Visit no": "V-26103",
+     "Visit date": "2026-07-14",
+     "Patient": "P-0007",
+     "Service": "SV-06",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 0,
+     "Balance": 5000,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26104": {
+     "Visit no": "V-26104",
+     "Visit date": "2026-11-26",
+     "Patient": "P-0005",
+     "Service": "SV-09",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 1250,
+     "Balance": 1250,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26105": {
+     "Visit no": "V-26105",
+     "Visit date": "2026-10-02",
+     "Patient": "P-0031",
+     "Service": "SV-04",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 8000,
+     "Amount": 8000,
+     "Paid": 8000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26106": {
+     "Visit no": "V-26106",
+     "Visit date": "2026-10-21",
+     "Patient": "P-0020",
+     "Service": "SV-10",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 17000,
+     "Balance": 1000,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26107": {
+     "Visit no": "V-26107",
+     "Visit date": "2026-11-01",
+     "Patient": "P-0022",
+     "Service": "SV-01",
+     "Doctor": "Dr. Funmi Adebayo",
+     "Qty": 1,
+     "Fee": 15000,
+     "Amount": 15000,
+     "Paid": 15000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26108": {
+     "Visit no": "V-26108",
+     "Visit date": "2026-10-13",
+     "Patient": "P-0008",
+     "Service": "SV-05",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 3500,
+     "Amount": 3500,
+     "Paid": 3500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26109": {
+     "Visit no": "V-26109",
+     "Visit date": "2026-11-30",
+     "Patient": "P-0031",
+     "Service": "SV-03",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 0,
+     "Balance": 4500,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26110": {
+     "Visit no": "V-26110",
+     "Visit date": "2026-03-04",
+     "Patient": "P-0037",
+     "Service": "SV-10",
+     "Doctor": "Nurse Grace Udo",
+     "Qty": 1,
+     "Fee": 18000,
+     "Amount": 18000,
+     "Paid": 9000,
+     "Balance": 9000,
+     "Visit status": "Completed",
+     "Payment status": "Part paid"
+    },
+    "V-26111": {
+     "Visit no": "V-26111",
+     "Visit date": "2026-07-26",
+     "Patient": "P-0024",
+     "Service": "SV-06",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 5000,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26112": {
+     "Visit no": "V-26112",
+     "Visit date": "2026-03-23",
+     "Patient": "P-0006",
+     "Service": "SV-09",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 2,
+     "Fee": 2500,
+     "Amount": 5000,
+     "Paid": 5000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26113": {
+     "Visit no": "V-26113",
+     "Visit date": "2026-01-12",
+     "Patient": "P-0019",
+     "Service": "SV-03",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26114": {
+     "Visit no": "V-26114",
+     "Visit date": "2026-07-03",
+     "Patient": "P-0001",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 12000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26115": {
+     "Visit no": "V-26115",
+     "Visit date": "2026-06-18",
+     "Patient": "P-0015",
+     "Service": "SV-09",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 2500,
+     "Amount": 2500,
+     "Paid": 2500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26116": {
+     "Visit no": "V-26116",
+     "Visit date": "2026-05-16",
+     "Patient": "P-0026",
+     "Service": "SV-02",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 30000,
+     "Amount": 30000,
+     "Paid": 0,
+     "Balance": 30000,
+     "Visit status": "Completed",
+     "Payment status": "Unpaid"
+    },
+    "V-26117": {
+     "Visit no": "V-26117",
+     "Visit date": "2026-09-27",
+     "Patient": "P-0024",
+     "Service": "SV-07",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 12000,
+     "Amount": 12000,
+     "Paid": 12000,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26118": {
+     "Visit no": "V-26118",
+     "Visit date": "2026-02-02",
+     "Patient": "P-0025",
+     "Service": "SV-03",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26119": {
+     "Visit no": "V-26119",
+     "Visit date": "2026-04-28",
+     "Patient": "P-0015",
+     "Service": "SV-03",
+     "Doctor": "Dr. Halima Sani",
+     "Qty": 1,
+     "Fee": 4500,
+     "Amount": 4500,
+     "Paid": 4500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    },
+    "V-26120": {
+     "Visit no": "V-26120",
+     "Visit date": "2026-10-15",
+     "Patient": "P-0031",
+     "Service": "SV-08",
+     "Doctor": "Dr. Emeka Obi",
+     "Qty": 1,
+     "Fee": 6500,
+     "Amount": 6500,
+     "Paid": 6500,
+     "Balance": 0,
+     "Visit status": "Completed",
+     "Payment status": "Paid"
+    }
+   },
+   "text": [
+    "Visit no"
+   ]
+  }
+ },
+ "totals": [
+  {
+   "table": "Visits",
+   "field": "Amount",
+   "value": "1173000.00"
+  },
+  {
+   "table": "Visits",
+   "field": "Paid",
+   "value": "884000.00"
+  },
+  {
+   "table": "Visits",
+   "field": "Balance",
+   "value": "242000.00"
+  },
+  {
+   "table": "Patients",
+   "field": "Outstanding",
+   "value": "242000.00"
+  }
+ ],
+ "ask": [
+  {
+   "q": "Which patients owe me the most?",
+   "query": {
+    "table": "Visits",
+    "where": {
+     "all": [
+      {
+       "field": "Balance",
+       "op": "gt",
+       "value": 0
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Patient"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Balance"
+     }
+    ],
+    "order_by": [
+     {
+      "by": "m0",
+      "dir": "desc"
+     }
+    ],
+    "limit": 3
+   },
+   "answer": [
+    [
+     "Zainab Eze",
+     "30000.00"
+    ],
+    [
+     "Wale Bello",
+     "30000.00"
+    ],
+    [
+     "Jide Danjuma",
+     "23750.00"
+    ]
+   ],
+   "ordered": true
+  },
+  {
+   "q": "How much did each kind of service bring in?",
+   "query": {
+    "table": "Visits",
+    "where": {
+     "all": [
+      {
+       "field": "Visit status",
+       "op": "eq",
+       "value": "Completed"
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Category",
+      "via": [
+       "Service"
+      ]
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Amount"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "Consultation",
+     "360000.00"
+    ],
+    [
+     "Imaging",
+     "198000.00"
+    ],
+    [
+     "Laboratory",
+     "238500.00"
+    ],
+    [
+     "Maternity",
+     "120000.00"
+    ],
+    [
+     "Procedure",
+     "195000.00"
+    ]
+   ]
+  },
+  {
+   "q": "How many visits did each doctor see?",
+   "query": {
+    "table": "Visits",
+    "group_by": [
+     {
+      "field": "Doctor"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "count"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "Dr. Emeka Obi",
+     28
+    ],
+    [
+     "Dr. Funmi Adebayo",
+     28
+    ],
+    [
+     "Dr. Halima Sani",
+     42
+    ],
+    [
+     "Nurse Grace Udo",
+     22
+    ]
+   ]
+  },
+  {
+   "q": "How much did I bill this month?",
+   "query": {
+    "table": "Visits",
+    "where": {
+     "all": [
+      {
+       "field": "Visit status",
+       "op": "eq",
+       "value": "Completed"
+      },
+      {
+       "field": "Visit date",
+       "op": "in_period",
+       "value": "this_month"
+      }
+     ]
+    },
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Amount"
+     },
+     {
+      "agg": "count"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "35000.00",
+     2
+    ]
+   ]
+  },
+  {
+   "q": "How many visits are unpaid or part paid?",
+   "query": {
+    "table": "Visits",
+    "where": {
+     "all": [
+      {
+       "field": "Payment status",
+       "op": "in",
+       "value": [
+        "Unpaid",
+        "Part paid"
+       ]
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Payment status"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "count"
+     },
+     {
+      "agg": "sum",
+      "field": "Balance"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "Part paid",
+     11,
+     "42500.00"
+    ],
+    [
+     "Unpaid",
+     15,
+     "185000.00"
+    ]
+   ]
+  }
+ ],
+ "reports": {
+  "who_owes_you": {
+   "table": "Visits",
+   "rows": [
+    [
+     "Adaeze Adeyemi",
+     "4500.00"
+    ],
+    [
+     "Adaeze Nwosu",
+     "14500.00"
+    ],
+    [
+     "Bola Balogun",
+     "3500.00"
+    ],
+    [
+     "Bola Ogunleye",
+     "12000.00"
+    ],
+    [
+     "Chidi Okon",
+     "1000.00"
+    ],
+    [
+     "Damilola Bello",
+     "5000.00"
+    ],
+    [
+     "Gbenga Balogun",
+     "8500.00"
+    ],
+    [
+     "Gbenga Bello",
+     "1250.00"
+    ],
+    [
+     "Jide Danjuma",
+     "23750.00"
+    ],
+    [
+     "Jide Ibrahim",
+     "8000.00"
+    ],
+    [
+     "Lanre Balogun",
+     "22500.00"
+    ],
+    [
+     "Musa Adeyemi",
+     "9000.00"
+    ],
+    [
+     "Rotimi Danjuma",
+     "7750.00"
+    ],
+    [
+     "Rotimi Nwosu",
+     "18000.00"
+    ],
+    [
+     "Sade Bello",
+     "15000.00"
+    ],
+    [
+     "Sade Danjuma",
+     "6500.00"
+    ],
+    [
+     "Sade Ogunleye",
+     "3250.00"
+    ],
+    [
+     "Tunde Adeyemi",
+     "18000.00"
+    ],
+    [
+     "Wale Bello",
+     "30000.00"
+    ],
+    [
+     "Zainab Eze",
+     "30000.00"
+    ]
+   ]
+  }
+ },
+ "new_records": [
+  {
+   "table": "Visits",
+   "values": {
+    "Visit no": "V-26901",
+    "Visit date": "2026-12-10",
+    "Patient": "P-0003",
+    "Service": "Specialist consultation",
+    "Doctor": "Dr. Emeka Obi",
+    "Qty": 1,
+    "Paid": "10000",
+    "Visit status": "Completed"
+   },
+   "expect": {
+    "Fee": "30000.00",
+    "Amount": "30000.00",
+    "Balance": "20000.00",
+    "Payment status": "Part paid"
+   },
+   "effects": [
+    {
+     "table": "Patients",
+     "key": "Patient ID",
+     "record": "P-0003",
+     "field": "Total visits",
+     "value": 4
+    },
+    {
+     "table": "Patients",
+     "key": "Patient ID",
+     "record": "P-0003",
+     "field": "Outstanding",
+     "value": "20000.00"
+    },
+    {
+     "table": "Services",
+     "key": "Service code",
+     "record": "SV-02",
+     "field": "Times billed",
+     "value": 11
+    },
+    {
+     "table": "Services",
+     "key": "Service code",
+     "record": "SV-02",
+     "field": "Revenue",
+     "value": "300000.00"
+    }
+   ]
+  }
+ ]
+}

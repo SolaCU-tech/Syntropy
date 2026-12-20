@@ -19,9 +19,32 @@ to the description step. Nothing is ever guessed silently: anything that changes
 meaning becomes a "must decide" item (ADR-17).
 
 **What goes to the AI provider:** the business description and quick facts, column names, a
-few counts per column and at most five sample rows per sheet. Never whole files. Data sits
+few counts per column and at most five sample rows per sheet, plus the fact sheet (ADR-34,
+`apps/ingestion/facts.py`): facts code works out from every row, such as which columns are
+unique, every value of a column with up to 50 kinds (never dates), which columns hold one value
+per repeated name, and how many values of one column appear in another sheet. It is capped at
+32,000 characters (about 8,000 tokens) and can be turned off with `AI_FACT_SHEET=false`.
+The design AI may also ask for up to 2 rounds of read-only checks on the whole file before it
+designs, and the QA AI gets one round of its own (ADR-34, `apps/ai/investigate.py`). Each answer
+is a short summary with at most 10 example rows. The AI names each check's arguments as
+"name=value" strings, so the answer schema has no optional fields (Gemini refuses a schema
+with many: "too many states for serving"). `AI_INVESTIGATION_ROUNDS` (default 2) sets the
+rounds; 0 turns the checks off, which also saves 2 AI calls per build on a free-tier key.
+When rows of the file disagree with a rule the AI proposed, one more call shows it those rows
+(and some that agree) and lets it write a corrected rule with a reason (ADR-34,
+`apps/ai/explain.py`). Code keeps the rule only if every row then agrees and its conditions
+are on columns of a few kinds; `AI_EXPLAIN_MISMATCHES=false` turns this off.
+Never whole files. Data sits
 inside `<business_data>` tags and the prompts tell the model to treat it as data, never as
 instructions (prompt-injection defence, tested in `apps/ingestion/tests/test_api.py`).
+
+**No sheet or row is lost silently.** Every sheet that holds records becomes a table, or the
+design lists it in `left_out_sheets` with a reason (a summary or notes sheet). When a design
+leaves a sheet of records out with no reason, it is asked for once more, naming those sheets
+(one more call, only then); a sheet still left out is listed under "What we assumed". And a
+sheet read only as one record per name keeps one record per row when rows sharing a name
+differ in any column the table reads (two branches of one company), so no row's values are
+replaced by another's.
 
 **Limits:** files are CSV or XLSX, up to 10 MB each and 10 per workspace. Each workspace has
 an AI budget (`AI_WORKSPACE_BUDGET_USD`, default $2) and at most 10 builds a day. Tokens and
@@ -193,5 +216,28 @@ Then sign up with a new email at http://localhost:5173/signup. A new account goe
 "Tell us about your business" (the verification email lands in Mailpit, http://localhost:8025). Files you upload are stored in MinIO (http://localhost:9001,
 bucket `syntropy-uploads`).
 
-Activation (importing the reviewed records into the workspace) is Phase 5, so the review
-screen's **Activate workspace** button stays disabled for now.
+Once nothing needs a decision, **Activate workspace** (owner or admin) brings the records in.
+That needs the Celery worker too; see "Activation" below.
+
+## Activation (Phase 5)
+
+Pressing **Activate workspace** queues a background job (`syntropy.activation.run`,
+`apps/ingestion/activation.py`) and the review screen waits for it, then opens Home.
+
+1. Mapping runs again with the owner's decisions: the same code the review screen showed, so
+   what is imported is exactly what they reviewed.
+2. In one database transaction: the draft design is published; every table is imported
+   through the record store (`import_tables`, links to records in the same import allowed);
+   records with something still unread get a **Needs check** flag (`record_flags`); each
+   record keeps the file and rows it came from (`record_origins`); the counts and money
+   totals are read back from the database and must equal the review's reconciliation; the
+   workspace becomes Active.
+3. Any failure rolls all of that back. The owner sees why (for example "1 record(s) in Sales
+   couldn't be saved, so nothing was imported. This field is required.") and can try again.
+
+Record IDs are derived from the build and each record's place in the source, so a retried
+job can never create a second copy. After activation the review can't change any more.
+
+Flagged records show a **Needs check** badge, every table has a Needs check filter
+(`?needs_check=true`), Home lists the counts under "Needs your attention", and the record page
+says why and offers **Mark as checked**.

@@ -1,0 +1,323 @@
+{
+ "abstain": false,
+ "business_summary": "A family clinic that sees patients for consultations, lab tests and procedures and keeps a log of visits, fees and what each patient still owes.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Patients",
+   "source_file": "Sunrise_Clinic_2026.xlsx",
+   "source_sheet": "Patients",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Patient ID",
+     "kind": "text",
+     "source_column": "Patient_ID",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Full name",
+     "kind": "text",
+     "source_column": "Full_Name",
+     "required": true,
+     "unique": false,
+     "role": "title"
+    },
+    {
+     "label": "Phone",
+     "kind": "text",
+     "source_column": "Phone",
+     "required": false,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Date of birth",
+     "kind": "date",
+     "source_column": "Date_of_Birth",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Gender",
+     "kind": "enum",
+     "source_column": "Gender",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Female",
+      "Male"
+     ]
+    },
+    {
+     "label": "Hmo",
+     "kind": "enum",
+     "source_column": "HMO",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "AXA Mansard",
+      "Hygeia"
+     ]
+    },
+    {
+     "label": "Registered on",
+     "kind": "date",
+     "source_column": "Registered_On",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Total visits",
+     "kind": "integer",
+     "source_column": "Total_Visits",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Outstanding",
+     "kind": "money",
+     "source_column": "Outstanding_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    }
+   ],
+   "icon": "user"
+  },
+  {
+   "label": "Services",
+   "source_file": "Sunrise_Clinic_2026.xlsx",
+   "source_sheet": "Services",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Service code",
+     "kind": "text",
+     "source_column": "Service_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Service name",
+     "kind": "text",
+     "source_column": "Service_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Category",
+     "kind": "text",
+     "source_column": "Category",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Fee",
+     "kind": "money",
+     "source_column": "Fee_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Times billed",
+     "kind": "money",
+     "source_column": "Times_Billed",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Revenue",
+     "kind": "money",
+     "source_column": "Revenue_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    }
+   ],
+   "icon": "stethoscope"
+  },
+  {
+   "label": "Doctors",
+   "source_file": "Sunrise_Clinic_2026.xlsx",
+   "source_sheet": "Doctors",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Doctor name",
+     "kind": "text",
+     "source_column": "Doctor_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Specialty",
+     "kind": "text",
+     "source_column": "Specialty",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Visits seen",
+     "kind": "integer",
+     "source_column": "Visits_Seen",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "user-round"
+  },
+  {
+   "label": "Visits",
+   "source_file": "Sunrise_Clinic_2026.xlsx",
+   "source_sheet": "Visits",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Visit no",
+     "kind": "text",
+     "source_column": "Visit_No",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Visit date",
+     "kind": "date",
+     "source_column": "Visit_Date",
+     "required": true,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Patient",
+     "kind": "link",
+     "source_column": "Patient_ID",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Patients",
+     "link_sentence": "Each visit is by one patient"
+    },
+    {
+     "label": "Service",
+     "kind": "link",
+     "source_column": "Service_Code",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "options": [
+      "SV-05",
+      "SV-09",
+      "SV-03",
+      "SV-02",
+      "SV-07",
+      "SV-10"
+     ],
+     "links_to": "Services",
+     "link_sentence": "Each visit is for one service"
+    },
+    {
+     "label": "Doctor",
+     "kind": "link",
+     "source_column": "Doctor",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Dr. Halima Sani",
+      "Dr. Funmi Adebayo",
+      "Dr. Emeka Obi",
+      "Nurse Grace Udo"
+     ],
+     "links_to": "Doctors",
+     "link_sentence": "Each visit is with one doctor"
+    },
+    {
+     "label": "Qty",
+     "kind": "integer",
+     "source_column": "Qty",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Fee",
+     "kind": "money",
+     "source_column": "Fee_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Amount",
+     "kind": "money",
+     "source_column": "Amount_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Paid",
+     "kind": "money",
+     "source_column": "Paid_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Balance",
+     "kind": "money",
+     "source_column": "Balance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Visit status",
+     "kind": "enum",
+     "source_column": "Visit_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Completed",
+      "Cancelled",
+      "No-show"
+     ]
+    },
+    {
+     "label": "Payment status",
+     "kind": "enum",
+     "source_column": "Payment_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Paid",
+      "Part paid",
+      "Unpaid",
+      "Void"
+     ]
+    }
+   ],
+   "icon": "calendar-check"
+  }
+ ]
+}

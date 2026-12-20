@@ -103,12 +103,25 @@
         {
           "id": "fld_product_stock_quantity",
           "key": "stock_quantity",
-          "label": "In stock",
+          "label": "Stock count",
+          "description": "How many were on the shelf at the last count.",
           "type": "integer",
           "required": true,
           "default": 0,
           "min_value": "0",
           "display_role": "quantity"
+        },
+        {
+          "id": "fld_product_in_stock",
+          "key": "in_stock",
+          "label": "In stock",
+          "description": "Worked out by Syntropy: the last stock count minus quantity sold since that count.",
+          "type": "integer",
+          "display_role": "quantity",
+          "balance": {
+            "start": "fld_product_stock_quantity",
+            "subtract": [{ "via": "fld_sale_product", "amount": "fld_sale_quantity" }]
+          }
         },
         {
           "id": "fld_product_reorder_level",

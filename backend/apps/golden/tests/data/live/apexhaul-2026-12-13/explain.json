@@ -1,0 +1,9 @@
+{
+ "explanations": [
+  {
+   "id": "r1",
+   "formula": "=IF([Waybill_Status]=\"Cancelled\",0,[Net_Freight_Revenue_NGN]-[Amount_Paid_NGN])",
+   "reason": "Cancelled waybills have no balance due."
+  }
+ ]
+}

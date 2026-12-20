@@ -33,6 +33,7 @@ export const setupPaths = {
   review: (ws: string) => `/api/workspaces/${ws}/review/`,
   resolve: (ws: string) => `/api/workspaces/${ws}/review-items/resolve/`,
   structure: (ws: string) => `/api/workspaces/${ws}/review/structure/`,
+  activate: (ws: string) => `/api/workspaces/${ws}/activate/`,
   notifications: '/api/notifications/',
   notificationsRead: '/api/notifications/read/',
 }
@@ -50,6 +51,11 @@ export const POLL_MS = 2000
 
 export function isActive(job: GenerationJob | null | undefined): boolean {
   return !!job && (job.status === 'queued' || job.status === 'running')
+}
+
+/** Activation (publishing the design and importing the records) is under way. */
+export function isActivating(job: GenerationJob | null | undefined): boolean {
+  return !!job && (job.activation_status === 'queued' || job.activation_status === 'running')
 }
 
 export function useOnboarding(ws: string) {
@@ -78,6 +84,10 @@ function csrfToken(): string | undefined {
 
 /** Multipart upload; api() only sends JSON. */
 export async function uploadFile(ws: string, file: File): Promise<SourceFile> {
+  return postFile<SourceFile>(setupPaths.files(ws), file)
+}
+
+export async function postFile<T>(url: string, file: File): Promise<T> {
   const form = new FormData()
   form.append('file', file)
   const headers: Record<string, string> = { Accept: 'application/json' }
@@ -85,13 +95,13 @@ export async function uploadFile(ws: string, file: File): Promise<SourceFile> {
   if (token) headers['X-CSRFToken'] = token
   let response: Response
   try {
-    response = await fetch(setupPaths.files(ws), { method: 'POST', body: form, headers, credentials: 'same-origin' })
+    response = await fetch(url, { method: 'POST', body: form, headers, credentials: 'same-origin' })
   } catch (error) {
     throw new NetworkError(error)
   }
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>
   if (!response.ok) throw new ApiError(response.status, data)
-  return data as SourceFile
+  return data as T
 }
 
 export function useUpload(ws: string) {
@@ -131,7 +141,7 @@ export function useLatestJob(ws: string, { poll = true }: { poll?: boolean } = {
         throw error
       }
     },
-    refetchInterval: (query) => (poll && isActive(query.state.data) ? POLL_MS : false),
+    refetchInterval: (query) => (poll && (isActive(query.state.data) || isActivating(query.state.data)) ? POLL_MS : false),
   })
 }
 
@@ -172,6 +182,15 @@ export function useEditStructure(ws: string) {
     mutationFn: (operations: StructureOperation[]) =>
       api<Review>(setupPaths.structure(ws), { method: 'POST', body: { operations } }),
     onSuccess: (review) => client.setQueryData(setupKeys.review(ws), review),
+  })
+}
+
+/** Activate workspace: the server imports in the background; poll the job until it's done. */
+export function useActivate(ws: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<GenerationJob>(setupPaths.activate(ws), { method: 'POST' }),
+    onSuccess: (job) => client.setQueryData(setupKeys.job(ws), job),
   })
 }
 

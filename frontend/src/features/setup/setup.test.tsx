@@ -51,7 +51,7 @@ function renderAt(path: string, element: ReactNode, { ws = workspace, inWorkspac
   return render(
     <QueryClientProvider client={client}>
       {inWorkspace ? (
-        <WorkspaceContext.Provider value={{ workspace: ws, ssd: null, schemaVersion: 0, offline: false }}>{routed}</WorkspaceContext.Provider>
+        <WorkspaceContext.Provider value={{ workspace: ws, ssd: null, schemaVersion: 0, offline: false, tables: [] }}>{routed}</WorkspaceContext.Provider>
       ) : (
         routed
       )}
@@ -116,6 +116,7 @@ const job = (over: Partial<GenerationJob> = {}): GenerationJob => ({
   stage: 'understanding',
   stages: stages(['done', 'running', 'waiting', 'waiting', 'waiting'], ['Read 12 rows from 1 file']),
   must_decide: 0,
+  activation_report: null,
   created_at: '2026-12-02T10:00:00Z',
   ...over,
 })
@@ -424,6 +425,29 @@ describe('the review screen', () => {
     expect(bodyOf(calls(fetch, `POST ${base}/review-items/resolve/`)[0])).toEqual({ decisions: [{ item: 'a-1', choice: 'undo' }] })
   })
 
+  it('shows where a worked-out value came from and lets the owner type it in instead', async () => {
+    const worked = {
+      ...review().assumptions[0],
+      id: 'a-2',
+      kind: 'worked_out',
+      message: 'Amount in Sales is worked out: Quantity × Unit price of the product.',
+      source_file: null,
+      source_sheet: null,
+      source_row: null,
+      payload: { origin: 'data' },
+    }
+    const fetch = mockApi({
+      [`GET ${base}/generation-jobs/`]: review().job,
+      [`GET ${base}/review/`]: review({ assumptions: [worked] }),
+      [`POST ${base}/review-items/resolve/`]: review(),
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    expect(await screen.findByText('Checked against your rows')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Type it in instead' }))
+    await waitFor(() => expect(calls(fetch, `POST ${base}/review-items/resolve/`)).toHaveLength(1))
+    expect(bodyOf(calls(fetch, `POST ${base}/review-items/resolve/`)[0])).toEqual({ decisions: [{ item: 'a-2', choice: 'undo' }] })
+  })
+
   it('renames a table and changes a field type in one save', async () => {
     const fetch = reviewApi()
     renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
@@ -440,6 +464,76 @@ describe('the review screen', () => {
         { op: 'change_type', field_id: 'f_amount', type: 'decimal' },
       ],
     })
+  })
+})
+
+describe('activation', () => {
+  const readyJob = job({ status: 'ready', stages: stages(['done', 'done', 'done', 'done', 'done']) })
+
+  it('activates, waits for the import and lands on Home', async () => {
+    let activated = false
+    const fetch = mockApi({
+      [`GET ${base}/generation-jobs/`]: () => ({
+        body: activated ? { ...readyJob, activation_status: 'done', activation_report: { tables: { t_sales: 12 }, flagged: 0 } } : readyJob,
+      }),
+      [`GET ${base}/review/`]: review({ must_decide: 0, can_activate: true }),
+      [`POST ${base}/activate/`]: () => {
+        activated = true
+        return { status: 202, body: { ...readyJob, activation_status: 'queued' } }
+      },
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    expect(await screen.findByText(/Everything is checked/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Activate workspace' }))
+    expect(await screen.findByText(/Bringing in your records/)).toBeInTheDocument()
+    expect(await screen.findByText('landed on /w/ades-provisions/home', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(calls(fetch, `POST ${base}/activate/`)).toHaveLength(1)
+  })
+
+  it('explains a failed import and lets the owner try again', async () => {
+    mockApi({
+      [`GET ${base}/generation-jobs/`]: {
+        ...readyJob,
+        activation_status: 'failed',
+        activation_error: '1 record(s) in Sales couldn\'t be saved, so nothing was imported.',
+      },
+      [`GET ${base}/review/`]: review({ must_decide: 0, can_activate: true }),
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    expect(await screen.findByRole('alert')).toHaveTextContent("couldn't be saved, so nothing was imported")
+    expect(screen.getByRole('button', { name: 'Activate workspace' })).toBeEnabled()
+  })
+
+  it('reloads the review after a failed activation, which may have found new questions', async () => {
+    const fetch = mockApi({
+      [`GET ${base}/generation-jobs/`]: { ...readyJob, activation_status: 'failed', activation_error: '1 new question came up in your review.' },
+      [`GET ${base}/review/`]: review({ must_decide: 0, can_activate: true }),
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    await screen.findByRole('alert')
+    await waitFor(() => expect(calls(fetch, `GET ${base}/review/`).length).toBeGreaterThanOrEqual(2))
+  })
+
+  it('offers to start again with a fresh design', async () => {
+    mockApi({
+      [`GET ${base}/generation-jobs/`]: readyJob,
+      [`GET ${base}/review/`]: review({ must_decide: 0, can_activate: true }),
+    })
+    renderAt('/w/ades/review', <ReviewPage />, { ws: setupWs })
+    expect(await screen.findByRole('link', { name: 'Start again' })).toHaveAttribute('href', '/w/ades-provisions/setup?again=1')
+  })
+})
+
+describe('starting again', () => {
+  it('opens the first step even though a build is ready', async () => {
+    mockApi({
+      [`GET ${base}/onboarding/`]: profile,
+      [`GET ${base}/generation-jobs/`]: job({ status: 'ready', stages: stages(['done', 'done', 'done', 'done', 'done']) }),
+      [`GET ${base}/source-files/`]: [],
+    })
+    renderAt('/w/ades/setup?again=1', <SetupWizard />, { ws: setupWs })
+    expect(await screen.findByText(/Step 2 of 4|Step 1 of 4|Tell us about/)).toBeInTheDocument()
+    expect(screen.queryByText(/landed/)).not.toBeInTheDocument()
   })
 })
 

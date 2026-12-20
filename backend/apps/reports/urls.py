@@ -1,0 +1,11 @@
+from django.urls import path
+
+from .views import ReportDetailView, ReportListView, ReportRunView
+
+ws = "workspaces/<uuid:workspace_id>/"
+
+urlpatterns = [
+    path(f"{ws}reports/", ReportListView.as_view(), name="reports"),
+    path(f"{ws}reports/<uuid:report_id>/", ReportDetailView.as_view(), name="report"),
+    path(f"{ws}reports/<uuid:report_id>/run/", ReportRunView.as_view(), name="report-run"),
+]

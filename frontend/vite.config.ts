@@ -57,6 +57,8 @@ export default defineConfig({
           if (!id.includes('node_modules')) return undefined
           if (/[\\/](react|react-dom|scheduler|react-router)[\\/]/.test(id)) return 'react'
           if (/[\\/](dexie|dexie-react-hooks|@tanstack)[\\/]/.test(id)) return 'data'
+          // Chart libraries stay with the lazy report screens, so first open doesn't load them.
+          if (/[\\/](recharts|d3-[a-z-]+|victory-vendor|internmap|decimal.js-light|@reduxjs|react-redux|redux|reselect)[\\/]/.test(id)) return undefined
           return 'vendor'
         },
       },

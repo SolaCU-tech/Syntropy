@@ -52,6 +52,9 @@ class Workspace(models.Model):
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.SETUP)
     timezone = models.CharField(max_length=64, default="Africa/Lagos")
     currency = models.CharField(max_length=3, default="NGN")
+    # How far, in percent, an editor may change a filled-in number (ADR-32). Owners and
+    # admins have no limit.
+    worked_out_change_limit = models.PositiveSmallIntegerField(default=10)
     storage_backend = models.CharField(
         max_length=32, choices=StorageBackend.choices, default=StorageBackend.SHARED_JSONB
     )
@@ -86,6 +89,9 @@ class Membership(models.Model):
     )
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="memberships")
     role = models.CharField(max_length=16, choices=Role.choices)
+    # Table access (spec section 5): null means every table; otherwise the table IDs an
+    # editor or viewer may see. Owners and admins always see every table.
+    table_access = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -99,3 +105,42 @@ class Membership(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} · {self.workspace} ({self.role})"
+
+    @property
+    def allowed_tables(self) -> frozenset[str] | None:
+        if self.role in (Role.OWNER, Role.ADMIN) or self.table_access is None:
+            return None
+        return frozenset(self.table_access)
+
+
+class Invitation(models.Model):
+    """An emailed invitation to join a workspace (spec section 15, members and roles).
+
+    Only a hash of the token is stored; the token itself is in the emailed link.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="invitations")
+    email = models.EmailField()
+    role = models.CharField(max_length=16, choices=Role.choices)
+    table_access = models.JSONField(null=True, blank=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    accepted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.email} → {self.workspace} ({self.role})"

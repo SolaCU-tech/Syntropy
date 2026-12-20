@@ -23,5 +23,10 @@ GROQ_API_KEY = ""
 AI_RETRY_DELAY_FACTOR = 0.0
 STORAGES = {
     **STORAGES,  # noqa: F405
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     "uploads": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
 }
+# The test client speaks plain HTTP; the host's proxy does HTTPS in production.
+SECURE_SSL_REDIRECT = False
+SECURE_HSTS_SECONDS = 0
+WHITENOISE_AUTOREFRESH = True

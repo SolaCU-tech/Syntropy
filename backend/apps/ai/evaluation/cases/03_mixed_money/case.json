@@ -29,6 +29,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A foodstuff wholesaler recording part-payments from customers.",
+    "left_out_sheets": [],
     "confidence": 0.85,
     "assumptions": [],
     "tables": [

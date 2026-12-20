@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 
 import type { Workspace } from '@/api/client'
-import type { SSD } from '@/lib/ssd'
+import type { SSD, Table } from '@/lib/ssd'
 
 export type WorkspaceValue = {
   workspace: Workspace
@@ -10,6 +10,8 @@ export type WorkspaceValue = {
   schemaVersion: number
   /** True when the schema came from the offline cache. */
   offline: boolean
+  /** The tables this member may see (all of them for owners and admins), in SSD order. */
+  tables: Table[]
 }
 
 export const WorkspaceContext = createContext<WorkspaceValue | null>(null)

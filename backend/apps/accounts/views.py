@@ -49,8 +49,7 @@ def _needs_verification(user) -> bool:
 
 
 class LoginThrottle(AnonRateThrottle):
-    scope = "login"
-    rate = "10/min"
+    scope = "login"  # rate: LOGIN_RATE, 10 a minute per address by default
 
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")

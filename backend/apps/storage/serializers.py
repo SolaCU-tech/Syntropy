@@ -22,6 +22,31 @@ class RecordSerializer(serializers.Serializer):
     created_by = serializers.IntegerField(source="created_by_id", allow_null=True)
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()
+    needs_check = serializers.SerializerMethodField(
+        help_text="True while the record has an open Needs check flag (from activation)."
+    )
+
+    def get_needs_check(self, obj) -> bool:
+        return obj.id in self.context.get("flagged", ())
+
+
+class RecordFlagSerializer(serializers.Serializer):
+    kind = serializers.CharField()
+    reasons = serializers.ListField(child=serializers.CharField())
+    created_at = serializers.DateTimeField()
+
+
+class RecordOriginSerializer(serializers.Serializer):
+    source_file = serializers.CharField()
+    source_sheet = serializers.CharField()
+    source_rows = serializers.ListField(child=serializers.IntegerField())
+
+
+class RecordDetailSerializer(RecordSerializer):
+    flags = RecordFlagSerializer(many=True, help_text="Open flags, such as Needs check.")
+    origin = RecordOriginSerializer(
+        allow_null=True, help_text="The file and rows an imported record came from."
+    )
 
 
 class RecordCreateSerializer(serializers.Serializer):
@@ -71,6 +96,7 @@ class RecordPageSerializer(serializers.Serializer):
 class TableSummarySerializer(serializers.Serializer):
     table_id = serializers.CharField()
     record_count = serializers.IntegerField()
+    needs_check_count = serializers.IntegerField(help_text="Records with an open Needs check.")
     last_updated = serializers.DateTimeField(allow_null=True)
 
 

@@ -19,6 +19,7 @@ const LABELS: Record<string, string> = {
   lt: 'less than',
   lte: 'at most',
   in: 'is any of',
+  not_in: 'is none of',
   is_empty: 'is empty',
   not_empty: 'is not empty',
 }
@@ -32,7 +33,7 @@ export const OPERATORS: Record<FieldDef['type'], string[]> = {
   date: ['eq', 'gte', 'lte', 'gt', 'lt', ...EMPTINESS],
   datetime: ['gte', 'lte', 'gt', 'lt', ...EMPTINESS],
   boolean: ['eq', ...EMPTINESS],
-  enum: ['eq', 'neq', 'in', ...EMPTINESS],
+  enum: ['eq', 'neq', 'in', 'not_in', ...EMPTINESS],
   reference: ['eq', ...EMPTINESS],
 }
 

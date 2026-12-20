@@ -1,0 +1,17 @@
+{
+ "title": "SwiftRoute Haulage (formulas without saved results, leading-zero waybills)",
+ "notes": "",
+ "business": {
+  "name": "SwiftRoute Haulage",
+  "business_type": "services",
+  "description": "We move goods around Lagos and Ogun for contract clients. Each client has a rate per kilometre; we bill each delivery and clients pay us later, so I track trips per truck, fuel, margins and what each client owes.",
+  "quick_facts": [
+   "Clients pay later"
+  ],
+  "currency": "NGN"
+ },
+ "files": [
+  "SwiftRoute_Haulage.xlsx"
+ ],
+ "today": "2026-12-10"
+}

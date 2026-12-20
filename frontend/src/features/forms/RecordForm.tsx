@@ -1,19 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Check, Loader2, Plus, Search, X } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Controller, useForm, type Control, type FieldErrors } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/field'
 import { useTitles } from '@/features/records/useTitles'
+import { FieldValue } from '@/features/records/values'
 import { useWorkspace } from '@/features/workspace/context'
 import { formSchema, toFormValues, type FormValues } from '@/lib/form-schema'
 import { todayISO } from '@/lib/format'
-import { relationshipFor, singularLabel, tableById, type FieldDef, type SSD, type Table, type Values } from '@/lib/ssd'
+import { countFields, isFilled, isWorkedOut, lineRelationships, relationshipFor, singularLabel, tableById, type FieldDef, type Relationship, type SSD, type Table, type Values } from '@/lib/ssd'
 import { cn } from '@/lib/utils'
 
 import { saveRecord, type SaveOutcome } from './save'
+import { useWorkedOut } from './useWorkedOut'
 
 /**
  * The generated default form for a table (spec sections 10 and 18): typed widgets, required
@@ -36,7 +38,8 @@ export function RecordForm({
   initial?: Values
   /** Starting values for a new record, e.g. the customer when adding "New sale for Adaeze". */
   prefill?: Values
-  onSubmit: (values: Values) => Promise<unknown>
+  /** ``lines``: a new record's lines (a sale's items, ADR-31), one entry per lines table. */
+  onSubmit: (values: Values, lines?: LineValues[]) => Promise<unknown>
   submitLabel?: string
   onCancel?: () => void
   compact?: boolean
@@ -52,12 +55,32 @@ export function RecordForm({
     return values
   }, [table, initial, prefill])
 
+  const counts = useMemo(() => countFields(table), [table])
   const form = useForm<FormValues, unknown, Values>({ resolver: zodResolver(formSchema(table)), defaultValues: defaults })
   const [formError, setFormError] = useState<string | null>(null)
+  const worked = useWorkedOut(table, form, { editing: Boolean(initial) })
+
+  // A new record's lines (a sale's items) are entered right here, as many as needed.
+  const lineRels = useMemo(() => (initial || compact ? [] : lineRelationships(ssd, table.id)), [ssd, table.id, initial, compact])
+  const [lineHandles] = useState(() => new Map<string, LineHandle>())
 
   const submit = form.handleSubmit(async (values) => {
     setFormError(null)
-    const outcome = (await onSubmit(values)) as SaveOutcome | undefined
+    const lines: LineValues[] = []
+    for (const rel of lineRels) {
+      const rows: Values[] = []
+      for (const [key, handle] of lineHandles) {
+        if (!key.startsWith(`${rel.id}:`) || handle.blank()) continue
+        const row = await handle.validate()
+        if (!row) {
+          setFormError(`Check the ${tableById(ssd, rel.from_table)?.label.toLowerCase() ?? 'items'} below.`)
+          return
+        }
+        rows.push(row)
+      }
+      lines.push({ rel, rows })
+    }
+    const outcome = (await onSubmit(worked.strip(values), lines)) as SaveOutcome | undefined
     if (outcome?.kind === 'invalid') {
       setFormError(outcome.message)
       for (const [fieldId, messages] of Object.entries(outcome.details)) {
@@ -75,10 +98,32 @@ export function RecordForm({
       }}
       noValidate className="flex flex-col gap-5" aria-label={`${singularLabel(table)} form`}>
       <div className={cn('grid gap-5', !compact && 'sm:grid-cols-2')}>
-        {table.fields.map((field) => (
-          <FieldInput key={field.id} ssd={ssd} field={field} control={form.control} errors={form.formState.errors} />
-        ))}
+        {table.fields
+          // Worked-out fields (In stock, a line total) and record numbers are never typed in.
+          .filter((field) => !isWorkedOut(field) && !field.generated)
+          .map((field) => (
+            <FieldInput
+              key={field.id}
+              ssd={ssd}
+              field={field}
+              control={form.control}
+              errors={form.formState.errors}
+              hint={
+                field.display_format === 'percent'
+                  ? 'A percent: type 1.33 for 1.33%.'
+                  : counts.has(field.id)
+                  ? `How many you have now. Change it after counting your stock; ${counts.get(field.id)!.label} then updates by itself as you record sales.`
+                  : isFilled(field)
+                  ? filledHint(field, Boolean(initial))
+                  : undefined
+              }
+            />
+          ))}
       </div>
+      <WorkedOutValues table={table} values={worked.live} ssd={ssd} />
+      {lineRels.map((rel) => (
+        <LinesEditor key={rel.id} ssd={ssd} rel={rel} handles={lineHandles} />
+      ))}
       {formError && (
         <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
           {formError}
@@ -98,20 +143,145 @@ export function RecordForm({
   )
 }
 
+export type LineValues = { rel: Relationship; rows: Values[] }
+type LineHandle = { validate: () => Promise<Values | null>; blank: () => boolean }
+
+/** A sale's items (ADR-31): one small form per item, "Add another", and remove. */
+function LinesEditor({ ssd, rel, handles }: { ssd: SSD; rel: Relationship; handles: Map<string, LineHandle> }) {
+  const source = tableById(ssd, rel.from_table)
+  const [rows, setRows] = useState<number[]>([0])
+  if (!source) return null
+  // The link back to the sale is filled in on saving.
+  const lineTable: Table = { ...source, fields: source.fields.filter((f) => f.id !== rel.from_field) }
+  const label = singularLabel(source).toLowerCase()
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-lg border p-4">
+      <legend className="px-1 font-semibold">{source.label}</legend>
+      {rows.map((row, i) => (
+        <LineRow
+          key={row}
+          ssd={ssd}
+          table={lineTable}
+          number={i + 1}
+          label={label}
+          handleKey={`${rel.id}:${row}`}
+          handles={handles}
+          onRemove={rows.length > 1 ? () => setRows((r) => r.filter((x) => x !== row)) : undefined}
+        />
+      ))}
+      <div>
+        <Button type="button" variant="outline" size="sm" onClick={() => setRows((r) => [...r, Math.max(...r, -1) + 1])}>
+          <Plus /> Add another {label}
+        </Button>
+      </div>
+    </fieldset>
+  )
+}
+
+function LineRow({
+  ssd,
+  table,
+  number,
+  label,
+  handleKey,
+  handles,
+  onRemove,
+}: {
+  ssd: SSD
+  table: Table
+  number: number
+  label: string
+  handleKey: string
+  handles: Map<string, LineHandle>
+  onRemove?: () => void
+}) {
+  const schema = useMemo(() => formSchema(table), [table])
+  const empty = useMemo(() => toFormValues(table, undefined), [table])
+  const form = useForm<FormValues, unknown, Values>({ resolver: zodResolver(schema), defaultValues: empty })
+  const worked = useWorkedOut(table, form)
+  const strip = worked.strip
+  useEffect(() => {
+    handles.set(handleKey, {
+      validate: async () => ((await form.trigger()) ? strip(schema.parse(form.getValues())) : null),
+      blank: () => Object.entries(form.getValues()).every(([k, v]) => v === '' || v === null || v === undefined || v === empty[k]),
+    })
+    return () => {
+      handles.delete(handleKey)
+    }
+  }, [handles, handleKey, form, schema, empty, strip])
+  return (
+    <div className="flex flex-col gap-3 rounded-md bg-canvas p-3" role="group" aria-label={`${label} ${number}`}>
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium text-text-secondary">
+          {label.charAt(0).toUpperCase() + label.slice(1)} {number}
+        </span>
+        {onRemove && (
+          <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`Remove ${label} ${number}`}>
+            <X /> Remove
+          </Button>
+        )}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {table.fields
+          .filter((field) => !isWorkedOut(field) && !field.generated)
+          .map((field) => (
+            <FieldInput
+              key={field.id}
+              ssd={ssd}
+              field={field}
+              control={form.control}
+              errors={form.formState.errors}
+              hint={isFilled(field) ? filledHint(field, false) : undefined}
+            />
+          ))}
+      </div>
+      <WorkedOutValues table={table} values={worked.live} ssd={ssd} />
+    </div>
+  )
+}
+
+function filledHint(field: FieldDef, editing: boolean): string {
+  const how = field.description ? `${field.description.replace(/\.$/, '')}. ` : ''
+  return editing
+    ? `${how}Filled in again when you save if you change what it depends on.`
+    : `${how}Filled in for you; you can change it.`
+}
+
+/** Live worked-out values (a line total) as the record is typed in, read-only. */
+function WorkedOutValues({ table, values, ssd }: { table: Table; values: Values; ssd: SSD }) {
+  const live = table.fields.filter((f) => f.rule?.kind === 'formula' && values[f.id] !== undefined)
+  if (live.length === 0) return null
+  return (
+    <dl className="grid gap-2 rounded-md bg-ai-soft px-3 py-2 sm:grid-cols-2" aria-label="Worked out">
+      {live.map((f) => (
+        <div key={f.id} className="flex items-baseline justify-between gap-3">
+          <dt className="text-sm text-text-secondary">{f.label}</dt>
+          <dd className="font-medium tabular-nums">
+            <FieldValue field={f} value={values[f.id]} ssd={ssd} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function FieldInput({
   ssd,
   field,
   control,
   errors,
+  hint,
 }: {
   ssd: SSD
   field: FieldDef
   control: Control<FormValues, unknown, Values>
   errors: FieldErrors<FormValues>
+  hint?: string
 }) {
+  const help = hint ?? field.description
   const id = useId()
   const error = errors[field.id]?.message as string | undefined
-  const describedBy = [field.description ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
+  const describedBy = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
   const wide = field.type === 'text' && (field.max_length ?? 10_000) > 255
 
   return (
@@ -201,9 +371,9 @@ function FieldInput({
           }
         }}
       />
-      {field.description && (
+      {help && (
         <p id={`${id}-help`} className="text-xs text-text-secondary">
-          {field.description}
+          {help}
         </p>
       )}
       {error && (

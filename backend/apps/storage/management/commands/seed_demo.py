@@ -50,6 +50,11 @@ class Command(BaseCommand):
         call_command("seed_retail_example", username, stdout=self.stdout)
         workspace = Workspace.objects.get(memberships__user=user, name=WORKSPACE_NAME)
         store = get_record_store(workspace)
+        from apps.reports.starters import create_starter_reports
+
+        create_starter_reports(
+            workspace, store.schema.ssd, version=store.schema.version.number, user=user
+        )
         if store.queryset(CUSTOMERS).exists():
             self.stdout.write("Sample records already exist.")
             return

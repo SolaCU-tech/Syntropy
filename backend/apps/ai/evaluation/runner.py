@@ -27,7 +27,7 @@ from apps.ai.client import UsageSink
 from apps.ai.providers import FakeProvider, ProviderError, override_provider
 from apps.ingestion.parsing import read_file
 from apps.ingestion.pipeline import BusinessInput, SourceInput, map_and_collect, propose_and_check
-from apps.ingestion.profiling import split_sheet
+from apps.ingestion.profiling import split_sheets
 
 CASES_DIR = Path(__file__).resolve().parent / "cases"
 METRICS = ("tables", "fields", "relationships", "reconciliation", "review_items")
@@ -80,7 +80,7 @@ def case_files(case: dict[str, Any]) -> dict[str, bytes]:
 def case_sources(case: dict[str, Any]) -> list[SourceInput]:
     sources = []
     for name, data in case_files(case).items():
-        sheets = [split_sheet(s) for s in read_file(name, data)]
+        sheets = split_sheets(read_file(name, data))
         sources.append(SourceInput(file=name, sheets=[s for s in sheets if s.rows]))
     return sources
 
@@ -224,13 +224,27 @@ def score_case(case, document, mapping, items) -> tuple[dict[str, float], list[s
                 notes.append(f"Missing field: {exp['label']}.{ef['label']}")
                 continue
             found += 1
-            if hit["type"] == ef["type"]:
-                right_type += 1
-            else:
+            types = ef["type"] if isinstance(ef["type"], list) else [ef["type"]]
+            if hit["type"] not in types:
                 notes.append(
                     f"Type of {exp['label']}.{ef['label']}: got {hit['type']}, "
-                    f"expected {ef['type']}"
+                    f"expected {' or '.join(types)}"
                 )
+            elif "unique" in ef and bool(hit.get("unique")) != ef["unique"]:
+                # Database integrity: identifiers unique, shared values (places, classes) not.
+                notes.append(
+                    f"Unique rule of {exp['label']}.{ef['label']}: got "
+                    f"{bool(hit.get('unique'))}, expected {ef['unique']}"
+                )
+            elif "rule" in ef and (hit.get("rule") or {}).get("kind") != ef["rule"]:
+                # Worked-out values (ADR-32): the file's formula or a checked rule is kept.
+                got = (hit.get("rule") or {}).get("kind") or "typed in"
+                notes.append(
+                    f"Worked-out rule of {exp['label']}.{ef['label']}: got {got}, "
+                    f"expected {ef['rule']}"
+                )
+            else:
+                right_type += 1
     field_score = round((found + right_type) / (2 * total), 3) if total else 1.0
 
     # Relationships: (from, to) pairs between matched tables.
@@ -241,6 +255,18 @@ def score_case(case, document, mapping, items) -> tuple[dict[str, float], list[s
     wanted = {(r["from"], r["to"]) for r in expected["relationships"]}
     for pair in wanted - produced:
         notes.append(f"Missing link: {pair[0]} -> {pair[1]}")
+    # A receipt's items (ADR-31): the link must be marked as lines, or not, as expected.
+    lines = {
+        (ids.get(r["from_table"]), ids.get(r["to_table"])): bool(r.get("lines"))
+        for r in document["relationships"]
+    }
+    for r in expected["relationships"]:
+        pair = (r["from"], r["to"])
+        if pair in lines and lines[pair] != bool(r.get("lines")):
+            produced.discard(pair)
+            notes.append(
+                f"Link {pair[0]} -> {pair[1]}: lines {lines[pair]}, expected {bool(r.get('lines'))}"
+            )
     rel_score = _f1(len(wanted & produced), len(wanted), len(document["relationships"]))
 
     # Reconciliation: record counts and money totals equal the hand-computed answers.

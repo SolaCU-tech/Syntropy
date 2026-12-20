@@ -1,0 +1,92 @@
+{
+ "How much do clients still owe?": {
+  "table": "Freight waybills",
+  "measures": [
+   {
+    "agg": "sum",
+    "field": "Balance Due (NGN)"
+   }
+  ]
+ },
+ "How much freight revenue did we lose to cancelled waybills?": {
+  "table": "Freight waybills",
+  "where": {
+   "all": [
+    {
+     "field": "Waybill Status",
+     "op": "eq",
+     "value": "Cancelled"
+    }
+   ]
+  },
+  "measures": [
+   {
+    "agg": "sum",
+    "field": "Net Freight Revenue (NGN)"
+   },
+   {
+    "agg": "count"
+   }
+  ]
+ },
+ "Which of my clients has never used credit?": {
+  "table": "Clients",
+  "where": {
+   "all": [
+    {
+     "related": {
+      "table": "Credit sales",
+      "link": "Client Name"
+     },
+     "has": "none"
+    }
+   ]
+  },
+  "select": [
+   {
+    "field": "Client Name"
+   },
+   {
+    "field": "Contact Email"
+   },
+   {
+    "field": "Lifetime Freight Spend (NGN)"
+   },
+   {
+    "field": "Open Credit Balance (NGN)"
+   }
+  ],
+  "order_by": [
+   {
+    "by": "s0"
+   }
+  ],
+  "limit": 50
+ },
+ "Which clients have used credit more than once?": {
+  "table": "Clients",
+  "where": {
+   "all": [
+    {
+     "related": {
+      "table": "Credit sales",
+      "link": "Client Name"
+     },
+     "has": "gt",
+     "value": 1
+    }
+   ]
+  },
+  "select": [
+   {
+    "field": "Client Name"
+   },
+   {
+    "field": "Lifetime Freight Spend (NGN)"
+   },
+   {
+    "field": "Open Credit Balance (NGN)"
+   }
+  ]
+ }
+}

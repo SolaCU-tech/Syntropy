@@ -1,5 +1,39 @@
 {
   "$defs": {
+    "Balance": {
+      "additionalProperties": false,
+      "description": "A worked-out number (ADR-29), such as stock on hand.\n\nIts value is ``start`` (a number on the same record, such as the last stock count) plus\nevery ``add`` movement minus every ``subtract`` movement, counting only movement records\ncreated after ``start`` was last set. Nobody types it in.",
+      "properties": {
+        "add": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Movement"
+          },
+          "maxItems": 10,
+          "title": "Add",
+          "type": "array"
+        },
+        "start": {
+          "pattern": "^fld_[a-z0-9_]{3,48}$",
+          "title": "Start",
+          "type": "string"
+        },
+        "subtract": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Movement"
+          },
+          "maxItems": 10,
+          "title": "Subtract",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start"
+      ],
+      "title": "Balance",
+      "type": "object"
+    },
     "Cardinality": {
       "enum": [
         "many_to_one",
@@ -55,6 +89,17 @@
     "FieldDef": {
       "additionalProperties": false,
       "properties": {
+        "balance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Balance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "currency": {
           "anyOf": [
             {
@@ -99,10 +144,34 @@
           "default": null,
           "title": "Description"
         },
+        "display_format": {
+          "anyOf": [
+            {
+              "const": "percent",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Format"
+        },
         "display_role": {
           "anyOf": [
             {
               "$ref": "#/$defs/DisplayRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "generated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Generated"
             },
             {
               "type": "null"
@@ -213,6 +282,17 @@
           "title": "Required",
           "type": "boolean"
         },
+        "rule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "scale": {
           "anyOf": [
             {
@@ -245,6 +325,29 @@
       "title": "FieldDef",
       "type": "object"
     },
+    "Generated": {
+      "additionalProperties": false,
+      "description": "A record number the server gives each new record, such as TLR-001 (ADR-30).\n\nNumbers count up per field, are never reused (not even after a delete), and are given\nwhen a record is saved on the server (an offline record gets its number when it syncs).\nNobody types them in.",
+      "properties": {
+        "prefix": {
+          "pattern": "^[A-Z][A-Z0-9]{0,7}$",
+          "title": "Prefix",
+          "type": "string"
+        },
+        "width": {
+          "default": 3,
+          "maximum": 9,
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "prefix"
+      ],
+      "title": "Generated",
+      "type": "object"
+    },
     "LogicalType": {
       "enum": [
         "text",
@@ -258,6 +361,54 @@
       ],
       "title": "LogicalType",
       "type": "string"
+    },
+    "Movement": {
+      "additionalProperties": false,
+      "description": "Records in another table that move a balance: each links here through ``via`` (a\nreference field on that table) and moves it by ``amount`` (a number on that table).",
+      "properties": {
+        "amount": {
+          "pattern": "^fld_[a-z0-9_]{3,48}$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "then": {
+          "anyOf": [
+            {
+              "pattern": "^fld_[a-z0-9_]{3,48}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Then"
+        },
+        "via": {
+          "pattern": "^fld_[a-z0-9_]{3,48}$",
+          "title": "Via",
+          "type": "string"
+        },
+        "where": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Where"
+        }
+      },
+      "required": [
+        "via",
+        "amount"
+      ],
+      "title": "Movement",
+      "type": "object"
     },
     "Provenance": {
       "additionalProperties": false,
@@ -345,6 +496,11 @@
           "title": "Id",
           "type": "string"
         },
+        "lines": {
+          "default": false,
+          "title": "Lines",
+          "type": "boolean"
+        },
         "on_delete": {
           "$ref": "#/$defs/DeletePolicy",
           "default": "restrict"
@@ -381,6 +537,135 @@
         "description"
       ],
       "title": "Relationship",
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "description": "How a worked-out field gets its value (ADR-32). The expression language is in\n``rules.py``; the SSD checks every field and link a rule names.\n\n* ``fill``: worked out once, when the record is saved, from this record and the records\n  it links to (a unit price from the product, a tier chosen by a condition). The value\n  is then kept, so later price changes never move old records; people allowed to can\n  change it.\n* ``formula``: worked out live from this record and the records it links to (a line\n  total). Never typed in.\n* ``total``: worked out live across the records in another table that link here through\n  ``via`` (a product's units sold, a customer's lifetime spend), optionally only those\n  matching ``where``. Never typed in.",
+      "properties": {
+        "agg": {
+          "anyOf": [
+            {
+              "enum": [
+                "sum",
+                "count",
+                "avg",
+                "min",
+                "max",
+                "latest"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agg"
+        },
+        "expr": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expr"
+        },
+        "kind": {
+          "enum": [
+            "fill",
+            "formula",
+            "total"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "of": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Of"
+        },
+        "order_by": {
+          "anyOf": [
+            {
+              "pattern": "^fld_[a-z0-9_]{3,48}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order By"
+        },
+        "origin": {
+          "default": "manual",
+          "enum": [
+            "formula",
+            "data",
+            "ai",
+            "manual"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "then": {
+          "anyOf": [
+            {
+              "pattern": "^fld_[a-z0-9_]{3,48}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Then"
+        },
+        "via": {
+          "anyOf": [
+            {
+              "pattern": "^fld_[a-z0-9_]{3,48}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Via"
+        },
+        "where": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Where"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Rule",
       "type": "object"
     },
     "SourceMapping": {

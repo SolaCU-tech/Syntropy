@@ -13,7 +13,7 @@ from apps.tenancy.api import WorkspaceScopedAPIView
 from apps.tenancy.permissions import Action
 from apps.tenancy.services import create_workspace
 
-from . import services
+from . import activation, services
 from .models import BusinessProfile, GenerationJob, SourceFile
 from .review import build_review
 from .serializers import (
@@ -95,7 +95,9 @@ class SourceFileListView(WorkspaceScopedAPIView):
 
     @extend_schema(operation_id="source_files_list", responses=SourceFileSerializer(many=True))
     def get(self, request: Request, workspace_id: str) -> Response:
-        files = SourceFile.objects.filter(workspace=self.workspace_context.workspace)
+        files = SourceFile.objects.filter(
+            workspace=self.workspace_context.workspace, purpose=SourceFile.Purpose.ONBOARDING
+        )
         return Response(SourceFileSerializer(files, many=True).data)
 
     @extend_schema(
@@ -118,7 +120,12 @@ class SourceFileDetailView(WorkspaceScopedAPIView):
     required_action = Action.IMPORT_DATA
 
     def _file(self, file_id) -> SourceFile:
-        return get_object_or_404(SourceFile, pk=file_id, workspace=self.workspace_context.workspace)
+        return get_object_or_404(
+            SourceFile,
+            pk=file_id,
+            workspace=self.workspace_context.workspace,
+            purpose=SourceFile.Purpose.ONBOARDING,
+        )
 
     @extend_schema(
         operation_id="source_files_update",
@@ -245,3 +252,20 @@ class ReviewStructureView(_ReviewBase):
         job = self._job()
         services.edit_structure(job, request.user, data.validated_data["operations"])
         return Response(ReviewSerializer(build_review(job)).data)
+
+
+class ActivateView(WorkspaceScopedAPIView):
+    """Activate workspace: publish the design and import the records (spec section 17).
+
+    Owner or admin only. Returns at once; poll the latest generation job's
+    ``activation_status`` until it is ``done`` or ``failed``."""
+
+    required_action = Action.ACTIVATE_WORKSPACE
+
+    @extend_schema(
+        operation_id="workspace_activate", request=None, responses={202: GenerationJobSerializer}
+    )
+    def post(self, request: Request, workspace_id: str) -> Response:
+        job = activation.start_activation(self.workspace_context.workspace, request.user)
+        job.refresh_from_db()
+        return Response(GenerationJobSerializer(job).data, status=status.HTTP_202_ACCEPTED)

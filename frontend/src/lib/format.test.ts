@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { PRODUCTS, SALES, table } from '@/test/retail'
 
-import { formatDate, formatMoney, formatValue } from './format'
+import { formatDate, formatMoney, formatPercent, formatValue, shiftDecimal } from './format'
+import type { FieldDef } from './ssd'
 
 describe('format', () => {
   it('formats money from the string, in naira', () => {
@@ -21,5 +22,26 @@ describe('format', () => {
     expect(formatValue(status, 'part_paid')).toBe('Part paid')
     const price = table(PRODUCTS).fields.find((f) => f.id === 'fld_product_unit_price')!
     expect(formatValue(price, null)).toBe('')
+  })
+})
+
+describe('percent fields (stored as fractions)', () => {
+  it('moves the decimal point in the string', () => {
+    expect(shiftDecimal('0.0133', 2)).toBe('1.33')
+    expect(shiftDecimal('1.33', -2)).toBe('0.0133')
+    expect(shiftDecimal('-0.5', 2)).toBe('-50')
+    expect(shiftDecimal('15', -2)).toBe('0.15')
+    expect(shiftDecimal('0', 2)).toBe('0')
+  })
+
+  it('shows 0.0133 as 1.33%', () => {
+    expect(formatPercent('0.0133', 4)).toBe('1.33%')
+    expect(formatPercent('0.6901', 4)).toBe('69.01%')
+    expect(formatPercent('-0.0500', 4)).toBe('-5.00%')
+  })
+
+  it('formats a percent field as a percent', () => {
+    const field = { id: 'f', key: 'f', label: 'Defect rate', type: 'decimal', scale: 4, display_format: 'percent' } as FieldDef
+    expect(formatValue(field, '0.0133')).toBe('1.33%')
   })
 })

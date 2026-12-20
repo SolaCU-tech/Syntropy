@@ -72,6 +72,7 @@ _CURRENCY = r"(?:₦|ngn|n(?=\s?\d)|naira|#)"
 _PLAIN_NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 _GROUPED_NUMBER = re.compile(r"^-?\d{1,3}(,\d{3})+(\.\d+)?$")
 _SUFFIX_NUMBER = re.compile(r"^(-?\d+(?:\.\d+)?)\s*(k|m)$", re.IGNORECASE)
+_PERCENT_NUMBER = re.compile(r"^-?\d+(\.\d+)?%$")
 _SUFFIXES = {"k": Decimal(1000), "m": Decimal(1_000_000)}
 
 
@@ -104,6 +105,9 @@ def parse_number(raw: str | None, *, scale: int | None = None, money: bool = Fal
         except InvalidOperation:
             return unreadable("Not a number")
         return _fit_scale(d, scale)
+    if not money and _PERCENT_NUMBER.fullmatch(stripped):
+        # "10%" is the fraction 0.1, as a spreadsheet keeps it (shown as a percent).
+        return _fit_scale(Decimal(stripped[:-1].replace(",", "")) / 100, scale)
     suffix = _SUFFIX_NUMBER.fullmatch(stripped)
     if suffix:
         d = Decimal(suffix.group(1)) * _SUFFIXES[suffix.group(2).lower()]
@@ -118,12 +122,22 @@ def parse_number(raw: str | None, *, scale: int | None = None, money: bool = Fal
     return unreadable(f"Couldn't read '{text}' as {'an amount' if money else 'a number'}")
 
 
+# Typed numbers have a few digits; a formula's result read from Excel (a binary double)
+# carries 15 to 17 significant digits.
+FLOAT_NOISE_DIGITS = 15
+
+
 def _fit_scale(d: Decimal, scale: int | None) -> Parsed:
     if scale is not None:
         exponent = d.as_tuple().exponent
         places = -exponent if isinstance(exponent, int) and exponent < 0 else 0
+        if places > scale and len(d.as_tuple().digits) >= FLOAT_NOISE_DIGITS:
+            # A spreadsheet formula's result (203519.99999999997, 0.013333333333333334):
+            # binary floating-point noise nobody typed, so rounding it is what Excel shows.
+            return Parsed(Certainty.CERTAIN, _decimal_text(d, scale))
         if places > scale:
-            # Never round silently: wrong totals cost owners real money.
+            # Never round silently what someone typed (12.345 as money): wrong totals cost
+            # owners real money.
             return Parsed(
                 Certainty.SUGGESTED,
                 _decimal_text(d, scale),

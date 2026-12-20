@@ -108,6 +108,17 @@ def _execute(store: JsonbRecordStore, user, op: dict[str, Any]) -> dict[str, Any
                     actor=user,
                 )
     except errors.VersionConflict as exc:
+        from apps.audit.log import record
+
+        record(
+            store.workspace,
+            "sync_conflict",
+            "An offline edit clashed with a newer version",
+            actor=user,
+            table_id=table_id,
+            record_id=record_id,
+            data={"base_version": op["base_version"], "current_version": exc.current.version},
+        )
         return {
             "status": Status.CONFLICT,
             "error": _error(exc),

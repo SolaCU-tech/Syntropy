@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "anymail",
     "allauth",
     "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
     "allauth.headless",
     "apps.accounts",
     "apps.core",
@@ -46,12 +48,19 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.ingestion",
     "apps.ai",
+    "apps.query",
+    "apps.reports",
+    "apps.insights",
+    "apps.golden",
+    "apps.audit",
 ]
 
 MIDDLEWARE = [
     # First, so every log line and error report for a request carries its request ID.
     "apps.ops.middleware.RequestContextMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Serves Django's static files and the built React app (FRONTEND_DIST) in production.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -107,6 +116,46 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Production serves the React app from the same origin as the API (ADR-24), so the session
+# cookie and CSRF token work without CORS. FRONTEND_DIST is the folder `npm run build` makes;
+# its files (index.html, sw.js, assets/) are served at the site root, and any other path that
+# isn't the API gets index.html so the app's own routes work.
+FRONTEND_DIST = env("FRONTEND_DIST", default="")
+WHITENOISE_ROOT = FRONTEND_DIST or None
+WHITENOISE_INDEX_FILE = True
+WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
+
+
+def _frontend_headers(headers, path, url):
+    # The page and the service worker must never be cached, or a release is missed.
+    if url in ("/", "/index.html", "/sw.js") or url.endswith(".webmanifest"):
+        headers["Cache-Control"] = "no-cache"
+
+
+WHITENOISE_ADD_HEADERS_FUNCTION = _frontend_headers
+
+
+def _immutable(path, url):
+    # Vite names files in assets/ by their content hash, so they can be cached for a year.
+    # Django's own static files keep whitenoise's default (hashed names only).
+    import re
+
+    return url.startswith("/assets/") or bool(re.search(r"\.[0-9a-f]{12}\.\w+$", url))
+
+
+WHITENOISE_IMMUTABLE_FILE_TEST = _immutable
+
+# Behind the host's HTTPS proxy (production only).
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/"]
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=60 * 60 * 24 * 30)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+    X_FRAME_OPTIONS = "DENY"
+
 # Session-cookie auth with CSRF on a shared domain (ADR-24), not browser-stored JWTs.
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
@@ -128,6 +177,14 @@ REST_FRAMEWORK = {
     "DATETIME_FORMAT": "iso-8601",
     # One error shape everywhere: code, plain-language message, field details.
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
+    # Rate limits per person (spec section 20): Ask calls the AI model; queries hit the
+    # database. Views opt in with throttle_scope.
+    "DEFAULT_THROTTLE_RATES": {
+        "ask": env("ASK_RATE", default="60/hour"),
+        "login": env("LOGIN_RATE", default="10/min"),
+        "query": env("QUERY_RATE", default="600/hour"),
+        "invite": env("INVITE_RATE", default="30/hour"),
+    },
 }
 
 SPECTACULAR_SETTINGS = {
@@ -145,6 +202,11 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "HealthStatusEnum": [("ok", "ok"), ("degraded", "degraded")],
         "ServiceStatusEnum": [("ok", "ok"), ("unavailable", "unavailable")],
+        "RoleEnum": "apps.tenancy.models.Role",
+        "InviteRoleEnum": [("admin", "admin"), ("editor", "editor"), ("viewer", "viewer")],
+        "PeriodEnum": "apps.reports.serializers.PERIODS",
+        "ImportStatusEnum": "apps.ingestion.models.IMPORT_STATUSES",
+        "ReviewItemStatusEnum": "apps.ingestion.models.REVIEW_ITEM_STATUSES",
     },
 }
 
@@ -171,7 +233,13 @@ S3_BUCKET = env("S3_BUCKET", default="syntropy-uploads")
 UPLOAD_STORAGE = env("UPLOAD_STORAGE", default="s3")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        )
+    },
     "uploads": {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
@@ -192,8 +260,16 @@ STORAGES = {
         "OPTIONS": {"location": BASE_DIR / "uploads"},
     },
 }
+# Database backups (apps.ops.backups): nightly pg_dump to the uploads bucket, or to its own
+# bucket when BACKUP_BUCKET is set, kept for BACKUP_KEEP_DAYS days.
+BACKUP_BUCKET = env("BACKUP_BUCKET", default="")
+BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=14)
+# Folder holding pg_dump/pg_restore when the ones on PATH are a different major version from
+# the server (optional; see apps/ops/backups.py).
+PG_BIN_DIR = env.str("PG_BIN_DIR", default="")
 UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)  # 10 MB per file
-UPLOAD_MAX_FILES = env.int("UPLOAD_MAX_FILES", default=10)  # per workspace
+UPLOAD_MAX_FILES = env.int("UPLOAD_MAX_FILES", default=10)  # per workspace, at onboarding
+IMPORT_MAX_FILES = env.int("IMPORT_MAX_FILES", default=500)  # per workspace, from Imports
 
 # AI generation (Phase 4). The provider sits behind one interface (apps.ai.providers), so
 # swapping Gemini for another model is a setting. GEMINI_API_KEY lives only in backend/.env.
@@ -213,7 +289,9 @@ _DEFAULT_MODELS = {
 _proposal_model, _qa_model = _DEFAULT_MODELS.get(AI_PROVIDER, ("fake-model", "fake-model"))
 AI_PROPOSAL_MODEL = env("AI_PROPOSAL_MODEL", default=_proposal_model) or _proposal_model
 AI_QA_MODEL = env("AI_QA_MODEL", default=_qa_model) or _qa_model
-AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=16384)
+# Ask (questions -> query AST) and insight phrasing. Scored by the Ask evaluation set.
+AI_ASK_MODEL = env("AI_ASK_MODEL", default=AI_PROPOSAL_MODEL) or AI_PROPOSAL_MODEL
+AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=32768)
 # Total AI spend allowed per workspace, in US dollars, before generation stops.
 AI_WORKSPACE_BUDGET_USD = env.float("AI_WORKSPACE_BUDGET_USD", default=2.0)
 # Below this confidence (proposal or QA), the design itself becomes a "must decide" item.
@@ -222,7 +300,19 @@ AI_REVIEW_CONFIDENCE_THRESHOLD = env.float("AI_REVIEW_CONFIDENCE_THRESHOLD", def
 AI_RETRY_DELAY_FACTOR = env.float("AI_RETRY_DELAY_FACTOR", default=1.0)
 # The longest single wait before retrying an AI call, even if the provider asks for more.
 AI_MAX_RETRY_WAIT_SECONDS = env.float("AI_MAX_RETRY_WAIT_SECONDS", default=20.0)
+# How long one AI call may take before it is given up and tried again. A design of a large
+# workbook can take Gemini over two minutes; giving up sooner only wastes the attempt.
+AI_REQUEST_TIMEOUT_SECONDS = env.float("AI_REQUEST_TIMEOUT_SECONDS", default=300.0)
+# ADR-34: the design prompt gets the fact sheet (facts about every row, worked out by code).
+AI_FACT_SHEET = env.bool("AI_FACT_SHEET", default=True)
+# ADR-34: rounds of read-only checks the design AI may run on the file before designing (the
+# QA AI gets one round of its own). 0 turns investigation off, e.g. on a free-tier key.
+AI_INVESTIGATION_ROUNDS = env.int("AI_INVESTIGATION_ROUNDS", default=2)
+# ADR-34 phase 6: one AI call per build explains rows an AI rule doesn't fit (only when some
+# rows disagree); code keeps a corrected rule only when every row agrees.
+AI_EXPLAIN_MISMATCHES = env.bool("AI_EXPLAIN_MISMATCHES", default=True)
 GENERATION_JOBS_PER_DAY = env.int("GENERATION_JOBS_PER_DAY", default=10)  # per workspace
+ASK_QUESTIONS_PER_DAY = env.int("ASK_QUESTIONS_PER_DAY", default=200)  # AI calls, per workspace
 
 # Cache: Redis when available (shared by web and workers, used for job-failure counts and
 # heartbeats), local memory otherwise.
@@ -264,7 +354,30 @@ HEADLESS_FRONTEND_URLS = {
     "account_reset_password": f"{FRONTEND_URL}/account/reset-password",
     "account_reset_password_from_key": f"{FRONTEND_URL}/account/reset-password/{{key}}",
     "account_signup": f"{FRONTEND_URL}/signup",
+    "socialaccount_login_error": f"{FRONTEND_URL}/account/provider/callback",
 }
+
+# Google sign-in (spec section 16). Off until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set
+# in .env; docs/google-sign-in.md has the setup. Google confirms the email address, so a Google
+# sign-in with the email of an existing account signs in to that account.
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
+GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", default="")
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        "APPS": (
+            [{"client_id": GOOGLE_CLIENT_ID, "secret": GOOGLE_CLIENT_SECRET}]
+            if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+            else []
+        ),
+        "SCOPE": ["profile", "email"],
+        "AUTH_PARAMS": {"access_type": "online", "prompt": "select_account"},
+        "EMAIL_AUTHENTICATION": True,
+    }
+}
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+SOCIALACCOUNT_EMAIL_VERIFICATION = "none"  # Google has already confirmed the address
+SOCIALACCOUNT_STORE_TOKENS = False
 
 # Email: one sending interface (apps.notifications), Celery jobs with retries. Locally the
 # SMTP backend points at Mailpit (http://localhost:8025); production uses Resend through
@@ -329,3 +442,12 @@ LOGGING = {
 from apps.ops.monitoring import init_sentry  # noqa: E402
 
 init_sentry()
+
+# Query engine (spec section 10): every read runs read-only with a timeout, under a role
+# that can only SELECT the record tables, and is refused if its estimated cost is too high.
+QUERY_TIMEOUT_MS = env.int("QUERY_TIMEOUT_MS", default=5000)
+QUERY_MAX_COST = env.float("QUERY_MAX_COST", default=2_000_000.0)
+QUERY_DB_ROLE = env("QUERY_DB_ROLE", default="syntropy_query")
+# Insight cards (spec section 10): an AI model may rephrase a card's sentence, checked to keep
+# the computed numbers. Off by default: the template sentences read fine on their own.
+INSIGHT_PHRASING = env.bool("INSIGHT_PHRASING", default=False)

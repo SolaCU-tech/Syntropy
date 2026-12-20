@@ -1,0 +1,393 @@
+{
+ "abstain": false,
+ "business_summary": "A haulage company that moves goods for contract clients at a rate per kilometre, with its own trucks and drivers, and tracks what each client owes.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Clients",
+   "source_file": "SwiftRoute_Haulage.xlsx",
+   "source_sheet": "Clients",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Client code",
+     "kind": "text",
+     "source_column": "Client_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Client name",
+     "kind": "text",
+     "source_column": "Client_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Rate per km",
+     "kind": "money",
+     "source_column": "Rate_Per_Km_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Credit days",
+     "kind": "integer",
+     "source_column": "Credit_Days",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Total billed",
+     "kind": "money",
+     "source_column": "Total_Billed_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Total paid",
+     "kind": "money",
+     "source_column": "Total_Paid_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Balance",
+     "kind": "money",
+     "source_column": "Balance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    }
+   ],
+   "icon": "building"
+  },
+  {
+   "label": "Vehicles",
+   "source_file": "SwiftRoute_Haulage.xlsx",
+   "source_sheet": "Vehicles",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Plate no",
+     "kind": "text",
+     "source_column": "Plate_No",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Vehicle type",
+     "kind": "enum",
+     "source_column": "Vehicle_Type",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Tipper truck",
+      "Box truck",
+      "Flatbed"
+     ]
+    },
+    {
+     "label": "Capacity tonnes",
+     "kind": "decimal",
+     "source_column": "Capacity_Tonnes",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Trips",
+     "kind": "integer",
+     "source_column": "Trips",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Km delivered",
+     "kind": "decimal",
+     "source_column": "Km_Delivered",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "truck"
+  },
+  {
+   "label": "Drivers",
+   "source_file": "SwiftRoute_Haulage.xlsx",
+   "source_sheet": "Drivers",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Driver name",
+     "kind": "text",
+     "source_column": "Driver_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Phone",
+     "kind": "text",
+     "source_column": "Phone",
+     "required": false,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Licence no",
+     "kind": "text",
+     "source_column": "Licence_No",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Trips driven",
+     "kind": "integer",
+     "source_column": "Trips_Driven",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "id-card"
+  },
+  {
+   "label": "Deliveries",
+   "source_file": "SwiftRoute_Haulage.xlsx",
+   "source_sheet": "Deliveries",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Waybill no",
+     "kind": "text",
+     "source_column": "Waybill_No",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Pickup date",
+     "kind": "date",
+     "source_column": "Pickup_Date",
+     "required": true,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Client",
+     "kind": "link",
+     "source_column": "Client",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Jumia Fulfilment Centre",
+      "Aba Textile Mills",
+      "Chi Farms Ijebu-Ode",
+      "Dangote Cement Depot Ikeja",
+      "Mama Put Foods Ltd",
+      "Nestlé Agbara Plant"
+     ],
+     "links_to": "Clients",
+     "link_sentence": "Each delivery is for one client"
+    },
+    {
+     "label": "Vehicle",
+     "kind": "link",
+     "source_column": "Plate_No",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "EKY-210-FD",
+      "LND-482-XA",
+      "KJA 117 BC",
+      "LSR 552 AA",
+      "APP-903-EK"
+     ],
+     "links_to": "Vehicles",
+     "link_sentence": "Each delivery uses one vehicle"
+    },
+    {
+     "label": "Driver",
+     "kind": "link",
+     "source_column": "Driver",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Musa Garba",
+      "Chukwuma Obi",
+      "Femi Bakare",
+      "Tayo Akande"
+     ],
+     "links_to": "Drivers",
+     "link_sentence": "Each delivery has one driver"
+    },
+    {
+     "label": "Origin",
+     "kind": "text",
+     "source_column": "Origin",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Agbara",
+      "Badagry",
+      "Lekki",
+      "Ikeja",
+      "Apapa",
+      "Ota"
+     ]
+    },
+    {
+     "label": "Destination",
+     "kind": "text",
+     "source_column": "Destination",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Lekki",
+      "Apapa",
+      "Epe",
+      "Abeokuta",
+      "Ikeja",
+      "Ijebu-Ode"
+     ]
+    },
+    {
+     "label": "Distance km",
+     "kind": "decimal",
+     "source_column": "Distance_Km",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Rate",
+     "kind": "money",
+     "source_column": "Rate_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Charge",
+     "kind": "money",
+     "source_column": "Charge_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Fuel cost",
+     "kind": "money",
+     "source_column": "Fuel_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Margin",
+     "kind": "money",
+     "source_column": "Margin_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Status",
+     "kind": "enum",
+     "source_column": "Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Delivered",
+      "Cancelled",
+      "In transit"
+     ]
+    }
+   ],
+   "icon": "route"
+  },
+  {
+   "label": "Payments",
+   "source_file": "SwiftRoute_Haulage.xlsx",
+   "source_sheet": "Payments",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Payment ref",
+     "kind": "text",
+     "source_column": "Payment_Ref",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Payment date",
+     "kind": "date",
+     "source_column": "Payment_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Client",
+     "kind": "link",
+     "source_column": "Client",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Dangote Cement Depot Ikeja",
+      "Nestlé Agbara Plant",
+      "Aba Textile Mills",
+      "Jumia Fulfilment Centre",
+      "Chi Farms Ijebu-Ode",
+      "Mama Put Foods Ltd"
+     ],
+     "links_to": "Clients",
+     "link_sentence": "Each payment is from one client"
+    },
+    {
+     "label": "Amount",
+     "kind": "money",
+     "source_column": "Amount_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Channel",
+     "kind": "enum",
+     "source_column": "Channel",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Cheque",
+      "Bank transfer",
+      "Cash"
+     ]
+    }
+   ],
+   "icon": "banknote"
+  }
+ ]
+}

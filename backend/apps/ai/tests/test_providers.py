@@ -143,6 +143,24 @@ def test_ask_json_retries_bad_output_then_records_usage(workspace):
 
 
 @pytest.mark.django_db
+def test_a_cut_off_answer_is_retried_with_more_room(workspace):
+    from apps.ai.providers import Truncated
+
+    sizes = []
+
+    def respond(request):
+        sizes.append(request.max_output_tokens)
+        if len(sizes) == 1:
+            raise Truncated("Gemini's answer was cut off (too long).")
+        return {"verdict": "accept", "confidence": 0.9}
+
+    with override_provider(FakeProvider(respond)):
+        report = ask_json(REQUEST, QAReport, UsageSink(workspace=workspace))
+    assert report.verdict == "accept"
+    assert sizes == [REQUEST.max_output_tokens, REQUEST.max_output_tokens * 2]
+
+
+@pytest.mark.django_db
 def test_ask_json_gives_up_on_permanent_errors(workspace):
     def refuse(request):
         raise ProviderRefused("blocked")
@@ -230,6 +248,42 @@ def test_build_repairs_and_flags_instead_of_trusting_the_model():
     messages = " ".join(f["message"] for f in built.flags)
     assert "Nobody" in messages and "Not there" in messages
     assert {m.column for m in ssd.source_mappings} == {"Customer", "Amount", "Status"}
+
+
+def test_build_adds_worked_out_stock():
+    """ADR-29: a products table with a stock number, sold through Sales, gets In stock."""
+    proposal = Proposal.model_validate(
+        {
+            "business_summary": "A shop",
+            "confidence": 0.9,
+            "tables": [
+                {
+                    "label": "Products",
+                    "fields": [
+                        {"label": "Name", "kind": "text", "role": "title"},
+                        {"label": "Quantity in stock", "kind": "integer", "role": "quantity"},
+                    ],
+                },
+                {
+                    "label": "Sales",
+                    "fields": [
+                        {"label": "Date", "kind": "date", "role": "date"},
+                        {"label": "Product", "kind": "link", "links_to": "Products"},
+                        {"label": "Quantity", "kind": "integer", "role": "quantity"},
+                    ],
+                },
+            ],
+        }
+    )
+    built = build_ssd(proposal, [], currency="NGN")
+    ssd = parse_ssd(built.document)
+    products = ssd.tables[0]
+    labels = [f.label for f in products.fields]
+    assert labels == ["Product ID", "Name", "Stock count", "In stock"]  # ID: nothing unique
+    in_stock = products.fields[3]
+    assert in_stock.balance is not None and in_stock.balance.start == products.fields[2].id
+    (note,) = [a for a in built.assumptions if a["kind"] == "stock_tracking"]
+    assert "Added 'In stock' to Products" in note["message"]
 
 
 # --- Groq (testing provider) ----------------------------------------------------------------

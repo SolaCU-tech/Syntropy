@@ -22,6 +22,7 @@ function record(op: SentOp, version = 1) {
     created_by: 1,
     created_at: '2026-11-26T10:00:00Z',
     updated_at: '2026-11-26T10:00:00Z',
+    needs_check: false,
   }
 }
 

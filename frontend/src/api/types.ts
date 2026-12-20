@@ -93,6 +93,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invitations/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What an invitation is for, so the accept page can say so before sign-in. */
+        get: operations["invitation_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitations/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invitation_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/": {
         parameters: {
             query?: never;
@@ -170,6 +203,120 @@ export interface paths {
         };
         /** @description One workspace the signed-in user belongs to, with their role in it. */
         get: operations["workspaces_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Owners and admins rename the workspace or change its time zone (section 15). */
+        patch: operations["workspaces_partial_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/activate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Activate workspace: publish the design and import the records (spec section 17).
+         *
+         *     Owner or admin only. Returns at once; poll the latest generation job's
+         *     ``activation_status`` until it is ``done`` or ``failed``.
+         */
+        post: operations["workspace_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["activity_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/ai-usage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["ai_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/ask/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description A plain-English question in, the query and its answer out (spec section 19).
+         *
+         *     Only the structure goes to the AI model. Its query is validated and run like any other;
+         *     the answer comes back with the query so the owner can see and edit what was computed.
+         */
+        post: operations["ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/ask/examples/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["ask_examples"];
         put?: never;
         post?: never;
         delete?: never;
@@ -254,6 +401,321 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/imports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["imports_list"];
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["imports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/imports/{import_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["imports_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["imports_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        patch: operations["imports_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/imports/{import_id}/decisions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["imports_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/imports/{import_id}/run/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Queue the import. Returns at once; poll the import until ``done`` or ``failed``. */
+        post: operations["imports_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/insights/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["insights_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/insights/{insight_id}/dismiss/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["insights_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/insights/{insight_id}/snooze/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["insights_snooze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/insights/refresh/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Run the detectors now, rather than waiting for the nightly refresh. */
+        post: operations["insights_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/invitations/{invitation_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["members_invitation_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/kpis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["kpis_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/members/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["members_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/members/{member_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["members_remove"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        patch: operations["members_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/members/invite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["members_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/onboarding/": {
         parameters: {
             query?: never;
@@ -270,6 +732,113 @@ export interface paths {
         head?: never;
         /** @description Onboarding steps 3 to 5: the description, the no-files choice and AI consent. */
         patch: operations["onboarding_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/query/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["query_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["reports_list"];
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["reports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/reports/{report_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["reports_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["reports_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        patch: operations["reports_partial_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/reports/{report_id}/run/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Run a report for a period: no AI call, just the saved query (spec section 19). */
+        post: operations["reports_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/workspaces/{workspace_id}/review/": {
@@ -500,10 +1069,256 @@ export interface paths {
         patch: operations["records_partial_update"];
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/records/{record_id}/check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "Mark as checked": close the record's Needs check flag. */
+        post: operations["records_mark_checked"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/records/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Worked-out values (ADR-32) for a record being typed in, for the form to show. */
+        post: operations["records_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How each field of a table is worked out, for owners and admins. */
+        get: operations["table_rules_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/rules/{field_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        put: operations["table_rule_update"];
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["table_rule_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/rules/{field_id}/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["table_rule_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/tables/{table_id}/rules/{field_id}/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["table_rule_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AIUsage: {
+            /** @description YYYY-MM, in the workspace's time zone. */
+            month: string;
+            this_month: components["schemas"]["UsageLine"][];
+            /** Format: decimal */
+            month_cost_usd: string;
+            /** Format: decimal */
+            total_cost_usd: string;
+            /** Format: decimal */
+            budget_usd: string;
+            ask_today: number;
+            ask_per_day: number;
+            builds_today: number;
+            builds_per_day: number;
+        };
+        AcceptRequest: {
+            token: string;
+        };
+        ActivationReport: {
+            /** @description Records imported per table ID. */
+            tables: {
+                [key: string]: number;
+            };
+            /** @description Records imported with a Needs check flag. */
+            flagged: number;
+        };
+        /**
+         * @description * `queued` - Queued
+         *     * `running` - Importing
+         *     * `done` - Done
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        ActivationStatusEnum: "queued" | "running" | "done" | "failed";
+        Actor: {
+            id: number;
+            name: string;
+        };
+        AskExamples: {
+            examples: string[];
+        };
+        AskRequestRequest: {
+            question: string;
+        };
+        AskResponse: {
+            outcome: components["schemas"]["OutcomeEnum"];
+            question: string;
+            interpretation: string;
+            title: string;
+            chart: string;
+            /** @description The query AST that was run. */
+            query: unknown | null;
+            result: components["schemas"]["QueryResult"] | null;
+            clarify_question: string | null;
+            options: string[];
+            message: string | null;
+            /** @description What was answered instead, and why. */
+            substitution?: string | null;
+        };
+        AuditEvent: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["AuditEventKindEnum"];
+            readonly summary: string;
+            readonly actor: components["schemas"]["Actor"] | null;
+            readonly table_id: string;
+            /** Format: uuid */
+            readonly record_id: string | null;
+            readonly data: unknown;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `record_created` - Record added
+         *     * `record_updated` - Record edited
+         *     * `record_deleted` - Record deleted
+         *     * `import` - Import
+         *     * `activated` - Workspace activated
+         *     * `schema_published` - Structure published
+         *     * `sync_conflict` - Sync conflict
+         *     * `member_invited` - Member invited
+         *     * `member_joined` - Member joined
+         *     * `member_changed` - Member's access changed
+         *     * `member_removed` - Member removed
+         *     * `invite_revoked` - Invitation cancelled
+         *     * `report_saved` - Report saved
+         *     * `report_deleted` - Report deleted
+         *     * `settings_changed` - Settings changed
+         * @enum {string}
+         */
+        AuditEventKindEnum: "record_created" | "record_updated" | "record_deleted" | "import" | "activated" | "schema_published" | "sync_conflict" | "member_invited" | "member_joined" | "member_changed" | "member_removed" | "invite_revoked" | "report_saved" | "report_deleted" | "settings_changed";
+        AuditPage: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["AuditEvent"][];
+        };
+        /**
+         * Balance
+         * @description A worked-out number (ADR-29), such as stock on hand.
+         *
+         *     Its value is ``start`` (a number on the same record, such as the last stock count) plus
+         *     every ``add`` movement minus every ``subtract`` movement, counting only movement records
+         *     created after ``start`` was last set. Nobody types it in.
+         */
+        Balance: {
+            /** Start */
+            start: string;
+            /**
+             * Add
+             * @default []
+             */
+            add: components["schemas"]["Movement"][];
+            /**
+             * Subtract
+             * @default []
+             */
+            subtract: components["schemas"]["Movement"][];
+        };
         /** @enum {unknown} */
         BlankEnum: "";
         BusinessProfile: {
@@ -533,12 +1348,40 @@ export interface components {
          * @enum {string}
          */
         Cardinality: "many_to_one" | "one_to_one";
+        /**
+         * @description * `auto` - Chosen from the data
+         *     * `line` - Line
+         *     * `bar` - Bars
+         *     * `number` - Numbers
+         *     * `table` - Table
+         * @enum {string}
+         */
+        ChartEnum: "auto" | "line" | "bar" | "number" | "table";
         ColumnProfile: {
             name: string;
             filled: number;
             distinct: number;
             samples: string[];
         };
+        /**
+         * @description * `NGN` - NGN
+         *     * `GHS` - GHS
+         *     * `KES` - KES
+         *     * `ZAR` - ZAR
+         *     * `XOF` - XOF
+         *     * `USD` - USD
+         *     * `GBP` - GBP
+         *     * `EUR` - EUR
+         * @enum {string}
+         */
+        CurrencyEnum: "NGN" | "GHS" | "KES" | "ZAR" | "XOF" | "USD" | "GBP" | "EUR";
+        /**
+         * @description * `1` - 1
+         *     * `7` - 7
+         *     * `30` - 30
+         * @enum {integer}
+         */
+        DaysEnum: 1 | 7 | 30;
         DecisionRequest: {
             /** Format: uuid */
             item?: string;
@@ -642,6 +1485,34 @@ export interface components {
             display_role: components["schemas"]["DisplayRole"] | null;
             /** @default null */
             provenance: components["schemas"]["Provenance"] | null;
+            /** @default null */
+            balance: components["schemas"]["Balance"] | null;
+            /** @default null */
+            generated: components["schemas"]["Generated"] | null;
+            /**
+             * Display Format
+             * @default null
+             */
+            display_format: "percent" | null;
+            /** @default null */
+            rule: components["schemas"]["Rule"] | null;
+        };
+        /**
+         * Generated
+         * @description A record number the server gives each new record, such as TLR-001 (ADR-30).
+         *
+         *     Numbers count up per field, are never reused (not even after a delete), and are given
+         *     when a record is saved on the server (an offline record gets its number when it syncs).
+         *     Nobody types them in.
+         */
+        Generated: {
+            /** Prefix */
+            prefix: string;
+            /**
+             * Width
+             * @default 3
+             */
+            width: number;
         };
         GenerationJob: {
             /** Format: uuid */
@@ -656,6 +1527,11 @@ export interface components {
             rows_read?: number;
             rows_matched?: number;
             readonly must_decide: number;
+            activation_status?: components["schemas"]["ActivationStatusEnum"] | components["schemas"]["BlankEnum"];
+            activation_error?: string;
+            readonly activation_report: components["schemas"]["ActivationReport"] | null;
+            /** Format: date-time */
+            activated_at?: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -680,12 +1556,279 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok" | "degraded";
+        ImportColumn: {
+            header: string;
+            field_id: string;
+            samples: string[];
+        };
+        ImportCounts: {
+            /** @default 0 */
+            rows: number;
+            /** @default 0 */
+            ready: number;
+            /** @default 0 */
+            skipped: number;
+            /** @default 0 */
+            duplicates: number;
+            /** @default 0 */
+            new_linked: number;
+            /** @default 0 */
+            open: number;
+            /** @default 0 */
+            missing_required: number;
+        };
+        ImportDecideRequest: {
+            decisions: components["schemas"]["ImportDecisionRequest"][];
+        };
+        ImportDecisionRequest: {
+            item?: string;
+            group?: {
+                [key: string]: string;
+            };
+            choice: string;
+            value?: string;
+            option?: string;
+        };
+        ImportDetail: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ImportStatusEnum"];
+            file_name: string;
+            sheet: string;
+            table_id: string;
+            readonly table_label: string;
+            readonly counts: components["schemas"]["ImportCounts"];
+            readonly report: components["schemas"]["ImportReport"] | null;
+            error: string;
+            readonly created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            sheets: components["schemas"]["ImportSheet"][];
+            columns: components["schemas"]["ImportColumn"][];
+            fields: components["schemas"]["ImportField"][];
+            tables: components["schemas"]["ImportTableChoice"][];
+            missing_required: string[];
+            groups: components["schemas"]["ImportGroup"][];
+            assumptions: components["schemas"]["ImportItem"][];
+            preview: components["schemas"]["ImportPreview"];
+            can_run: boolean;
+        };
+        ImportField: {
+            id: string;
+            label: string;
+            type: string;
+            required: boolean;
+        };
+        ImportGroup: {
+            kind: string;
+            group_key: string;
+            title: string;
+            severity: string;
+            open: number;
+            total: number;
+            choices: string[];
+            items: components["schemas"]["ImportItem"][];
+        };
+        /** @description Same shape as a review item; ``id`` is the item's fingerprint. */
+        ImportItem: {
+            id: string;
+            kind: string;
+            severity: components["schemas"]["SeverityEnum"];
+            group_key: string;
+            message: string;
+            table_id: string;
+            field_id: string;
+            source_file: string;
+            source_sheet: string;
+            source_row: number | null;
+            choices: string[];
+            payload: {
+                [key: string]: unknown;
+            };
+            undoable: boolean;
+            status: components["schemas"]["ReviewItemStatusEnum"];
+            resolution: {
+                [key: string]: unknown;
+            } | null;
+        };
+        ImportList: {
+            imports: components["schemas"]["ImportSummary"][];
+            setup: components["schemas"]["SetupImport"] | null;
+        };
+        ImportPreview: {
+            columns?: string[];
+            rows?: components["schemas"]["ImportPreviewRow"][];
+        };
+        ImportPreviewRow: {
+            row: number;
+            cells: string[];
+            state: components["schemas"]["ImportPreviewRowStateEnum"];
+        };
         /**
-         * @description * `count` - count
-         *     * `total` - total
+         * @description * `ready` - ready
+         *     * `check` - check
+         *     * `skip` - skip
+         *     * `duplicate` - duplicate
          * @enum {string}
          */
-        KindEnum: "count" | "total";
+        ImportPreviewRowStateEnum: "ready" | "check" | "skip" | "duplicate";
+        ImportProblem: {
+            row: number | null;
+            table: string;
+            message: string;
+        };
+        ImportReport: {
+            tables: {
+                [key: string]: number;
+            };
+            added: number;
+            new_linked: number;
+            duplicates: number;
+            skipped: number;
+            rows: number;
+            problems: components["schemas"]["ImportProblem"][];
+        };
+        ImportSheet: {
+            name: string;
+            row_count: number;
+        };
+        /**
+         * @description * `draft` - Draft
+         *     * `queued` - Queued
+         *     * `running` - Importing
+         *     * `done` - Done
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        ImportStatusEnum: "draft" | "queued" | "running" | "done" | "failed";
+        ImportSummary: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ImportStatusEnum"];
+            file_name: string;
+            sheet: string;
+            table_id: string;
+            readonly table_label: string;
+            readonly counts: components["schemas"]["ImportCounts"];
+            readonly report: components["schemas"]["ImportReport"] | null;
+            error: string;
+            readonly created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        ImportTableChoice: {
+            id: string;
+            label: string;
+        };
+        Insight: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["InsightKindEnum"];
+            readonly title: string;
+            readonly sentence: string;
+            readonly phrased: boolean;
+            numbers: {
+                [key: string]: components["schemas"]["InsightNumber"];
+            };
+            readonly headline: string;
+            readonly query: unknown;
+            link: components["schemas"]["InsightLink"] | null;
+            chart: components["schemas"]["InsightChart"] | null;
+            readonly why: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        InsightChart: {
+            kind: components["schemas"]["InsightChartKindEnum"];
+            type: string;
+            currency: string | null;
+            points: components["schemas"]["InsightPoint"][];
+        };
+        /**
+         * @description * `line` - line
+         *     * `bar` - bar
+         * @enum {string}
+         */
+        InsightChartKindEnum: "line" | "bar";
+        /**
+         * @description * `period_change` - Change on last period
+         *     * `top_mover` - Top mover
+         *     * `debtors` - Who owes you
+         *     * `low_stock` - Low stock
+         *     * `concentration` - Sales concentration
+         * @enum {string}
+         */
+        InsightKindEnum: "period_change" | "top_mover" | "debtors" | "low_stock" | "concentration";
+        InsightLink: {
+            /** @description The table key to open. */
+            table: string;
+            /** @description {"all": [...]} table filters. */
+            filter?: unknown;
+            ordering?: string;
+        };
+        InsightNumber: {
+            /** @description A decimal string for money, a whole number for counts. */
+            value: unknown;
+            /** @description money, count, percent, days or quantity. */
+            type: string;
+            currency: string | null;
+            /** @description How the number reads in the sentence. */
+            text: string;
+        };
+        InsightPoint: {
+            label: string;
+            value: string;
+        };
+        Invitation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["RoleEnum"];
+            table_access: string[] | null;
+            invited_by: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            expired: boolean;
+        };
+        InvitationPreview: {
+            workspace_name: string;
+            invited_by: string | null;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["RoleEnum"];
+            expired: boolean;
+        };
+        InviteRequestRequest: {
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["InviteRoleEnum"];
+            /** @description Table IDs an editor or viewer may see; null for every table. */
+            table_access?: string[] | null;
+        };
+        /**
+         * @description * `admin` - admin
+         *     * `editor` - editor
+         *     * `viewer` - viewer
+         * @enum {string}
+         */
+        InviteRoleEnum: "admin" | "editor" | "viewer";
+        Kpi: {
+            key: string;
+            label: string;
+            value: components["schemas"]["InsightNumber"];
+            previous: components["schemas"]["InsightNumber"] | null;
+            /** @description Percent change, one decimal. */
+            change: string | null;
+            compared_with: string | null;
+            link: components["schemas"]["InsightLink"] | null;
+        };
         /**
          * LogicalType
          * @enum {string}
@@ -704,6 +1847,45 @@ export interface components {
         };
         MarkReadRequest: {
             ids?: number[];
+        };
+        Member: {
+            /** @description The membership ID. */
+            id: number;
+            user_id: number;
+            name: string;
+            email: string;
+            role: components["schemas"]["RoleEnum"];
+            table_access: string[] | null;
+            /** Format: date-time */
+            joined_at: string;
+            is_you: boolean;
+        };
+        Members: {
+            members: components["schemas"]["Member"][];
+            invitations: components["schemas"]["Invitation"][];
+        };
+        /**
+         * Movement
+         * @description Records in another table that move a balance: each links here through ``via`` (a
+         *     reference field on that table) and moves it by ``amount`` (a number on that table).
+         */
+        Movement: {
+            /** Via */
+            via: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Then
+             * @default null
+             */
+            then: string | null;
+            /**
+             * Where
+             * @default null
+             */
+            where: {
+                [key: string]: unknown;
+            } | null;
         };
         Notification: {
             readonly id: number;
@@ -727,8 +1909,13 @@ export interface components {
             workspace: components["schemas"]["Workspace"];
             profile: components["schemas"]["BusinessProfile"];
         };
-        /** @enum {string} */
-        OriginEnum: "manual" | "ai" | "import";
+        /**
+         * @description * `answer` - answer
+         *     * `clarify` - clarify
+         *     * `cannot_answer` - cannot_answer
+         * @enum {string}
+         */
+        OutcomeEnum: "answer" | "clarify" | "cannot_answer";
         PatchedBusinessProfileRequest: {
             business_type?: components["schemas"]["BusinessTypeEnum"];
             size?: components["schemas"]["SizeEnum"] | components["schemas"]["BlankEnum"];
@@ -738,6 +1925,17 @@ export interface components {
             step?: components["schemas"]["StepEnum"];
             consent?: boolean;
         };
+        PatchedImportUpdateRequest: {
+            sheet?: string;
+            table_id?: string;
+            columns?: {
+                [key: string]: string;
+            };
+        };
+        PatchedMemberUpdateRequest: {
+            role?: components["schemas"]["InviteRoleEnum"];
+            table_access?: string[] | null;
+        };
         PatchedRecordUpdateRequest: {
             /** @description The version you last read. A stale version returns 409. */
             version?: number;
@@ -746,9 +1944,55 @@ export interface components {
                 [key: string]: unknown | null;
             };
         };
+        PatchedReportRequest: {
+            title?: string;
+            description?: string;
+            /** @description The query AST (see the query endpoint). */
+            query?: unknown;
+            /** @description {"field": "fld_x", "via": [...]}: the date the date range applies to. */
+            date_field?: unknown | null;
+            default_period?: components["schemas"]["PeriodEnum"];
+            chart?: components["schemas"]["ChartEnum"];
+            /** @description Shown on Home. */
+            pinned?: boolean;
+        };
         PatchedSourceFileUpdateRequest: {
             excluded_sheets?: string[];
         };
+        PatchedWorkspaceUpdateRequest: {
+            name?: string;
+            timezone?: string;
+            currency?: components["schemas"]["CurrencyEnum"];
+        };
+        Period: {
+            name: string;
+            /** Format: date */
+            start: string | null;
+            /**
+             * Format: date
+             * @description Inclusive.
+             */
+            end: string | null;
+        };
+        /**
+         * @description * `all` - all
+         *     * `today` - today
+         *     * `this_week` - this_week
+         *     * `last_week` - last_week
+         *     * `this_month` - this_month
+         *     * `last_month` - last_month
+         *     * `this_quarter` - this_quarter
+         *     * `last_quarter` - last_quarter
+         *     * `this_year` - this_year
+         *     * `last_year` - last_year
+         *     * `last_7_days` - last_7_days
+         *     * `last_30_days` - last_30_days
+         *     * `last_90_days` - last_90_days
+         *     * `last_365_days` - last_365_days
+         *     * `custom` - custom
+         * @enum {string}
+         */
+        PeriodEnum: "all" | "today" | "this_week" | "last_week" | "this_month" | "last_month" | "this_quarter" | "last_quarter" | "this_year" | "last_year" | "last_7_days" | "last_30_days" | "last_90_days" | "last_365_days" | "custom";
         Problem: {
             code: string;
             message: string;
@@ -762,7 +2006,7 @@ export interface components {
              * Origin
              * @default manual
              */
-            origin: components["schemas"]["OriginEnum"];
+            origin: components["schemas"]["ProvenanceOriginEnum"];
             /**
              * Source File
              * @default null
@@ -779,6 +2023,44 @@ export interface components {
              */
             note: string | null;
         };
+        /** @enum {string} */
+        ProvenanceOriginEnum: "manual" | "ai" | "import";
+        QueryColumn: {
+            /** @description g0.. for groups, m0.. for measures, s0.. fields, r0.. related columns. */
+            key: string;
+            label: string;
+            role: components["schemas"]["QueryColumnRoleEnum"];
+            /** @description A logical type, or money, count, period (a date bucket) or reference. */
+            type: string;
+            field_id: string | null;
+            table_id: string | null;
+            currency: string | null;
+            scale: number | null;
+            bucket: string | null;
+            agg: string | null;
+        };
+        /**
+         * @description * `dimension` - dimension
+         *     * `measure` - measure
+         *     * `field` - field
+         * @enum {string}
+         */
+        QueryColumnRoleEnum: "dimension" | "measure" | "field";
+        QueryRequestRequest: {
+            /** @description A query AST (spec section 10): table, where, select or group_by and measures, related, order_by, limit. Fields are SSD field IDs; via follows links; related reaches the records of another table that belong to each record. */
+            query: unknown;
+        };
+        QueryResult: {
+            columns: components["schemas"]["QueryColumn"][];
+            /** @description One object per row keyed by column key (plus id for record lists). Money and decimals are strings; references are {id, title}. */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** @description True when more rows matched than limit. */
+            truncated: boolean;
+            /** @description The query as understood, with defaults removed. */
+            query: unknown;
+        };
         Readiness: {
             status: components["schemas"]["HealthStatusEnum"];
             database: components["schemas"]["ServiceStatusEnum"];
@@ -788,7 +2070,7 @@ export interface components {
         };
         /** @description A count check (rows in the file vs records) or a money total check. */
         Reconciliation: {
-            kind: components["schemas"]["KindEnum"];
+            kind: components["schemas"]["ReconciliationKindEnum"];
             table_id: string;
             label: string;
             file: string;
@@ -808,6 +2090,12 @@ export interface components {
             file_total_row?: number;
             file_total_matches?: boolean;
         };
+        /**
+         * @description * `count` - count
+         *     * `total` - total
+         * @enum {string}
+         */
+        ReconciliationKindEnum: "count" | "total";
         Record: {
             /** Format: uuid */
             id: string;
@@ -825,6 +2113,8 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            /** @description True while the record has an open Needs check flag (from activation). */
+            readonly needs_check: boolean;
         };
         RecordConflict: {
             code: string;
@@ -850,6 +2140,41 @@ export interface components {
             /** @description Every record removed, including any removed by a cascade. */
             deleted: string[];
         };
+        RecordDetail: {
+            /** Format: uuid */
+            id: string;
+            table_id: string;
+            /** @description Send this back when editing the record. */
+            version: number;
+            /** @description The schema version the record was last written against. */
+            schema_version: number;
+            /** @description Values keyed by SSD field ID. Decimals are strings ("1500.00"), dates are "YYYY-MM-DD", datetimes are ISO 8601 in UTC, and a reference field holds the linked record's ID. */
+            values: {
+                [key: string]: unknown | null;
+            };
+            created_by: number | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description True while the record has an open Needs check flag (from activation). */
+            readonly needs_check: boolean;
+            /** @description Open flags, such as Needs check. */
+            flags: components["schemas"]["RecordFlag"][];
+            /** @description The file and rows an imported record came from. */
+            origin: components["schemas"]["RecordOrigin"] | null;
+        };
+        RecordFlag: {
+            kind: string;
+            reasons: string[];
+            /** Format: date-time */
+            created_at: string;
+        };
+        RecordOrigin: {
+            source_file: string;
+            source_sheet: string;
+            source_rows: number[];
+        };
         RecordPage: {
             /** @description Records matching the filters, on all pages. */
             count: number;
@@ -864,6 +2189,18 @@ export interface components {
              */
             previous: string | null;
             results: components["schemas"]["Record"][];
+        };
+        RecordPreview: {
+            /** @description What has been typed so far, keyed by field ID. */
+            values: {
+                [key: string]: unknown;
+            };
+        };
+        RecordPreviewRequest: {
+            /** @description What has been typed so far, keyed by field ID. */
+            values: {
+                [key: string]: unknown;
+            };
         };
         /**
          * Relationship
@@ -894,6 +2231,53 @@ export interface components {
             on_delete: components["schemas"]["DeletePolicy"];
             /** Description */
             description: string;
+            /**
+             * Lines
+             * @default false
+             */
+            lines: boolean;
+        };
+        Report: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            description?: string;
+            /** @description The query AST (see the query endpoint). */
+            query: unknown;
+            /** @description {"field": "fld_x", "via": [...]}: the date the date range applies to. */
+            date_field?: unknown | null;
+            default_period?: components["schemas"]["PeriodEnum"];
+            chart?: components["schemas"]["ChartEnum"];
+            readonly starter_key: string;
+            /** @description Shown on Home. */
+            pinned?: boolean;
+            readonly schema_version: number;
+            readonly created_by: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ReportRequest: {
+            title: string;
+            description?: string;
+            /** @description The query AST (see the query endpoint). */
+            query: unknown;
+            /** @description {"field": "fld_x", "via": [...]}: the date the date range applies to. */
+            date_field?: unknown | null;
+            default_period?: components["schemas"]["PeriodEnum"];
+            chart?: components["schemas"]["ChartEnum"];
+            /** @description Shown on Home. */
+            pinned?: boolean;
+        };
+        ReportRun: {
+            report: components["schemas"]["Report"];
+            period: components["schemas"]["Period"];
+            previous_period: components["schemas"]["Period"] | null;
+            result: components["schemas"]["QueryResult"];
+            /** @description The measures over the whole period (the KPI row). */
+            totals: components["schemas"]["QueryResult"] | null;
+            previous_totals: components["schemas"]["QueryResult"] | null;
         };
         ResolveRequest: {
             decisions: components["schemas"]["DecisionRequest"][];
@@ -994,6 +2378,100 @@ export interface components {
          */
         RoleEnum: "owner" | "admin" | "editor" | "viewer";
         /**
+         * Rule
+         * @description How a worked-out field gets its value (ADR-32). The expression language is in
+         *     ``rules.py``; the SSD checks every field and link a rule names.
+         *
+         *     * ``fill``: worked out once, when the record is saved, from this record and the records
+         *       it links to (a unit price from the product, a tier chosen by a condition). The value
+         *       is then kept, so later price changes never move old records; people allowed to can
+         *       change it.
+         *     * ``formula``: worked out live from this record and the records it links to (a line
+         *       total). Never typed in.
+         *     * ``total``: worked out live across the records in another table that link here through
+         *       ``via`` (a product's units sold, a customer's lifetime spend), optionally only those
+         *       matching ``where``. Never typed in.
+         */
+        Rule: {
+            /** Kind */
+            kind: components["schemas"]["RuleKindEnum"];
+            /**
+             * Expr
+             * @default null
+             */
+            expr: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Via
+             * @default null
+             */
+            via: string | null;
+            /**
+             * Then
+             * @default null
+             */
+            then: string | null;
+            /**
+             * Agg
+             * @default null
+             */
+            agg: ("sum" | "count" | "avg" | "min" | "max" | "latest") | null;
+            /**
+             * Of
+             * @default null
+             */
+            of: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Order By
+             * @default null
+             */
+            order_by: string | null;
+            /**
+             * Where
+             * @default null
+             */
+            where: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Origin
+             * @default manual
+             */
+            origin: components["schemas"]["RuleOriginEnum"];
+        };
+        /** @enum {string} */
+        RuleKindEnum: "fill" | "formula" | "total";
+        /** @enum {string} */
+        RuleOriginEnum: "formula" | "data" | "ai" | "manual";
+        RulePreview: {
+            words: string;
+            kind: string;
+        };
+        RuleWriteRequest: {
+            formula: string;
+        };
+        RunRequestRequest: {
+            period?: components["schemas"]["PeriodEnum"];
+            /**
+             * Format: date
+             * @description For period=custom.
+             */
+            start?: string;
+            /**
+             * Format: date
+             * @description For period=custom, inclusive.
+             */
+            end?: string;
+            /**
+             * @description Also total the period before.
+             * @default false
+             */
+            compare: boolean;
+        };
+        /**
          * SSD
          * @description A complete Syntropy Schema Definition document.
          */
@@ -1043,6 +2521,13 @@ export interface components {
             authenticated: boolean;
             user: components["schemas"]["User"] | null;
         };
+        SetupImport: {
+            files: string[];
+            records: number;
+            /** Format: date-time */
+            at: string;
+            by: string;
+        };
         /**
          * @description * `must_decide` - Must decide
          *     * `assumed` - Assumed
@@ -1067,6 +2552,10 @@ export interface components {
          * @enum {string}
          */
         SizeEnum: "just_me" | "2_5" | "6_20" | "20_plus";
+        SnoozeRequest: {
+            /** @default 7 */
+            days: components["schemas"]["DaysEnum"];
+        };
         SourceFile: {
             /** Format: uuid */
             readonly id: string;
@@ -1111,7 +2600,7 @@ export interface components {
         Stage: {
             key: string;
             label: string;
-            state: components["schemas"]["StateEnum"];
+            state: components["schemas"]["StageStateEnum"];
             message: string;
         };
         /**
@@ -1130,7 +2619,7 @@ export interface components {
          *     * `failed` - failed
          * @enum {string}
          */
-        StateEnum: "waiting" | "running" | "done" | "failed";
+        StageStateEnum: "waiting" | "running" | "done" | "failed";
         /**
          * @description * `business` - Your business
          *     * `describe` - Describe it
@@ -1256,6 +2745,8 @@ export interface components {
         TableSummary: {
             table_id: string;
             record_count: number;
+            /** @description Records with an open Needs check. */
+            needs_check_count: number;
             /** Format: date-time */
             last_updated: string | null;
         };
@@ -1268,6 +2759,13 @@ export interface components {
         UploadRequest: {
             /** Format: binary */
             file: string;
+        };
+        UsageLine: {
+            purpose: string;
+            label: string;
+            calls: number;
+            /** Format: decimal */
+            cost_usd: string;
         };
         User: {
             id: number;
@@ -1292,6 +2790,8 @@ export interface components {
             readonly currency: string;
             readonly organization_name: string;
             readonly role: components["schemas"]["RoleEnum"];
+            /** @description The tables you can see, or null for every table. */
+            readonly table_access: string[] | null;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -1419,6 +2919,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Readiness"];
+                };
+            };
+        };
+    };
+    invitation_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPreview"];
+                };
+            };
+        };
+    };
+    invitation_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AcceptRequest"];
+                "multipart/form-data": components["schemas"]["AcceptRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"];
                 };
             };
         };
@@ -1556,6 +3102,168 @@ export interface operations {
             };
         };
     };
+    workspaces_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedWorkspaceUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedWorkspaceUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedWorkspaceUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"];
+                };
+            };
+        };
+    };
+    workspace_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationJob"];
+                };
+            };
+        };
+    };
+    activity_list: {
+        parameters: {
+            query?: {
+                /** @description Only this person's actions. */
+                actor?: number;
+                /** @description A kind of event. */
+                group?: "imports" | "members" | "records" | "reports" | "settings" | "structure" | "sync";
+                page?: number;
+                /** @description Only this record's history. */
+                record?: string;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+        };
+    };
+    ai_usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIUsage"];
+                };
+            };
+        };
+    };
+    ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AskRequestRequest"];
+                "multipart/form-data": components["schemas"]["AskRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ask_examples: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskExamples"];
+                };
+            };
+        };
+    };
     generation_jobs_latest: {
         parameters: {
             query?: never;
@@ -1642,6 +3350,400 @@ export interface operations {
             };
         };
     };
+    imports_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportList"];
+                };
+            };
+        };
+    };
+    imports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    imports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    imports_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    imports_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedImportUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    imports_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportDecideRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    imports_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    insights_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"][];
+                };
+            };
+        };
+    };
+    insights_dismiss: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"];
+                };
+            };
+        };
+    };
+    insights_snooze: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SnoozeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SnoozeRequest"];
+                "multipart/form-data": components["schemas"]["SnoozeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"];
+                };
+            };
+        };
+    };
+    insights_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"][];
+                };
+            };
+        };
+    };
+    members_invitation_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    kpis_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kpi"][];
+                };
+            };
+        };
+    };
+    members_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Members"];
+                };
+            };
+        };
+    };
+    members_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    members_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMemberUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMemberUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedMemberUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Members"];
+                };
+            };
+        };
+    };
+    members_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["InviteRequestRequest"];
+                "multipart/form-data": components["schemas"]["InviteRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Members"];
+                };
+            };
+        };
+    };
     onboarding_retrieve: {
         parameters: {
             query?: never;
@@ -1686,6 +3788,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BusinessProfile"];
+                };
+            };
+        };
+    };
+    query_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["QueryRequestRequest"];
+                "multipart/form-data": components["schemas"]["QueryRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"][];
+                };
+            };
+        };
+    };
+    reports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportRequest"];
+                "multipart/form-data": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    reports_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reports_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReportRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RunRequestRequest"];
+                "multipart/form-data": components["schemas"]["RunRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRun"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
@@ -2001,6 +4309,8 @@ export interface operations {
             query?: {
                 /** @description JSON filter tree: {"all": [{"field": "fld_x", "op": "gte", "value": "1000"}]}. Operators depend on the field type. */
                 filter?: string;
+                /** @description true: only records flagged Needs check. */
+                needs_check?: boolean;
                 /** @description A field ID, created_at or updated_at; prefix - for descending. */
                 ordering?: string;
                 /** @description Page number, from 1. */
@@ -2115,7 +4425,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Record"];
+                    "application/json": components["schemas"]["RecordDetail"];
                 };
             };
             404: {
@@ -2228,6 +4538,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordConflict"];
+                };
+            };
+        };
+    };
+    records_mark_checked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    records_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPreviewRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RecordPreviewRequest"];
+                "multipart/form-data": components["schemas"]["RecordPreviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordPreview"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    table_rules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    table_rule_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RuleWriteRequest"];
+                "multipart/form-data": components["schemas"]["RuleWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    table_rule_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    table_rule_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    table_rule_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+                table_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RuleWriteRequest"];
+                "multipart/form-data": components["schemas"]["RuleWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePreview"];
                 };
             };
         };

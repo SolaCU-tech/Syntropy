@@ -34,6 +34,7 @@ from django.db.models.functions import Lower
 
 from apps.schema_registry.ssd import FieldDef, LogicalType, Table
 
+from .computed import computed_expression
 from .models import RecordRelationship
 from .schema import ActiveSchema
 from .values import _Invalid, canonicalize
@@ -51,7 +52,7 @@ OPERATORS: dict[LogicalType, set[str]] = {
     LogicalType.DATE: COMPARISON | EMPTINESS,
     LogicalType.DATETIME: {"gt", "gte", "lt", "lte"} | EMPTINESS,
     LogicalType.BOOLEAN: {"eq"} | EMPTINESS,
-    LogicalType.ENUM: {"eq", "neq", "in"} | EMPTINESS,
+    LogicalType.ENUM: {"eq", "neq", "in", "not_in"} | EMPTINESS,
     LogicalType.REFERENCE: {"eq"} | EMPTINESS,
 }
 # Fields every record has, besides its SSD fields.
@@ -153,6 +154,9 @@ def _condition(schema: ActiveSchema, table: Table, spec: Any, index: int) -> Q:
             return Q(Exists(links))
         return Q(Exists(links)) if op == "not_empty" else ~Q(Exists(links))
 
+    if field.computed:
+        return _computed_condition(schema, field, op, spec, where)
+
     raw_text = KT(f"data__{field.id}")
     present = Q(**{"data__has_key": field.id})
     if op == "is_empty":
@@ -161,12 +165,14 @@ def _condition(schema: ActiveSchema, table: Table, spec: Any, index: int) -> Q:
         return present
 
     try:
-        if op == "in":
+        if op in ("in", "not_in"):
             values = spec.get("value")
             if not isinstance(values, list) or not values or len(values) > MAX_IN_VALUES:
                 raise _Invalid(f"Must be a list of 1 to {MAX_IN_VALUES} values.")
             cleaned = [_clean_value(field, v) for v in values]
-            return Q(**{f"data__{field.id}__in": cleaned})
+            listed = Q(**{f"data__{field.id}__in": cleaned})
+            # "None of these" includes records where the field is empty, as "is not" does.
+            return listed if op == "in" else ~listed | ~present
         value = _clean_value(field, spec.get("value"))
     except _Invalid as exc:
         raise FilterError({where: [str(exc)]}) from None
@@ -181,6 +187,25 @@ def _condition(schema: ActiveSchema, table: Table, spec: Any, index: int) -> Q:
     compared = Q(_Compare(lhs, rhs, op=sql_op))
     # "Not equal" includes records where the field is empty, as owners expect.
     return compared | ~present if op == "neq" else present & compared
+
+
+def _computed_condition(schema: ActiveSchema, field: FieldDef, op: str, spec: Any, where: str) -> Q:
+    """A worked-out field (ADR-29, ADR-32): compare the value worked out in SQL."""
+    expr = computed_expression(schema.ssd, field)
+    if op in ("is_empty", "not_empty"):
+        empty = Q(_IsNull(expr))
+        return empty if op == "is_empty" else ~empty
+    try:
+        value = _clean_value(field, spec.get("value"))
+    except _Invalid as exc:
+        raise FilterError({where: [str(exc)]}) from None
+    sql_op = {"eq": "=", "neq": "<>", "gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[op]
+    return Q(_Compare(expr, _literal(field, value), op=sql_op))
+
+
+class _IsNull(Func):
+    output_field = BooleanField()
+    template = "(%(expressions)s IS NULL)"
 
 
 class _Compare(Func):
@@ -221,7 +246,9 @@ def apply_search(table: Table, qs: QuerySet, search: str | None) -> QuerySet:
     return qs.filter(match) if match else qs.none()
 
 
-def apply_ordering(table: Table, qs: QuerySet, ordering: str | None) -> QuerySet:
+def apply_ordering(
+    table: Table, qs: QuerySet, ordering: str | None, schema: ActiveSchema | None = None
+) -> QuerySet:
     if not ordering:
         return qs.order_by("-created_at", "-id")
     descending = ordering.startswith("-")
@@ -232,6 +259,9 @@ def apply_ordering(table: Table, qs: QuerySet, ordering: str | None) -> QuerySet
         field = table.field_by_id(name)
         if field is None or field.type == LogicalType.REFERENCE:
             raise FilterError({"ordering": ["Sort by a field of this table (not a link)."]})
-        expr = _typed(field, KT(f"data__{field.id}"))
+        if field.computed and schema is not None:
+            expr = computed_expression(schema.ssd, field)
+        else:
+            expr = _typed(field, KT(f"data__{field.id}"))
     key = expr.desc(nulls_last=True) if descending else expr.asc(nulls_last=True)
     return qs.order_by(key, "-created_at", "-id")

@@ -1,0 +1,2000 @@
+{
+ "tables": {
+  "Clients": {
+   "key": "Client name",
+   "records": {
+    "Dangote Cement Depot Ikeja": {
+     "Client code": "CL-001",
+     "Client name": "Dangote Cement Depot Ikeja",
+     "Rate per km": 950,
+     "Credit days": 30,
+     "Total billed": 919125,
+     "Total paid": 1504000,
+     "Balance": -584875
+    },
+    "Chi Farms Ijebu-Ode": {
+     "Client code": "CL-002",
+     "Client name": "Chi Farms Ijebu-Ode",
+     "Rate per km": 780,
+     "Credit days": 14,
+     "Total billed": 2470650,
+     "Total paid": 1641000,
+     "Balance": 829650
+    },
+    "Jumia Fulfilment Centre": {
+     "Client code": "CL-003",
+     "Client name": "Jumia Fulfilment Centre",
+     "Rate per km": 1100,
+     "Credit days": 7,
+     "Total billed": 2988150,
+     "Total paid": 1255000,
+     "Balance": 1733150
+    },
+    "Nestlé Agbara Plant": {
+     "Client code": "CL-004",
+     "Client name": "Nestlé Agbara Plant",
+     "Rate per km": 1025,
+     "Credit days": 30,
+     "Total billed": 979902,
+     "Total paid": 1605000,
+     "Balance": -625098
+    },
+    "Mama Put Foods Ltd": {
+     "Client code": "CL-005",
+     "Client name": "Mama Put Foods Ltd",
+     "Rate per km": 650,
+     "Credit days": 0,
+     "Total billed": 1282125,
+     "Total paid": 269000,
+     "Balance": 1013125
+    },
+    "Aba Textile Mills": {
+     "Client code": "CL-006",
+     "Client name": "Aba Textile Mills",
+     "Rate per km": 880,
+     "Credit days": 21,
+     "Total billed": 1757360,
+     "Total paid": 680000,
+     "Balance": 1077360
+    }
+   },
+   "text": [
+    "Client code",
+    "Client name"
+   ]
+  },
+  "Vehicles": {
+   "key": "Plate no",
+   "records": {
+    "LND-482-XA": {
+     "Plate no": "LND-482-XA",
+     "Vehicle type": "Tipper truck",
+     "Capacity tonnes": 20,
+     "Trips": 21,
+     "Km delivered": 2210.5
+    },
+    "KJA 117 BC": {
+     "Plate no": "KJA 117 BC",
+     "Vehicle type": "Box truck",
+     "Capacity tonnes": 5.5,
+     "Trips": 21,
+     "Km delivered": 2205
+    },
+    "APP-903-EK": {
+     "Plate no": "APP-903-EK",
+     "Vehicle type": "Flatbed",
+     "Capacity tonnes": 30,
+     "Trips": 12,
+     "Km delivered": 1086.5
+    },
+    "LSR 552 AA": {
+     "Plate no": "LSR 552 AA",
+     "Vehicle type": "Refrigerated van",
+     "Capacity tonnes": 3.5,
+     "Trips": 19,
+     "Km delivered": 2150
+    },
+    "EKY-210-FD": {
+     "Plate no": "EKY-210-FD",
+     "Vehicle type": "Box truck",
+     "Capacity tonnes": 7.5,
+     "Trips": 17,
+     "Km delivered": 2445.5
+    }
+   },
+   "text": [
+    "Plate no"
+   ]
+  },
+  "Drivers": {
+   "key": "Driver name",
+   "records": {
+    "Musa Garba": {
+     "Driver name": "Musa Garba",
+     "Phone": "08031112233",
+     "Licence no": "LAG-DL-118230",
+     "Trips driven": 19
+    },
+    "Chukwuma Obi": {
+     "Driver name": "Chukwuma Obi",
+     "Phone": "08055566677",
+     "Licence no": "LAG-DL-220981",
+     "Trips driven": 22
+    },
+    "Tayo Akande": {
+     "Driver name": "Tayo Akande",
+     "Phone": "07069998811",
+     "Licence no": "OGN-DL-009812",
+     "Trips driven": 22
+    },
+    "Femi Bakare": {
+     "Driver name": "Femi Bakare",
+     "Phone": "09012344321",
+     "Licence no": "LAG-DL-332019",
+     "Trips driven": 27
+    }
+   },
+   "text": [
+    "Phone",
+    "Licence no"
+   ]
+  },
+  "Deliveries": {
+   "key": "Waybill no",
+   "records": {
+    "000120": {
+     "Waybill no": "000120",
+     "Pickup date": "2026-10-19",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Musa Garba",
+     "Origin": "Agbara",
+     "Destination": "Lekki",
+     "Distance km": 133.5,
+     "Rate": 1100,
+     "Charge": 146850,
+     "Fuel cost": 43500,
+     "Margin": 103350,
+     "Status": "Delivered"
+    },
+    "000123": {
+     "Waybill no": "000123",
+     "Pickup date": "2026-10-25",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Badagry",
+     "Destination": "Apapa",
+     "Distance km": 172,
+     "Rate": 1100,
+     "Charge": 189200,
+     "Fuel cost": 60000,
+     "Margin": 129200,
+     "Status": "Delivered"
+    },
+    "000126": {
+     "Waybill no": "000126",
+     "Pickup date": "2026-11-05",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Musa Garba",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 107.5,
+     "Rate": 880,
+     "Charge": 94600,
+     "Fuel cost": 19000,
+     "Margin": 75600,
+     "Status": "Delivered"
+    },
+    "000129": {
+     "Waybill no": "000129",
+     "Pickup date": "2026-10-08",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Femi Bakare",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 183,
+     "Rate": 880,
+     "Charge": 161040,
+     "Fuel cost": 21500,
+     "Margin": 139540,
+     "Status": "Delivered"
+    },
+    "000132": {
+     "Waybill no": "000132",
+     "Pickup date": "2026-09-03",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Femi Bakare",
+     "Origin": "Apapa",
+     "Destination": "Ikeja",
+     "Distance km": 204,
+     "Rate": 780,
+     "Charge": 159120,
+     "Fuel cost": 38000,
+     "Margin": 121120,
+     "Status": "Delivered"
+    },
+    "000135": {
+     "Waybill no": "000135",
+     "Pickup date": "2026-11-08",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Apapa",
+     "Destination": "Ijebu-Ode",
+     "Distance km": 54,
+     "Rate": 880,
+     "Charge": 47520,
+     "Fuel cost": 55000,
+     "Margin": -7480,
+     "Status": "Delivered"
+    },
+    "000138": {
+     "Waybill no": "000138",
+     "Pickup date": "2026-07-31",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Tayo Akande",
+     "Origin": "Apapa",
+     "Destination": "Ikeja",
+     "Distance km": 244,
+     "Rate": 1100,
+     "Charge": 268400,
+     "Fuel cost": 41500,
+     "Margin": 226900,
+     "Status": "Delivered"
+    },
+    "000141": {
+     "Waybill no": "000141",
+     "Pickup date": "2026-11-08",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Tayo Akande",
+     "Origin": "Badagry",
+     "Destination": "Apapa",
+     "Distance km": 212,
+     "Rate": 780,
+     "Charge": 165360,
+     "Fuel cost": 37500,
+     "Margin": 127860,
+     "Status": "Delivered"
+    },
+    "000144": {
+     "Waybill no": "000144",
+     "Pickup date": "2026-06-21",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Musa Garba",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 210.5,
+     "Rate": 780,
+     "Charge": 164190,
+     "Fuel cost": 30000,
+     "Margin": 134190,
+     "Status": "Cancelled"
+    },
+    "000147": {
+     "Waybill no": "000147",
+     "Pickup date": "2026-06-07",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 114,
+     "Rate": 780,
+     "Charge": 88920,
+     "Fuel cost": 28000,
+     "Margin": 60920,
+     "Status": "Delivered"
+    },
+    "000150": {
+     "Waybill no": "000150",
+     "Pickup date": "2026-08-22",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Tayo Akande",
+     "Origin": "Apapa",
+     "Destination": "Ijebu-Ode",
+     "Distance km": 202,
+     "Rate": 880,
+     "Charge": 177760,
+     "Fuel cost": 29000,
+     "Margin": 148760,
+     "Status": "Delivered"
+    },
+    "000153": {
+     "Waybill no": "000153",
+     "Pickup date": "2026-10-15",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Tayo Akande",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 105,
+     "Rate": 880,
+     "Charge": 92400,
+     "Fuel cost": 64500,
+     "Margin": 27900,
+     "Status": "Delivered"
+    },
+    "000156": {
+     "Waybill no": "000156",
+     "Pickup date": "2026-06-23",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 185,
+     "Rate": 780,
+     "Charge": 144300,
+     "Fuel cost": 14000,
+     "Margin": 130300,
+     "Status": "Cancelled"
+    },
+    "000159": {
+     "Waybill no": "000159",
+     "Pickup date": "2026-10-18",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Apapa",
+     "Destination": "Ijebu-Ode",
+     "Distance km": 60,
+     "Rate": 950,
+     "Charge": 57000,
+     "Fuel cost": 25500,
+     "Margin": 31500,
+     "Status": "Delivered"
+    },
+    "000162": {
+     "Waybill no": "000162",
+     "Pickup date": "2026-10-27",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Femi Bakare",
+     "Origin": "Agbara",
+     "Destination": "Lekki",
+     "Distance km": 36,
+     "Rate": 880,
+     "Charge": 31680,
+     "Fuel cost": 37000,
+     "Margin": -5320,
+     "Status": "Cancelled"
+    },
+    "000165": {
+     "Waybill no": "000165",
+     "Pickup date": "2026-11-19",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Badagry",
+     "Destination": "Apapa",
+     "Distance km": 230,
+     "Rate": 1100,
+     "Charge": 253000,
+     "Fuel cost": 61500,
+     "Margin": 191500,
+     "Status": "Delivered"
+    },
+    "000168": {
+     "Waybill no": "000168",
+     "Pickup date": "2026-11-03",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 163,
+     "Rate": 650,
+     "Charge": 105950,
+     "Fuel cost": 15500,
+     "Margin": 90450,
+     "Status": "Delivered"
+    },
+    "000171": {
+     "Waybill no": "000171",
+     "Pickup date": "2026-07-31",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 223,
+     "Rate": 650,
+     "Charge": 144950,
+     "Fuel cost": 43500,
+     "Margin": 101450,
+     "Status": "In transit"
+    },
+    "000174": {
+     "Waybill no": "000174",
+     "Pickup date": "2026-11-21",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Musa Garba",
+     "Origin": "Apapa",
+     "Destination": "Ikeja",
+     "Distance km": 163,
+     "Rate": 780,
+     "Charge": 127140,
+     "Fuel cost": 57500,
+     "Margin": 69640,
+     "Status": "Delivered"
+    },
+    "000177": {
+     "Waybill no": "000177",
+     "Pickup date": "2026-09-13",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Femi Bakare",
+     "Origin": "Apapa",
+     "Destination": "Ikeja",
+     "Distance km": 54,
+     "Rate": 650,
+     "Charge": 35100,
+     "Fuel cost": 67500,
+     "Margin": -32400,
+     "Status": "In transit"
+    },
+    "000180": {
+     "Waybill no": "000180",
+     "Pickup date": "2026-07-03",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Musa Garba",
+     "Origin": "Agbara",
+     "Destination": "Lekki",
+     "Distance km": 217,
+     "Rate": 950,
+     "Charge": 206150,
+     "Fuel cost": 12000,
+     "Margin": 194150,
+     "Status": "Delivered"
+    },
+    "000183": {
+     "Waybill no": "000183",
+     "Pickup date": "2026-09-17",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Musa Garba",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 50.5,
+     "Rate": 880,
+     "Charge": 44440,
+     "Fuel cost": 36000,
+     "Margin": 8440,
+     "Status": "Delivered"
+    },
+    "000186": {
+     "Waybill no": "000186",
+     "Pickup date": "2026-08-26",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 156,
+     "Rate": 780,
+     "Charge": 121680,
+     "Fuel cost": 41500,
+     "Margin": 80180,
+     "Status": "Delivered"
+    },
+    "000189": {
+     "Waybill no": "000189",
+     "Pickup date": "2026-07-10",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 73,
+     "Rate": 1100,
+     "Charge": 80300,
+     "Fuel cost": 46500,
+     "Margin": 33800,
+     "Status": "Delivered"
+    },
+    "000192": {
+     "Waybill no": "000192",
+     "Pickup date": "2026-09-17",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Musa Garba",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 238.5,
+     "Rate": 950,
+     "Charge": 226575,
+     "Fuel cost": 41000,
+     "Margin": 185575,
+     "Status": "Delivered"
+    },
+    "000195": {
+     "Waybill no": "000195",
+     "Pickup date": "2026-08-30",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Badagry",
+     "Destination": "Apapa",
+     "Distance km": 93,
+     "Rate": 1100,
+     "Charge": 102300,
+     "Fuel cost": 26000,
+     "Margin": 76300,
+     "Status": "Delivered"
+    },
+    "000198": {
+     "Waybill no": "000198",
+     "Pickup date": "2026-08-06",
+     "Client": "Nestlé Agbara Plant",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Tayo Akande",
+     "Origin": "Agbara",
+     "Destination": "Lekki",
+     "Distance km": 185.5,
+     "Rate": 1025,
+     "Charge": 190138,
+     "Fuel cost": 18500,
+     "Margin": 171638,
+     "Status": "Delivered"
+    },
+    "000201": {
+     "Waybill no": "000201",
+     "Pickup date": "2026-07-12",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Femi Bakare",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 40,
+     "Rate": 780,
+     "Charge": 31200,
+     "Fuel cost": 46000,
+     "Margin": -14800,
+     "Status": "Cancelled"
+    },
+    "000204": {
+     "Waybill no": "000204",
+     "Pickup date": "2026-12-02",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Femi Bakare",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 179,
+     "Rate": 1100,
+     "Charge": 196900,
+     "Fuel cost": 58000,
+     "Margin": 138900,
+     "Status": "Cancelled"
+    },
+    "000207": {
+     "Waybill no": "000207",
+     "Pickup date": "2026-06-28",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Apapa",
+     "Destination": "Ikeja",
+     "Distance km": 134,
+     "Rate": 1100,
+     "Charge": 147400,
+     "Fuel cost": 56500,
+     "Margin": 90900,
+     "Status": "Delivered"
+    },
+    "000210": {
+     "Waybill no": "000210",
+     "Pickup date": "2026-06-01",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Femi Bakare",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 136.5,
+     "Rate": 950,
+     "Charge": 129675,
+     "Fuel cost": 48000,
+     "Margin": 81675,
+     "Status": "Delivered"
+    },
+    "000213": {
+     "Waybill no": "000213",
+     "Pickup date": "2026-09-27",
+     "Client": "Nestlé Agbara Plant",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Tayo Akande",
+     "Origin": "Apapa",
+     "Destination": "Ijebu-Ode",
+     "Distance km": 107,
+     "Rate": 1025,
+     "Charge": 109675,
+     "Fuel cost": 18500,
+     "Margin": 91175,
+     "Status": "Delivered"
+    },
+    "000216": {
+     "Waybill no": "000216",
+     "Pickup date": "2026-10-15",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 237.5,
+     "Rate": 650,
+     "Charge": 154375,
+     "Fuel cost": 59500,
+     "Margin": 94875,
+     "Status": "Delivered"
+    },
+    "000219": {
+     "Waybill no": "000219",
+     "Pickup date": "2026-11-02",
+     "Client": "Nestlé Agbara Plant",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Apapa",
+     "Destination": "Ikeja",
+     "Distance km": 194,
+     "Rate": 1025,
+     "Charge": 198850,
+     "Fuel cost": 25500,
+     "Margin": 173350,
+     "Status": "Delivered"
+    },
+    "000222": {
+     "Waybill no": "000222",
+     "Pickup date": "2026-10-08",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Agbara",
+     "Destination": "Lekki",
+     "Distance km": 159,
+     "Rate": 1100,
+     "Charge": 174900,
+     "Fuel cost": 11500,
+     "Margin": 163400,
+     "Status": "Delivered"
+    },
+    "000225": {
+     "Waybill no": "000225",
+     "Pickup date": "2026-08-06",
+     "Client": "Nestlé Agbara Plant",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 60,
+     "Rate": 1025,
+     "Charge": 61500,
+     "Fuel cost": 15000,
+     "Margin": 46500,
+     "Status": "Delivered"
+    },
+    "000228": {
+     "Waybill no": "000228",
+     "Pickup date": "2026-09-17",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Femi Bakare",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 226,
+     "Rate": 1100,
+     "Charge": 248600,
+     "Fuel cost": 29500,
+     "Margin": 219100,
+     "Status": "Delivered"
+    },
+    "000231": {
+     "Waybill no": "000231",
+     "Pickup date": "2026-08-10",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Femi Bakare",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 95.5,
+     "Rate": 880,
+     "Charge": 84040,
+     "Fuel cost": 46000,
+     "Margin": 38040,
+     "Status": "Delivered"
+    },
+    "000234": {
+     "Waybill no": "000234",
+     "Pickup date": "2026-07-03",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Musa Garba",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 256,
+     "Rate": 880,
+     "Charge": 225280,
+     "Fuel cost": 30000,
+     "Margin": 195280,
+     "Status": "In transit"
+    },
+    "000237": {
+     "Waybill no": "000237",
+     "Pickup date": "2026-10-20",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Musa Garba",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 120,
+     "Rate": 1100,
+     "Charge": 132000,
+     "Fuel cost": 36500,
+     "Margin": 95500,
+     "Status": "Delivered"
+    },
+    "000240": {
+     "Waybill no": "000240",
+     "Pickup date": "2026-08-15",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Femi Bakare",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 175,
+     "Rate": 780,
+     "Charge": 136500,
+     "Fuel cost": 19000,
+     "Margin": 117500,
+     "Status": "Delivered"
+    },
+    "000243": {
+     "Waybill no": "000243",
+     "Pickup date": "2026-12-02",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Tayo Akande",
+     "Origin": "Badagry",
+     "Destination": "Apapa",
+     "Distance km": 67,
+     "Rate": 650,
+     "Charge": 43550,
+     "Fuel cost": 43500,
+     "Margin": 50,
+     "Status": "Delivered"
+    },
+    "000246": {
+     "Waybill no": "000246",
+     "Pickup date": "2026-09-15",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Femi Bakare",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 30,
+     "Rate": 1100,
+     "Charge": 33000,
+     "Fuel cost": 19000,
+     "Margin": 14000,
+     "Status": "Delivered"
+    },
+    "000249": {
+     "Waybill no": "000249",
+     "Pickup date": "2026-06-22",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 32.5,
+     "Rate": 880,
+     "Charge": 28600,
+     "Fuel cost": 33000,
+     "Margin": -4400,
+     "Status": "Delivered"
+    },
+    "000252": {
+     "Waybill no": "000252",
+     "Pickup date": "2026-11-21",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Agbara",
+     "Destination": "Lekki",
+     "Distance km": 62,
+     "Rate": 780,
+     "Charge": 48360,
+     "Fuel cost": 21000,
+     "Margin": 27360,
+     "Status": "Delivered"
+    },
+    "000255": {
+     "Waybill no": "000255",
+     "Pickup date": "2026-12-08",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Femi Bakare",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 256,
+     "Rate": 950,
+     "Charge": 243200,
+     "Fuel cost": 65500,
+     "Margin": 177700,
+     "Status": "Cancelled"
+    },
+    "000258": {
+     "Waybill no": "000258",
+     "Pickup date": "2026-10-12",
+     "Client": "Nestlé Agbara Plant",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Musa Garba",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 93,
+     "Rate": 1025,
+     "Charge": 95325,
+     "Fuel cost": 48500,
+     "Margin": 46825,
+     "Status": "Delivered"
+    },
+    "000261": {
+     "Waybill no": "000261",
+     "Pickup date": "2026-10-25",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 252.5,
+     "Rate": 650,
+     "Charge": 164125,
+     "Fuel cost": 67000,
+     "Margin": 97125,
+     "Status": "Delivered"
+    },
+    "000264": {
+     "Waybill no": "000264",
+     "Pickup date": "2026-10-28",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 250.5,
+     "Rate": 650,
+     "Charge": 162825,
+     "Fuel cost": 27500,
+     "Margin": 135325,
+     "Status": "In transit"
+    },
+    "000267": {
+     "Waybill no": "000267",
+     "Pickup date": "2026-11-10",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Femi Bakare",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 53,
+     "Rate": 780,
+     "Charge": 41340,
+     "Fuel cost": 39500,
+     "Margin": 1840,
+     "Status": "Delivered"
+    },
+    "000270": {
+     "Waybill no": "000270",
+     "Pickup date": "2026-10-13",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 128,
+     "Rate": 950,
+     "Charge": 121600,
+     "Fuel cost": 42500,
+     "Margin": 79100,
+     "Status": "Delivered"
+    },
+    "000273": {
+     "Waybill no": "000273",
+     "Pickup date": "2026-10-13",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 187.5,
+     "Rate": 950,
+     "Charge": 178125,
+     "Fuel cost": 21000,
+     "Margin": 157125,
+     "Status": "Delivered"
+    },
+    "000276": {
+     "Waybill no": "000276",
+     "Pickup date": "2026-08-25",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 206.5,
+     "Rate": 650,
+     "Charge": 134225,
+     "Fuel cost": 13000,
+     "Margin": 121225,
+     "Status": "In transit"
+    },
+    "000279": {
+     "Waybill no": "000279",
+     "Pickup date": "2026-10-24",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 158.5,
+     "Rate": 880,
+     "Charge": 139480,
+     "Fuel cost": 30000,
+     "Margin": 109480,
+     "Status": "Delivered"
+    },
+    "000282": {
+     "Waybill no": "000282",
+     "Pickup date": "2026-12-10",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Musa Garba",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 99.5,
+     "Rate": 780,
+     "Charge": 77610,
+     "Fuel cost": 12000,
+     "Margin": 65610,
+     "Status": "Delivered"
+    },
+    "000285": {
+     "Waybill no": "000285",
+     "Pickup date": "2026-09-03",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 242,
+     "Rate": 780,
+     "Charge": 188760,
+     "Fuel cost": 24000,
+     "Margin": 164760,
+     "Status": "Cancelled"
+    },
+    "000288": {
+     "Waybill no": "000288",
+     "Pickup date": "2026-11-04",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 157,
+     "Rate": 880,
+     "Charge": 138160,
+     "Fuel cost": 53000,
+     "Margin": 85160,
+     "Status": "Delivered"
+    },
+    "000291": {
+     "Waybill no": "000291",
+     "Pickup date": "2026-08-16",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Musa Garba",
+     "Origin": "Agbara",
+     "Destination": "Lekki",
+     "Distance km": 108.5,
+     "Rate": 650,
+     "Charge": 70525,
+     "Fuel cost": 40500,
+     "Margin": 30025,
+     "Status": "Delivered"
+    },
+    "000294": {
+     "Waybill no": "000294",
+     "Pickup date": "2026-11-25",
+     "Client": "Nestlé Agbara Plant",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Musa Garba",
+     "Origin": "Apapa",
+     "Destination": "Ikeja",
+     "Distance km": 211,
+     "Rate": 1025,
+     "Charge": 216275,
+     "Fuel cost": 48500,
+     "Margin": 167775,
+     "Status": "Cancelled"
+    },
+    "000297": {
+     "Waybill no": "000297",
+     "Pickup date": "2026-10-04",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Femi Bakare",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 204,
+     "Rate": 880,
+     "Charge": 179520,
+     "Fuel cost": 25500,
+     "Margin": 154020,
+     "Status": "Delivered"
+    },
+    "000300": {
+     "Waybill no": "000300",
+     "Pickup date": "2026-11-24",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Femi Bakare",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 43,
+     "Rate": 880,
+     "Charge": 37840,
+     "Fuel cost": 63000,
+     "Margin": -25160,
+     "Status": "Delivered"
+    },
+    "000303": {
+     "Waybill no": "000303",
+     "Pickup date": "2026-09-27",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Femi Bakare",
+     "Origin": "Apapa",
+     "Destination": "Ijebu-Ode",
+     "Distance km": 193,
+     "Rate": 780,
+     "Charge": 150540,
+     "Fuel cost": 43000,
+     "Margin": 107540,
+     "Status": "In transit"
+    },
+    "000306": {
+     "Waybill no": "000306",
+     "Pickup date": "2026-08-13",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Musa Garba",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 207.5,
+     "Rate": 780,
+     "Charge": 161850,
+     "Fuel cost": 41500,
+     "Margin": 120350,
+     "Status": "Delivered"
+    },
+    "000309": {
+     "Waybill no": "000309",
+     "Pickup date": "2026-09-06",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Femi Bakare",
+     "Origin": "Apapa",
+     "Destination": "Ijebu-Ode",
+     "Distance km": 256,
+     "Rate": 780,
+     "Charge": 199680,
+     "Fuel cost": 58500,
+     "Margin": 141180,
+     "Status": "Delivered"
+    },
+    "000312": {
+     "Waybill no": "000312",
+     "Pickup date": "2026-11-19",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Tayo Akande",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 32.5,
+     "Rate": 650,
+     "Charge": 21125,
+     "Fuel cost": 40500,
+     "Margin": -19375,
+     "Status": "Delivered"
+    },
+    "000315": {
+     "Waybill no": "000315",
+     "Pickup date": "2026-06-24",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Apapa",
+     "Destination": "Ijebu-Ode",
+     "Distance km": 213,
+     "Rate": 1100,
+     "Charge": 234300,
+     "Fuel cost": 23000,
+     "Margin": 211300,
+     "Status": "Delivered"
+    },
+    "000318": {
+     "Waybill no": "000318",
+     "Pickup date": "2026-06-30",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Femi Bakare",
+     "Origin": "Apapa",
+     "Destination": "Ikeja",
+     "Distance km": 202,
+     "Rate": 1100,
+     "Charge": 222200,
+     "Fuel cost": 58000,
+     "Margin": 164200,
+     "Status": "In transit"
+    },
+    "000321": {
+     "Waybill no": "000321",
+     "Pickup date": "2026-07-06",
+     "Client": "Nestlé Agbara Plant",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Femi Bakare",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 66.5,
+     "Rate": 1025,
+     "Charge": 68163,
+     "Fuel cost": 66500,
+     "Margin": 1663,
+     "Status": "Delivered"
+    },
+    "000324": {
+     "Waybill no": "000324",
+     "Pickup date": "2026-06-29",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 243,
+     "Rate": 880,
+     "Charge": 213840,
+     "Fuel cost": 29500,
+     "Margin": 184340,
+     "Status": "Delivered"
+    },
+    "000327": {
+     "Waybill no": "000327",
+     "Pickup date": "2026-07-11",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 180,
+     "Rate": 650,
+     "Charge": 117000,
+     "Fuel cost": 39500,
+     "Margin": 77500,
+     "Status": "Delivered"
+    },
+    "000330": {
+     "Waybill no": "000330",
+     "Pickup date": "2026-11-08",
+     "Client": "Nestlé Agbara Plant",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Chukwuma Obi",
+     "Origin": "Apapa",
+     "Destination": "Ijebu-Ode",
+     "Distance km": 73.5,
+     "Rate": 1025,
+     "Charge": 75338,
+     "Fuel cost": 25500,
+     "Margin": 49838,
+     "Status": "Delivered"
+    },
+    "000333": {
+     "Waybill no": "000333",
+     "Pickup date": "2026-11-12",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Femi Bakare",
+     "Origin": "Badagry",
+     "Destination": "Apapa",
+     "Distance km": 48.5,
+     "Rate": 1100,
+     "Charge": 53350,
+     "Fuel cost": 49500,
+     "Margin": 3850,
+     "Status": "Cancelled"
+    },
+    "000336": {
+     "Waybill no": "000336",
+     "Pickup date": "2026-06-18",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Femi Bakare",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 37.5,
+     "Rate": 650,
+     "Charge": 24375,
+     "Fuel cost": 43000,
+     "Margin": -18625,
+     "Status": "Delivered"
+    },
+    "000339": {
+     "Waybill no": "000339",
+     "Pickup date": "2026-08-05",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Femi Bakare",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 39,
+     "Rate": 780,
+     "Charge": 30420,
+     "Fuel cost": 58000,
+     "Margin": -27580,
+     "Status": "Delivered"
+    },
+    "000342": {
+     "Waybill no": "000342",
+     "Pickup date": "2026-10-10",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Musa Garba",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 198,
+     "Rate": 1100,
+     "Charge": 217800,
+     "Fuel cost": 39000,
+     "Margin": 178800,
+     "Status": "Delivered"
+    },
+    "000345": {
+     "Waybill no": "000345",
+     "Pickup date": "2026-07-12",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Musa Garba",
+     "Origin": "Agbara",
+     "Destination": "Lekki",
+     "Distance km": 130.5,
+     "Rate": 780,
+     "Charge": 101790,
+     "Fuel cost": 19500,
+     "Margin": 82290,
+     "Status": "Delivered"
+    },
+    "000348": {
+     "Waybill no": "000348",
+     "Pickup date": "2026-09-17",
+     "Client": "Mama Put Foods Ltd",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Tayo Akande",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 160,
+     "Rate": 650,
+     "Charge": 104000,
+     "Fuel cost": 58500,
+     "Margin": 45500,
+     "Status": "Delivered"
+    },
+    "000351": {
+     "Waybill no": "000351",
+     "Pickup date": "2026-10-13",
+     "Client": "Aba Textile Mills",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Musa Garba",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 105.5,
+     "Rate": 880,
+     "Charge": 92840,
+     "Fuel cost": 36000,
+     "Margin": 56840,
+     "Status": "In transit"
+    },
+    "000354": {
+     "Waybill no": "000354",
+     "Pickup date": "2026-08-09",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Musa Garba",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 155,
+     "Rate": 780,
+     "Charge": 120900,
+     "Fuel cost": 46500,
+     "Margin": 74400,
+     "Status": "Delivered"
+    },
+    "000357": {
+     "Waybill no": "000357",
+     "Pickup date": "2026-09-09",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Tayo Akande",
+     "Origin": "Apapa",
+     "Destination": "Ikeja",
+     "Distance km": 200,
+     "Rate": 1100,
+     "Charge": 220000,
+     "Fuel cost": 26000,
+     "Margin": 194000,
+     "Status": "Delivered"
+    },
+    "000360": {
+     "Waybill no": "000360",
+     "Pickup date": "2026-10-27",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Femi Bakare",
+     "Origin": "Lekki",
+     "Destination": "Epe",
+     "Distance km": 188.5,
+     "Rate": 780,
+     "Charge": 147030,
+     "Fuel cost": 63500,
+     "Margin": 83530,
+     "Status": "Delivered"
+    },
+    "000363": {
+     "Waybill no": "000363",
+     "Pickup date": "2026-08-18",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "KJA 117 BC",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 223,
+     "Rate": 1100,
+     "Charge": 245300,
+     "Fuel cost": 19000,
+     "Margin": 226300,
+     "Status": "Delivered"
+    },
+    "000366": {
+     "Waybill no": "000366",
+     "Pickup date": "2026-11-12",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Musa Garba",
+     "Origin": "Ikeja",
+     "Destination": "Abeokuta",
+     "Distance km": 48,
+     "Rate": 780,
+     "Charge": 37440,
+     "Fuel cost": 60500,
+     "Margin": -23060,
+     "Status": "Delivered"
+    },
+    "000369": {
+     "Waybill no": "000369",
+     "Pickup date": "2026-08-31",
+     "Client": "Jumia Fulfilment Centre",
+     "Vehicle": "APP-903-EK",
+     "Driver": "Femi Bakare",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 66,
+     "Rate": 1100,
+     "Charge": 72600,
+     "Fuel cost": 20500,
+     "Margin": 52100,
+     "Status": "Delivered"
+    },
+    "000372": {
+     "Waybill no": "000372",
+     "Pickup date": "2026-09-17",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Femi Bakare",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 163,
+     "Rate": 780,
+     "Charge": 127140,
+     "Fuel cost": 36500,
+     "Margin": 90640,
+     "Status": "Delivered"
+    },
+    "000375": {
+     "Waybill no": "000375",
+     "Pickup date": "2026-11-15",
+     "Client": "Nestlé Agbara Plant",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Femi Bakare",
+     "Origin": "Badagry",
+     "Destination": "Apapa",
+     "Distance km": 176.5,
+     "Rate": 1025,
+     "Charge": 180913,
+     "Fuel cost": 62500,
+     "Margin": 118413,
+     "Status": "Delivered"
+    },
+    "000378": {
+     "Waybill no": "000378",
+     "Pickup date": "2026-11-25",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Femi Bakare",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 189,
+     "Rate": 780,
+     "Charge": 147420,
+     "Fuel cost": 42000,
+     "Margin": 105420,
+     "Status": "In transit"
+    },
+    "000381": {
+     "Waybill no": "000381",
+     "Pickup date": "2026-08-31",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LND-482-XA",
+     "Driver": "Tayo Akande",
+     "Origin": "Agbara",
+     "Destination": "Lekki",
+     "Distance km": 90.5,
+     "Rate": 780,
+     "Charge": 70590,
+     "Fuel cost": 21000,
+     "Margin": 49590,
+     "Status": "Delivered"
+    },
+    "000384": {
+     "Waybill no": "000384",
+     "Pickup date": "2026-11-14",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "LSR 552 AA",
+     "Driver": "Tayo Akande",
+     "Origin": "Ota",
+     "Destination": "Ibadan",
+     "Distance km": 145,
+     "Rate": 780,
+     "Charge": 113100,
+     "Fuel cost": 19500,
+     "Margin": 93600,
+     "Status": "Delivered"
+    },
+    "000387": {
+     "Waybill no": "000387",
+     "Pickup date": "2026-07-02",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Vehicle": "EKY-210-FD",
+     "Driver": "Tayo Akande",
+     "Origin": "Ikorodu",
+     "Destination": "Sagamu",
+     "Distance km": 124,
+     "Rate": 780,
+     "Charge": 96720,
+     "Fuel cost": 33000,
+     "Margin": 63720,
+     "Status": "Delivered"
+    }
+   },
+   "text": [
+    "Waybill no",
+    "Destination"
+   ]
+  },
+  "Payments": {
+   "key": "Payment ref",
+   "records": {
+    "PAY-9009": {
+     "Payment ref": "PAY-9009",
+     "Payment date": "2026-06-22",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Amount": 344000,
+     "Channel": "Cheque"
+    },
+    "PAY-9008": {
+     "Payment ref": "PAY-9008",
+     "Payment date": "2026-06-28",
+     "Client": "Nestlé Agbara Plant",
+     "Amount": 355000,
+     "Channel": "Bank transfer"
+    },
+    "PAY-9003": {
+     "Payment ref": "PAY-9003",
+     "Payment date": "2026-07-11",
+     "Client": "Aba Textile Mills",
+     "Amount": 71000,
+     "Channel": "Cash"
+    },
+    "PAY-9022": {
+     "Payment ref": "PAY-9022",
+     "Payment date": "2026-07-29",
+     "Client": "Jumia Fulfilment Centre",
+     "Amount": 125000,
+     "Channel": "Cash"
+    },
+    "PAY-9002": {
+     "Payment ref": "PAY-9002",
+     "Payment date": "2026-07-30",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Amount": 372000,
+     "Channel": "Cash"
+    },
+    "PAY-9006": {
+     "Payment ref": "PAY-9006",
+     "Payment date": "2026-07-31",
+     "Client": "Aba Textile Mills",
+     "Amount": 239000,
+     "Channel": "Cash"
+    },
+    "PAY-9027": {
+     "Payment ref": "PAY-9027",
+     "Payment date": "2026-08-07",
+     "Client": "Aba Textile Mills",
+     "Amount": 370000,
+     "Channel": "Cheque"
+    },
+    "PAY-9013": {
+     "Payment ref": "PAY-9013",
+     "Payment date": "2026-08-11",
+     "Client": "Nestlé Agbara Plant",
+     "Amount": 280000,
+     "Channel": "Cash"
+    },
+    "PAY-9005": {
+     "Payment ref": "PAY-9005",
+     "Payment date": "2026-08-13",
+     "Client": "Jumia Fulfilment Centre",
+     "Amount": 237000,
+     "Channel": "Cash"
+    },
+    "PAY-9015": {
+     "Payment ref": "PAY-9015",
+     "Payment date": "2026-08-18",
+     "Client": "Mama Put Foods Ltd",
+     "Amount": 112000,
+     "Channel": "Cash"
+    },
+    "PAY-9028": {
+     "Payment ref": "PAY-9028",
+     "Payment date": "2026-08-21",
+     "Client": "Mama Put Foods Ltd",
+     "Amount": 90000,
+     "Channel": "Cash"
+    },
+    "PAY-9029": {
+     "Payment ref": "PAY-9029",
+     "Payment date": "2026-08-24",
+     "Client": "Jumia Fulfilment Centre",
+     "Amount": 166000,
+     "Channel": "Cheque"
+    },
+    "PAY-9017": {
+     "Payment ref": "PAY-9017",
+     "Payment date": "2026-08-29",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Amount": 302000,
+     "Channel": "Cheque"
+    },
+    "PAY-9019": {
+     "Payment ref": "PAY-9019",
+     "Payment date": "2026-09-01",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Amount": 393000,
+     "Channel": "Bank transfer"
+    },
+    "PAY-9026": {
+     "Payment ref": "PAY-9026",
+     "Payment date": "2026-09-01",
+     "Client": "Nestlé Agbara Plant",
+     "Amount": 189000,
+     "Channel": "Bank transfer"
+    },
+    "PAY-9007": {
+     "Payment ref": "PAY-9007",
+     "Payment date": "2026-09-03",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Amount": 275000,
+     "Channel": "Bank transfer"
+    },
+    "PAY-9021": {
+     "Payment ref": "PAY-9021",
+     "Payment date": "2026-09-22",
+     "Client": "Nestlé Agbara Plant",
+     "Amount": 308000,
+     "Channel": "Cheque"
+    },
+    "PAY-9010": {
+     "Payment ref": "PAY-9010",
+     "Payment date": "2026-09-23",
+     "Client": "Nestlé Agbara Plant",
+     "Amount": 197000,
+     "Channel": "Cheque"
+    },
+    "PAY-9025": {
+     "Payment ref": "PAY-9025",
+     "Payment date": "2026-09-26",
+     "Client": "Jumia Fulfilment Centre",
+     "Amount": 125000,
+     "Channel": "Cheque"
+    },
+    "PAY-9018": {
+     "Payment ref": "PAY-9018",
+     "Payment date": "2026-09-28",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Amount": 382000,
+     "Channel": "Cheque"
+    },
+    "PAY-9016": {
+     "Payment ref": "PAY-9016",
+     "Payment date": "2026-10-02",
+     "Client": "Jumia Fulfilment Centre",
+     "Amount": 117000,
+     "Channel": "Cash"
+    },
+    "PAY-9014": {
+     "Payment ref": "PAY-9014",
+     "Payment date": "2026-10-13",
+     "Client": "Nestlé Agbara Plant",
+     "Amount": 44000,
+     "Channel": "Cheque"
+    },
+    "PAY-9004": {
+     "Payment ref": "PAY-9004",
+     "Payment date": "2026-10-15",
+     "Client": "Jumia Fulfilment Centre",
+     "Amount": 321000,
+     "Channel": "Cash"
+    },
+    "PAY-9024": {
+     "Payment ref": "PAY-9024",
+     "Payment date": "2026-10-16",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Amount": 194000,
+     "Channel": "Bank transfer"
+    },
+    "PAY-9020": {
+     "Payment ref": "PAY-9020",
+     "Payment date": "2026-10-19",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Amount": 361000,
+     "Channel": "Cheque"
+    },
+    "PAY-9012": {
+     "Payment ref": "PAY-9012",
+     "Payment date": "2026-10-21",
+     "Client": "Chi Farms Ijebu-Ode",
+     "Amount": 213000,
+     "Channel": "Cash"
+    },
+    "PAY-9011": {
+     "Payment ref": "PAY-9011",
+     "Payment date": "2026-10-22",
+     "Client": "Mama Put Foods Ltd",
+     "Amount": 67000,
+     "Channel": "Cash"
+    },
+    "PAY-9030": {
+     "Payment ref": "PAY-9030",
+     "Payment date": "2026-11-14",
+     "Client": "Nestlé Agbara Plant",
+     "Amount": 232000,
+     "Channel": "Cash"
+    },
+    "PAY-9023": {
+     "Payment ref": "PAY-9023",
+     "Payment date": "2026-11-18",
+     "Client": "Dangote Cement Depot Ikeja",
+     "Amount": 309000,
+     "Channel": "Cash"
+    },
+    "PAY-9001": {
+     "Payment ref": "PAY-9001",
+     "Payment date": "2026-11-25",
+     "Client": "Jumia Fulfilment Centre",
+     "Amount": 164000,
+     "Channel": "Cheque"
+    }
+   },
+   "text": [
+    "Payment ref"
+   ]
+  }
+ },
+ "totals": [
+  {
+   "table": "Deliveries",
+   "field": "Charge",
+   "value": "11667167.00"
+  },
+  {
+   "table": "Deliveries",
+   "field": "Margin",
+   "value": "8239667.00"
+  },
+  {
+   "table": "Clients",
+   "field": "Balance",
+   "value": "3443312.00"
+  },
+  {
+   "table": "Payments",
+   "field": "Amount",
+   "value": "6954000.00"
+  }
+ ],
+ "ask": [
+  {
+   "q": "How much has each client been billed, leaving out cancelled trips?",
+   "query": {
+    "table": "Deliveries",
+    "where": {
+     "all": [
+      {
+       "field": "Status",
+       "op": "in",
+       "value": [
+        "Delivered",
+        "In transit"
+       ]
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Client"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Charge"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "Aba Textile Mills",
+     "1757360.00"
+    ],
+    [
+     "Chi Farms Ijebu-Ode",
+     "2470650.00"
+    ],
+    [
+     "Dangote Cement Depot Ikeja",
+     "919125.00"
+    ],
+    [
+     "Jumia Fulfilment Centre",
+     "2988150.00"
+    ],
+    [
+     "Mama Put Foods Ltd",
+     "1282125.00"
+    ],
+    [
+     "Nestlé Agbara Plant",
+     "979902.00"
+    ]
+   ]
+  },
+  {
+   "q": "Which truck made the most money after fuel?",
+   "query": {
+    "table": "Deliveries",
+    "where": {
+     "all": [
+      {
+       "field": "Status",
+       "op": "eq",
+       "value": "Delivered"
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Vehicle"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Margin"
+     }
+    ],
+    "order_by": [
+     {
+      "by": "m0",
+      "dir": "desc"
+     }
+    ],
+    "limit": 1
+   },
+   "answer": [
+    [
+     "KJA 117 BC",
+     "1539100.00"
+    ]
+   ],
+   "ordered": true
+  },
+  {
+   "q": "What did I bill each month?",
+   "query": {
+    "table": "Deliveries",
+    "where": {
+     "all": [
+      {
+       "field": "Status",
+       "op": "in",
+       "value": [
+        "Delivered",
+        "In transit"
+       ]
+      }
+     ]
+    },
+    "group_by": [
+     {
+      "field": "Pickup date",
+      "bucket": "month"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Charge"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "2026-06-01",
+     "1089310.00"
+    ],
+    [
+     "2026-07-01",
+     "1308753.00"
+    ],
+    [
+     "2026-08-01",
+     "1780328.00"
+    ],
+    [
+     "2026-09-01",
+     "1657870.00"
+    ],
+    [
+     "2026-10-01",
+     "2606435.00"
+    ],
+    [
+     "2026-11-01",
+     "1833456.00"
+    ],
+    [
+     "2026-12-01",
+     "121160.00"
+    ]
+   ]
+  },
+  {
+   "q": "Which clients owe me money?",
+   "query": {
+    "table": "Clients",
+    "where": {
+     "all": [
+      {
+       "field": "Balance",
+       "op": "gt",
+       "value": 0
+      }
+     ]
+    },
+    "select": [
+     {
+      "field": "Client name"
+     },
+     {
+      "field": "Balance"
+     }
+    ],
+    "order_by": [
+     {
+      "by": "s1",
+      "dir": "desc"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "Jumia Fulfilment Centre",
+     "1733150.00"
+    ],
+    [
+     "Aba Textile Mills",
+     "1077360.00"
+    ],
+    [
+     "Mama Put Foods Ltd",
+     "1013125.00"
+    ],
+    [
+     "Chi Farms Ijebu-Ode",
+     "829650.00"
+    ]
+   ],
+   "ordered": true
+  }
+ ],
+ "new_records": [
+  {
+   "table": "Deliveries",
+   "values": {
+    "Waybill no": "000999",
+    "Pickup date": "2026-12-10",
+    "Client": "Jumia Fulfilment Centre",
+    "Vehicle": "KJA 117 BC",
+    "Driver": "Tayo Akande",
+    "Origin": "Apapa",
+    "Destination": "Ikeja",
+    "Distance km": "142.5",
+    "Fuel cost": "45000",
+    "Status": "Delivered"
+   },
+   "expect": {
+    "Waybill no": "000999",
+    "Rate": "1100.00",
+    "Charge": "156750.00",
+    "Margin": "111750.00"
+   },
+   "effects": [
+    {
+     "table": "Clients",
+     "key": "Client code",
+     "record": "CL-003",
+     "field": "Total billed",
+     "value": "3144900.00"
+    },
+    {
+     "table": "Clients",
+     "key": "Client code",
+     "record": "CL-003",
+     "field": "Balance",
+     "value": "1889900.00"
+    },
+    {
+     "table": "Vehicles",
+     "key": "Plate no",
+     "record": "KJA 117 BC",
+     "field": "Trips",
+     "value": 22
+    },
+    {
+     "table": "Vehicles",
+     "key": "Plate no",
+     "record": "KJA 117 BC",
+     "field": "Km delivered",
+     "value": "2347.5"
+    }
+   ]
+  }
+ ]
+}

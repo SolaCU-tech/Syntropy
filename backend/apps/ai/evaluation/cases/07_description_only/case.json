@@ -36,6 +36,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A canteen selling plates of food from a menu and buying foodstuff daily.",
+    "left_out_sheets": [],
     "confidence": 0.82,
     "assumptions": ["Each sale is one menu item; a customer buying several items makes several sales."],
     "tables": [

@@ -36,6 +36,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A fabric seller that sells to customers on credit.",
+    "left_out_sheets": [],
     "confidence": 0.88,
     "assumptions": [],
     "tables": [

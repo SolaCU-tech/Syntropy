@@ -44,7 +44,7 @@ describe('sign-up', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByText('Check your email')).toBeInTheDocument()
     expect(screen.getByText('bisi@example.com')).toBeInTheDocument()
-    const [url, init] = fetch.mock.calls[0]
+    const [url, init] = fetch.mock.calls.find(([u]) => String(u).endsWith('/auth/signup'))!
     expect(url).toBe('/api/allauth/browser/v1/auth/signup')
     expect(JSON.parse(init!.body as string)).toEqual({ email: 'bisi@example.com', password: 'a-long-passphrase', first_name: 'Bisi' })
     expect((init!.headers as Record<string, string>)['X-CSRFToken']).toBe('test-token')

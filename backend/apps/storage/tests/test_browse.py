@@ -68,6 +68,16 @@ def sid(shop, *names):
             [{"field": "fld_sale_payment_status", "op": "in", "value": ["unpaid", "part_paid"]}],
             ("big", "anon"),
         ),
+        (
+            [
+                {
+                    "field": "fld_sale_payment_status",
+                    "op": "not_in",
+                    "value": ["unpaid", "part_paid"],
+                }
+            ],
+            ("small",),
+        ),
         ([{"field": "fld_sale_payment_status", "op": "neq", "value": "paid"}], ("big", "anon")),
         ([{"field": "fld_sale_customer", "op": "is_empty"}], ("anon",)),
         ([{"field": "fld_sale_customer", "op": "not_empty"}], ("big", "small")),
@@ -180,6 +190,7 @@ def test_tables_index_counts_records(shop, client_for, owner, workspace):
     assert rows["tbl_payments"] == {
         "table_id": "tbl_payments",
         "record_count": 0,
+        "needs_check_count": 0,
         "last_updated": None,
     }
 

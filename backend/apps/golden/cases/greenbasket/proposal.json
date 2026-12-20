@@ -1,0 +1,1648 @@
+{
+ "abstain": false,
+ "business_summary": "A neighbourhood grocery mini-mart selling provisions over the counter and by WhatsApp delivery, restocked from wholesale suppliers in monthly sales cycles.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Sales cycles",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Sales_Cycles",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Cycle code",
+     "kind": "text",
+     "source_column": "Cycle_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Cycle name",
+     "kind": "text",
+     "source_column": "Cycle_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Season window",
+     "kind": "text",
+     "source_column": "Season_Window",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Year",
+     "kind": "integer",
+     "source_column": "Year",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Merchandising focus",
+     "kind": "text",
+     "source_column": "Merchandising_Focus",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Store lead",
+     "kind": "link",
+     "source_column": "Store_Lead",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Kemi Balogun",
+      "Seyi Adeyemi"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each sales cycle is led by one staff member"
+    },
+    {
+     "label": "Start date",
+     "kind": "date",
+     "source_column": "Start_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "End date",
+     "kind": "date",
+     "source_column": "End_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Target units planned",
+     "kind": "integer",
+     "source_column": "Target_Units_Planned",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Active sku count",
+     "kind": "integer",
+     "source_column": "Active_SKU_Count",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Restock budget",
+     "kind": "money",
+     "source_column": "Restock_Budget_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Actual restock spend",
+     "kind": "money",
+     "source_column": "Actual_Restock_Spend_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Budget variance",
+     "kind": "money",
+     "source_column": "Budget_Variance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Realized revenue",
+     "kind": "money",
+     "source_column": "Realized_Revenue_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Cycle status",
+     "kind": "enum",
+     "source_column": "Cycle_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Completed",
+      "Active"
+     ]
+    }
+   ],
+   "icon": "calendar"
+  },
+  {
+   "label": "Products",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Grocery_Products",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "SKU code",
+     "kind": "text",
+     "source_column": "SKU_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Sales cycle",
+     "kind": "link",
+     "source_column": "Cycle_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Jan Back-to-School Pantry",
+      "Feb Weekend & Family Treats",
+      "Mar Ramadan & Lenten Staples",
+      "Apr Easter Family Feast",
+      "May Rainy Season Grain Stock",
+      "Jun Mid-Year Household Restock"
+     ],
+     "links_to": "Sales cycles",
+     "link_sentence": "Each record belongs to one sales cycle"
+    },
+    {
+     "label": "Product name",
+     "kind": "text",
+     "source_column": "Product_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Category",
+     "kind": "enum",
+     "source_column": "Category",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Grains & Staples",
+      "Noodles & Pasta",
+      "Cooking Oils & Paste",
+      "Dairy & Beverages",
+      "Fresh Produce & Eggs",
+      "Frozen Proteins"
+     ]
+    },
+    {
+     "label": "Subcategory",
+     "kind": "text",
+     "source_column": "Subcategory",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Stock item",
+     "kind": "link",
+     "source_column": "Inventory_Source_Item",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Store inventory",
+     "link_sentence": "Each product is drawn from one stock item"
+    },
+    {
+     "label": "Pack size",
+     "kind": "text",
+     "source_column": "Pack_Size",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Category lead",
+     "kind": "link",
+     "source_column": "Category_Lead",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Ibrahim Musa",
+      "Yetunde Fashola",
+      "Seyi Adeyemi",
+      "Ngozi Umeh",
+      "Chidinma Okafor",
+      "Funmilayo Alabi"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each product is looked after by one staff member"
+    },
+    {
+     "label": "Unit supply cost",
+     "kind": "money",
+     "source_column": "Unit_Supply_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Packaging handling",
+     "kind": "money",
+     "source_column": "Packaging_Handling_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Total unit cost",
+     "kind": "money",
+     "source_column": "Total_Unit_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Wholesale price",
+     "kind": "money",
+     "source_column": "Wholesale_Price_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Retail price",
+     "kind": "money",
+     "source_column": "Retail_Price_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Gross margin pct",
+     "kind": "decimal",
+     "source_column": "Gross_Margin_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Storage condition",
+     "kind": "enum",
+     "source_column": "Storage_Condition",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Ambient Dry",
+      "Chilled (4°C)",
+      "Cool Counter",
+      "Frozen (-18°C)"
+     ]
+    },
+    {
+     "label": "Fast mover tier",
+     "kind": "enum",
+     "source_column": "Fast_Mover_Tier",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "A",
+      "B"
+     ]
+    },
+    {
+     "label": "Units restocked",
+     "kind": "integer",
+     "source_column": "Units_Restocked",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Units sold",
+     "kind": "integer",
+     "source_column": "Units_Sold",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Current shelf stock",
+     "kind": "integer",
+     "source_column": "Current_Shelf_Stock",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "package"
+  },
+  {
+   "label": "Suppliers",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Wholesale_Suppliers",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Supplier name",
+     "kind": "text",
+     "source_column": "Supplier_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Country",
+     "kind": "text",
+     "source_column": "Country",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "City",
+     "kind": "text",
+     "source_column": "City",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Specialty lines",
+     "kind": "text",
+     "source_column": "Specialty_Lines",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Lead time days",
+     "kind": "integer",
+     "source_column": "Lead_Time_Days",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Minimum order",
+     "kind": "money",
+     "source_column": "Min_Order_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Payment terms",
+     "kind": "enum",
+     "source_column": "Payment_Terms",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Cash / Instant NIP",
+      "Cash on Delivery",
+      "Net 7",
+      "Net 14",
+      "Instant NIP",
+      "Daily Settlement"
+     ]
+    },
+    {
+     "label": "Quality standard",
+     "kind": "enum",
+     "source_column": "Quality_Standard",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "NAFDAC Verified",
+      "Market Direct",
+      "SON & NAFDAC",
+      "SONCAP & NAFDAC",
+      "Farm Fresh QA",
+      "Cold-Chain HACCP"
+     ]
+    },
+    {
+     "label": "Reliability score",
+     "kind": "decimal",
+     "source_column": "Reliability_Score",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Spoilage defect pct",
+     "kind": "decimal",
+     "source_column": "Spoilage_Defect_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Supplied items count",
+     "kind": "integer",
+     "source_column": "Supplied_Items_Count",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Current stock value",
+     "kind": "money",
+     "source_column": "Current_Stock_Value_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Contact email",
+     "kind": "text",
+     "source_column": "Contact_Email",
+     "required": false,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Contract status",
+     "kind": "enum",
+     "source_column": "Contract_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Active",
+      "Under Review",
+      "Probation"
+     ]
+    }
+   ],
+   "icon": "truck"
+  },
+  {
+   "label": "Store inventory",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Store_Inventory",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Stock code",
+     "kind": "text",
+     "source_column": "Stock_Code",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Supplier",
+     "kind": "link",
+     "source_column": "Supplier_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Suppliers",
+     "link_sentence": "Each stock item comes from one supplier"
+    },
+    {
+     "label": "Stock item name",
+     "kind": "text",
+     "source_column": "Stock_Item_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Aisle department",
+     "kind": "enum",
+     "source_column": "Aisle_Department",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Grains & Staples",
+      "Noodles & Pasta",
+      "Cooking Oils & Paste",
+      "Dairy & Beverages",
+      "Fresh Produce & Eggs",
+      "Frozen Proteins"
+     ]
+    },
+    {
+     "label": "Pack unit",
+     "kind": "text",
+     "source_column": "Pack_Unit",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Storage zone",
+     "kind": "text",
+     "source_column": "Storage_Zone",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Shelf life days",
+     "kind": "integer",
+     "source_column": "Shelf_Life_Days",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Unit cost",
+     "kind": "money",
+     "source_column": "Unit_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Qty on hand",
+     "kind": "integer",
+     "source_column": "Qty_On_Hand",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Reorder threshold",
+     "kind": "integer",
+     "source_column": "Reorder_Threshold",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Stock status",
+     "kind": "enum",
+     "source_column": "Stock_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "In Stock",
+      "Reorder Needed"
+     ]
+    },
+    {
+     "label": "Inventory value",
+     "kind": "money",
+     "source_column": "Inventory_Value_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Last restock date",
+     "kind": "date",
+     "source_column": "Last_Restock_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    }
+   ],
+   "icon": "warehouse"
+  },
+  {
+   "label": "Staff",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Shop_Staff",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Full name",
+     "kind": "text",
+     "source_column": "Full_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Role",
+     "kind": "text",
+     "source_column": "Role",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Primary responsibility",
+     "kind": "text",
+     "source_column": "Primary_Responsibility",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Store zone",
+     "kind": "enum",
+     "source_column": "Store_Zone",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Main Shop Floor",
+      "Checkout Counter",
+      "Cold & Frozen Zone",
+      "Produce & Bakery Corner",
+      "Backroom Dry Store",
+      "Dispatch Bay"
+     ]
+    },
+    {
+     "label": "Experience years",
+     "kind": "integer",
+     "source_column": "Experience_Years",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Hourly wage",
+     "kind": "money",
+     "source_column": "Hourly_Wage_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Assigned equipment",
+     "kind": "link",
+     "source_column": "Assigned_Equipment_Tag",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Equipment",
+     "link_sentence": "Each staff member is assigned one piece of equipment"
+    },
+    {
+     "label": "Staff grade",
+     "kind": "enum",
+     "source_column": "Staff_Grade",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Lead",
+      "Senior",
+      "Associate"
+     ]
+    },
+    {
+     "label": "Accuracy rate pct",
+     "kind": "decimal",
+     "source_column": "Accuracy_Rate_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Skus managed",
+     "kind": "integer",
+     "source_column": "SKUs_Managed",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Total units handled",
+     "kind": "integer",
+     "source_column": "Total_Units_Handled",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Hire date",
+     "kind": "date",
+     "source_column": "Hire_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Shift pattern",
+     "kind": "enum",
+     "source_column": "Shift_Pattern",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Full-Time",
+      "Morning Shift",
+      "Evening Shift",
+      "Weekend Part-Time",
+      "Night Shift"
+     ]
+    }
+   ],
+   "icon": "users"
+  },
+  {
+   "label": "Equipment",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Shop_Equipment",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Equipment tag",
+     "kind": "text",
+     "source_column": "Equipment_Tag",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Brand",
+     "kind": "text",
+     "source_column": "Brand",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Model",
+     "kind": "text",
+     "source_column": "Model",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Equipment type",
+     "kind": "text",
+     "source_column": "Equipment_Type",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Store zone",
+     "kind": "enum",
+     "source_column": "Store_Zone",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Checkout Counter",
+      "Cold & Frozen Zone",
+      "Produce & Bakery Corner",
+      "Backroom Dry Store",
+      "Dispatch Bay",
+      "Main Shop Floor"
+     ]
+    },
+    {
+     "label": "Assigned staff",
+     "kind": "link",
+     "source_column": "Assigned_Staff",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Staff",
+     "link_sentence": "Each piece of equipment is assigned to one staff member"
+    },
+    {
+     "label": "Purchase date",
+     "kind": "date",
+     "source_column": "Purchase_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Purchase cost",
+     "kind": "money",
+     "source_column": "Purchase_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Power watt rating",
+     "kind": "integer",
+     "source_column": "Power_Watt_Rating",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Operating hours logged",
+     "kind": "integer",
+     "source_column": "Operating_Hours_Logged",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Last service date",
+     "kind": "date",
+     "source_column": "Last_Service_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Next service due",
+     "kind": "date",
+     "source_column": "Next_Service_Due",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Maintenance cost ytd",
+     "kind": "money",
+     "source_column": "Maintenance_Cost_YTD_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Restock runs logged",
+     "kind": "integer",
+     "source_column": "Restock_Runs_Logged",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Operational status",
+     "kind": "enum",
+     "source_column": "Operational_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Operational",
+      "Maintenance Due",
+      "In Repair",
+      "Standby"
+     ]
+    }
+   ],
+   "icon": "wrench"
+  },
+  {
+   "label": "Restocks",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Stock_Restocks",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Restock ref",
+     "kind": "text",
+     "source_column": "Restock_Ref",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Product",
+     "kind": "link",
+     "source_column": "Product_Name",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Products",
+     "link_sentence": "Each restock is of one product"
+    },
+    {
+     "label": "Sales cycle",
+     "kind": "link",
+     "source_column": "Cycle_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Jan Back-to-School Pantry",
+      "Feb Weekend & Family Treats",
+      "Mar Ramadan & Lenten Staples",
+      "Apr Easter Family Feast",
+      "May Rainy Season Grain Stock",
+      "Jun Mid-Year Household Restock"
+     ],
+     "links_to": "Sales cycles",
+     "link_sentence": "Each record belongs to one sales cycle"
+    },
+    {
+     "label": "Receiving staff",
+     "kind": "link",
+     "source_column": "Receiving_Staff",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Ibrahim Musa",
+      "Yetunde Fashola",
+      "Seyi Adeyemi",
+      "Ngozi Umeh",
+      "Chidinma Okafor",
+      "Funmilayo Alabi"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each restock is received by one staff member"
+    },
+    {
+     "label": "Equipment",
+     "kind": "link",
+     "source_column": "Equipment_Tag",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "GB-SCL-02",
+      "GB-SEL-01",
+      "GB-POS-02",
+      "GB-LBL-01",
+      "GB-POS-03",
+      "GB-POS-04"
+     ],
+     "links_to": "Equipment",
+     "link_sentence": "Each restock uses one piece of equipment"
+    },
+    {
+     "label": "Order date",
+     "kind": "date",
+     "source_column": "Order_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Received date",
+     "kind": "date",
+     "source_column": "Received_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Units ordered",
+     "kind": "integer",
+     "source_column": "Units_Ordered",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Units accepted",
+     "kind": "integer",
+     "source_column": "Units_Accepted",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Damaged expired units",
+     "kind": "integer",
+     "source_column": "Damaged_Expired_Units",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Shrinkage pct",
+     "kind": "decimal",
+     "source_column": "Shrinkage_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Restock cost",
+     "kind": "money",
+     "source_column": "Restock_Cost_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Checked by",
+     "kind": "link",
+     "source_column": "Checked_By",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Kemi Balogun",
+      "Chidinma Okafor",
+      "Ibrahim Musa",
+      "Seyi Adeyemi"
+     ],
+     "links_to": "Staff",
+     "link_sentence": "Each restock is checked by one staff member"
+    },
+    {
+     "label": "Restock status",
+     "kind": "enum",
+     "source_column": "Restock_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Shelved",
+      "Quality Hold"
+     ]
+    }
+   ],
+   "icon": "package-plus"
+  },
+  {
+   "label": "Customers",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Customers",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Customer name",
+     "kind": "text",
+     "source_column": "Customer_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Shopper segment",
+     "kind": "enum",
+     "source_column": "Shopper_Segment",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Local Caterer",
+      "School Pantry",
+      "Office & Estate",
+      "Regular Household",
+      "Bulk Family Shopper",
+      "Walk-In Express"
+     ]
+    },
+    {
+     "label": "Phone or email",
+     "kind": "text",
+     "source_column": "Phone_Or_Email",
+     "required": false,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Country",
+     "kind": "text",
+     "source_column": "Country",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Neighbourhood",
+     "kind": "enum",
+     "source_column": "Neighbourhood",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Sangotedo",
+      "Ajah",
+      "Lekki Phase 2",
+      "Abraham Adesanya",
+      "Ogombo",
+      "Chevron"
+     ]
+    },
+    {
+     "label": "Order channel",
+     "kind": "enum",
+     "source_column": "Order_Channel",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "WhatsApp Delivery",
+      "Walk-In Counter",
+      "Estate Flyer",
+      "Phone Call Order",
+      "Instagram Lekki-Ajah",
+      "Collaborator Referral"
+     ]
+    },
+    {
+     "label": "Referred by",
+     "kind": "link",
+     "source_column": "Referred_By",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Bola FoodPlug Ajah",
+      "Aunty Funmi Baking Circle",
+      "Mrs. Danjuma Hamper Desk",
+      "Mama Tunde (Sangotedo Estate)",
+      "Chef Biodun Grills & Small Chops",
+      "Bro. Chuka Office Supplies"
+     ],
+     "links_to": "Partners",
+     "link_sentence": "A customer may be referred by one partner"
+    },
+    {
+     "label": "Loyalty tier",
+     "kind": "enum",
+     "source_column": "Loyalty_Tier",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Bulk Pantry Partner",
+      "Gold Pantry",
+      "Diamond Family",
+      "Neighbourhood Saver"
+     ]
+    },
+    {
+     "label": "First shop date",
+     "kind": "date",
+     "source_column": "First_Shop_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Total orders",
+     "kind": "integer",
+     "source_column": "Total_Orders",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Lifetime spend",
+     "kind": "money",
+     "source_column": "Lifetime_Spend_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Avg basket",
+     "kind": "money",
+     "source_column": "Avg_Basket_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Preferred aisle",
+     "kind": "enum",
+     "source_column": "Preferred_Aisle",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Frozen Proteins",
+      "Fresh Produce & Eggs",
+      "Household & Toiletries",
+      "Dairy & Beverages",
+      "Cooking Oils & Paste",
+      "Grains & Staples"
+     ]
+    }
+   ],
+   "icon": "user"
+  },
+  {
+   "label": "Sales",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Customer_Sales",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Receipt number",
+     "kind": "text",
+     "source_column": "Receipt_Number",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Customer",
+     "kind": "link",
+     "source_column": "Customer_Name",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Customers",
+     "link_sentence": "Each sale is to one customer"
+    },
+    {
+     "label": "Sales cycle",
+     "kind": "link",
+     "source_column": "Cycle_Name",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Jan Back-to-School Pantry",
+      "Aug Sallah & Summer Break",
+      "Mar Ramadan & Lenten Staples",
+      "Oct Independence & Q4 Kickoff",
+      "May Rainy Season Grain Stock",
+      "Dec Festive & Christmas Hampers"
+     ],
+     "links_to": "Sales cycles",
+     "link_sentence": "Each record belongs to one sales cycle"
+    },
+    {
+     "label": "Product",
+     "kind": "link",
+     "source_column": "Product_Name",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Products",
+     "link_sentence": "Each sale is of one product"
+    },
+    {
+     "label": "Sale date",
+     "kind": "date",
+     "source_column": "Sale_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Sales channel",
+     "kind": "enum",
+     "source_column": "Sales_Channel",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Caterer & Office Bulk",
+      "Walk-In Counter",
+      "WhatsApp Doorstep Delivery",
+      "Phone Pickup"
+     ]
+    },
+    {
+     "label": "Quantity",
+     "kind": "integer",
+     "source_column": "Quantity",
+     "required": true,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Unit price",
+     "kind": "money",
+     "source_column": "Unit_Price_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Discount pct",
+     "kind": "decimal",
+     "source_column": "Discount_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Net revenue",
+     "kind": "money",
+     "source_column": "Net_Revenue_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Cogs total",
+     "kind": "money",
+     "source_column": "COGS_Total_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Gross profit",
+     "kind": "money",
+     "source_column": "Gross_Profit_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Payment method",
+     "kind": "enum",
+     "source_column": "Payment_Method",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Bank Transfer (NIP)",
+      "POS Card Tap",
+      "OPay / PalmPay Wallet",
+      "Cash Naira"
+     ]
+    },
+    {
+     "label": "Order status",
+     "kind": "enum",
+     "source_column": "Order_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Completed",
+      "Returned",
+      "Delivered",
+      "Out for Delivery",
+      "Cancelled"
+     ]
+    }
+   ],
+   "icon": "receipt"
+  },
+  {
+   "label": "Campaigns",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Advertisers",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Campaign name",
+     "kind": "text",
+     "source_column": "Campaign_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Channel platform",
+     "kind": "text",
+     "source_column": "Channel_Platform",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Media type",
+     "kind": "enum",
+     "source_column": "Media_Type",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Direct Messaging",
+      "Print & Flyers",
+      "Social Media Ads",
+      "Community Sponsorship",
+      "Local Search Ads",
+      "Social Video Ads"
+     ]
+    },
+    {
+     "label": "Promoted cycle",
+     "kind": "link",
+     "source_column": "Promoted_Cycle",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Sales cycles",
+     "link_sentence": "Each record belongs to one sales cycle"
+    },
+    {
+     "label": "Start date",
+     "kind": "date",
+     "source_column": "Start_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "End date",
+     "kind": "date",
+     "source_column": "End_Date",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Ad spend",
+     "kind": "money",
+     "source_column": "Ad_Spend_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Impressions",
+     "kind": "integer",
+     "source_column": "Impressions",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Clicks",
+     "kind": "integer",
+     "source_column": "Clicks",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Ctr pct",
+     "kind": "decimal",
+     "source_column": "CTR_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Attributed orders",
+     "kind": "integer",
+     "source_column": "Attributed_Orders",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Attributed revenue",
+     "kind": "money",
+     "source_column": "Attributed_Revenue_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Roas",
+     "kind": "decimal",
+     "source_column": "ROAS",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Cpa",
+     "kind": "money",
+     "source_column": "CPA_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Campaign status",
+     "kind": "enum",
+     "source_column": "Campaign_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Completed",
+      "Active"
+     ]
+    }
+   ],
+   "icon": "megaphone"
+  },
+  {
+   "label": "Partners",
+   "source_file": "GreenBasket_Operations.xlsx",
+   "source_sheet": "Collaborators",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Full name",
+     "kind": "text",
+     "source_column": "Full_Name",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Handle or group",
+     "kind": "text",
+     "source_column": "Handle_Or_Group",
+     "required": false,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Partner role",
+     "kind": "text",
+     "source_column": "Partner_Role",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Featured cycle",
+     "kind": "link",
+     "source_column": "Featured_Cycle",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Sales cycles",
+     "link_sentence": "Each record belongs to one sales cycle"
+    },
+    {
+     "label": "Country",
+     "kind": "text",
+     "source_column": "Country",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Local reach",
+     "kind": "integer",
+     "source_column": "Local_Reach",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Engagement rate pct",
+     "kind": "decimal",
+     "source_column": "Engagement_Rate_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Retainer or hamper",
+     "kind": "money",
+     "source_column": "Retainer_Or_Hamper_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Referral commission pct",
+     "kind": "decimal",
+     "source_column": "Referral_Commission_Pct",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Referred shoppers",
+     "kind": "integer",
+     "source_column": "Referred_Shoppers",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Attributed sales",
+     "kind": "money",
+     "source_column": "Attributed_Sales_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Total payout",
+     "kind": "money",
+     "source_column": "Total_Payout_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Net roi",
+     "kind": "decimal",
+     "source_column": "Net_ROI",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Partner status",
+     "kind": "enum",
+     "source_column": "Partner_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Active",
+      "Completed",
+      "Negotiating"
+     ]
+    }
+   ],
+   "icon": "handshake"
+  }
+ ]
+}

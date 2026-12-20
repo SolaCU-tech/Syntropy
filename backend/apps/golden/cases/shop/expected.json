@@ -1,0 +1,1203 @@
+{
+ "tables": {
+  "Customers": {
+   "key": "Customer",
+   "records": {
+    "Iya Basira": {
+     "Customer": "Iya Basira"
+    },
+    "Mr Adeyemi": {
+     "Customer": "Mr Adeyemi"
+    },
+    "Aunty Bose": {
+     "Customer": "Aunty Bose"
+    },
+    "Mrs Okafor": {
+     "Customer": "Mrs Okafor"
+    },
+    "Uche Stores": {
+     "Customer": "Uche Stores"
+    }
+   },
+   "text": []
+  },
+  "Products": {
+   "key": "Product",
+   "records": {
+    "Milo 500g": {
+     "Product": "Milo 500g"
+    },
+    "Bournvita 500g": {
+     "Product": "Bournvita 500g"
+    },
+    "Indomie Chicken (carton)": {
+     "Product": "Indomie Chicken (carton)"
+    },
+    "Peak Milk 400g": {
+     "Product": "Peak Milk 400g"
+    },
+    "Titus Sardine": {
+     "Product": "Titus Sardine"
+    },
+    "Mama Gold Rice 5kg": {
+     "Product": "Mama Gold Rice 5kg"
+    },
+    "Golden Penny Semovita 1kg": {
+     "Product": "Golden Penny Semovita 1kg"
+    },
+    "Dangote Sugar 500g": {
+     "Product": "Dangote Sugar 500g"
+    },
+    "Kings Oil 1L": {
+     "Product": "Kings Oil 1L"
+    }
+   },
+   "text": []
+  },
+  "Receipts": {
+   "key": "Receipt No",
+   "records": {
+    "3001": {
+     "Receipt No": 3001,
+     "Date": "2026-10-01",
+     "Customer": "Iya Basira",
+     "Payment": "Cash",
+     "Total": 39700
+    },
+    "3002": {
+     "Receipt No": 3002,
+     "Date": "2026-10-02",
+     "Customer": "Iya Basira",
+     "Payment": "POS",
+     "Total": 19500
+    },
+    "3003": {
+     "Receipt No": 3003,
+     "Date": "2026-10-04",
+     "Customer": "Mr Adeyemi",
+     "Payment": "Cash",
+     "Total": 19500
+    },
+    "3004": {
+     "Receipt No": 3004,
+     "Date": "2026-10-04",
+     "Customer": "Iya Basira",
+     "Payment": "Transfer",
+     "Total": 19500
+    },
+    "3005": {
+     "Receipt No": 3005,
+     "Date": "2026-10-06",
+     "Customer": "Aunty Bose",
+     "Payment": "Cash",
+     "Total": 68100
+    },
+    "3006": {
+     "Receipt No": 3006,
+     "Date": "2026-10-07",
+     "Customer": "Mrs Okafor",
+     "Payment": "POS",
+     "Total": 51600
+    },
+    "3007": {
+     "Receipt No": 3007,
+     "Date": "2026-10-08",
+     "Customer": "Mr Adeyemi",
+     "Payment": "Transfer",
+     "Total": 62500
+    },
+    "3008": {
+     "Receipt No": 3008,
+     "Date": "2026-10-11",
+     "Customer": null,
+     "Payment": "POS",
+     "Total": 25500
+    },
+    "3009": {
+     "Receipt No": 3009,
+     "Date": "2026-10-14",
+     "Customer": "Mrs Okafor",
+     "Payment": "POS",
+     "Total": 111200
+    },
+    "3010": {
+     "Receipt No": 3010,
+     "Date": "2026-10-16",
+     "Customer": null,
+     "Payment": "Transfer",
+     "Total": 79100
+    },
+    "3011": {
+     "Receipt No": 3011,
+     "Date": "2026-10-17",
+     "Customer": "Uche Stores",
+     "Payment": "Transfer",
+     "Total": 40200
+    },
+    "3012": {
+     "Receipt No": 3012,
+     "Date": "2026-10-18",
+     "Customer": "Iya Basira",
+     "Payment": "POS",
+     "Total": 22000
+    },
+    "3013": {
+     "Receipt No": 3013,
+     "Date": "2026-10-18",
+     "Customer": null,
+     "Payment": "Transfer",
+     "Total": 47400
+    },
+    "3014": {
+     "Receipt No": 3014,
+     "Date": "2026-10-18",
+     "Customer": "Mr Adeyemi",
+     "Payment": "Transfer",
+     "Total": 69000
+    },
+    "3015": {
+     "Receipt No": 3015,
+     "Date": "2026-10-18",
+     "Customer": null,
+     "Payment": "Cash",
+     "Total": 13300
+    },
+    "3016": {
+     "Receipt No": 3016,
+     "Date": "2026-10-19",
+     "Customer": null,
+     "Payment": "Cash",
+     "Total": 11200
+    },
+    "3017": {
+     "Receipt No": 3017,
+     "Date": "2026-10-22",
+     "Customer": "Iya Basira",
+     "Payment": "Transfer",
+     "Total": 69000
+    },
+    "3018": {
+     "Receipt No": 3018,
+     "Date": "2026-10-23",
+     "Customer": "Mrs Okafor",
+     "Payment": "Cash",
+     "Total": 34800
+    },
+    "3019": {
+     "Receipt No": 3019,
+     "Date": "2026-10-26",
+     "Customer": "Mr Adeyemi",
+     "Payment": "Transfer",
+     "Total": 68400
+    },
+    "3020": {
+     "Receipt No": 3020,
+     "Date": "2026-10-27",
+     "Customer": "Iya Basira",
+     "Payment": "POS",
+     "Total": 34600
+    },
+    "3021": {
+     "Receipt No": 3021,
+     "Date": "2026-10-27",
+     "Customer": null,
+     "Payment": "Cash",
+     "Total": 47100
+    },
+    "3022": {
+     "Receipt No": 3022,
+     "Date": "2026-10-29",
+     "Customer": null,
+     "Payment": "Transfer",
+     "Total": 78100
+    },
+    "3023": {
+     "Receipt No": 3023,
+     "Date": "2026-11-01",
+     "Customer": null,
+     "Payment": "Cash",
+     "Total": 21400
+    },
+    "3024": {
+     "Receipt No": 3024,
+     "Date": "2026-11-03",
+     "Customer": "Uche Stores",
+     "Payment": "Cash",
+     "Total": 12100
+    },
+    "3025": {
+     "Receipt No": 3025,
+     "Date": "2026-11-06",
+     "Customer": "Uche Stores",
+     "Payment": "Transfer",
+     "Total": 6100
+    },
+    "3026": {
+     "Receipt No": 3026,
+     "Date": "2026-11-07",
+     "Customer": "Aunty Bose",
+     "Payment": "POS",
+     "Total": 34500
+    },
+    "3027": {
+     "Receipt No": 3027,
+     "Date": "2026-11-10",
+     "Customer": "Mrs Okafor",
+     "Payment": "POS",
+     "Total": 37900
+    },
+    "3028": {
+     "Receipt No": 3028,
+     "Date": "2026-11-11",
+     "Customer": "Iya Basira",
+     "Payment": "POS",
+     "Total": 79700
+    },
+    "3029": {
+     "Receipt No": 3029,
+     "Date": "2026-11-11",
+     "Customer": "Mr Adeyemi",
+     "Payment": "Transfer",
+     "Total": 4800
+    },
+    "3030": {
+     "Receipt No": 3030,
+     "Date": "2026-11-14",
+     "Customer": "Mrs Okafor",
+     "Payment": "POS",
+     "Total": 57700
+    },
+    "3031": {
+     "Receipt No": 3031,
+     "Date": "2026-11-15",
+     "Customer": "Iya Basira",
+     "Payment": "Transfer",
+     "Total": 15900
+    },
+    "3032": {
+     "Receipt No": 3032,
+     "Date": "2026-11-15",
+     "Customer": "Mrs Okafor",
+     "Payment": "POS",
+     "Total": 57000
+    },
+    "3033": {
+     "Receipt No": 3033,
+     "Date": "2026-11-17",
+     "Customer": null,
+     "Payment": "Transfer",
+     "Total": 59400
+    },
+    "3034": {
+     "Receipt No": 3034,
+     "Date": "2026-11-17",
+     "Customer": null,
+     "Payment": "Transfer",
+     "Total": 49500
+    },
+    "3035": {
+     "Receipt No": 3035,
+     "Date": "2026-11-18",
+     "Customer": null,
+     "Payment": "Transfer",
+     "Total": 29300
+    },
+    "3036": {
+     "Receipt No": 3036,
+     "Date": "2026-11-20",
+     "Customer": "Aunty Bose",
+     "Payment": "Transfer",
+     "Total": 4800
+    },
+    "3037": {
+     "Receipt No": 3037,
+     "Date": "2026-11-21",
+     "Customer": null,
+     "Payment": "Cash",
+     "Total": 13600
+    },
+    "3038": {
+     "Receipt No": 3038,
+     "Date": "2026-11-23",
+     "Customer": "Iya Basira",
+     "Payment": "POS",
+     "Total": 15900
+    },
+    "3039": {
+     "Receipt No": 3039,
+     "Date": "2026-11-23",
+     "Customer": "Mrs Okafor",
+     "Payment": "Cash",
+     "Total": 1900
+    },
+    "3040": {
+     "Receipt No": 3040,
+     "Date": "2026-11-26",
+     "Customer": "Mrs Okafor",
+     "Payment": "POS",
+     "Total": 2200
+    }
+   },
+   "text": [
+    "Receipt No"
+   ]
+  },
+  "Sale items": {
+   "key": "#row",
+   "records": {
+    "2": {
+     "Receipt": 3001,
+     "Product": "Milo 500g",
+     "Qty": 4,
+     "Unit price": 4200,
+     "Amount": 16800
+    },
+    "3": {
+     "Receipt": 3001,
+     "Product": "Bournvita 500g",
+     "Qty": 1,
+     "Unit price": 3900,
+     "Amount": 3900
+    },
+    "4": {
+     "Receipt": 3001,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 2,
+     "Unit price": 9500,
+     "Amount": 19000
+    },
+    "5": {
+     "Receipt": 3002,
+     "Product": "Bournvita 500g",
+     "Qty": 5,
+     "Unit price": 3900,
+     "Amount": 19500
+    },
+    "6": {
+     "Receipt": 3003,
+     "Product": "Peak Milk 400g",
+     "Qty": 5,
+     "Unit price": 2800,
+     "Amount": 14000
+    },
+    "7": {
+     "Receipt": 3003,
+     "Product": "Titus Sardine",
+     "Qty": 5,
+     "Unit price": 1100,
+     "Amount": 5500
+    },
+    "8": {
+     "Receipt": 3004,
+     "Product": "Bournvita 500g",
+     "Qty": 5,
+     "Unit price": 3900,
+     "Amount": 19500
+    },
+    "9": {
+     "Receipt": 3005,
+     "Product": "Titus Sardine",
+     "Qty": 1,
+     "Unit price": 1100,
+     "Amount": 1100
+    },
+    "10": {
+     "Receipt": 3005,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 5,
+     "Unit price": 11500,
+     "Amount": 57500
+    },
+    "11": {
+     "Receipt": 3005,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 5,
+     "Unit price": 1900,
+     "Amount": 9500
+    },
+    "12": {
+     "Receipt": 3006,
+     "Product": "Peak Milk 400g",
+     "Qty": 6,
+     "Unit price": 2800,
+     "Amount": 16800
+    },
+    "13": {
+     "Receipt": 3006,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 2,
+     "Unit price": 1200,
+     "Amount": 2400
+    },
+    "14": {
+     "Receipt": 3006,
+     "Product": "Milo 500g",
+     "Qty": 5,
+     "Unit price": 4200,
+     "Amount": 21000
+    },
+    "15": {
+     "Receipt": 3006,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 6,
+     "Unit price": 1900,
+     "Amount": 11400
+    },
+    "16": {
+     "Receipt": 3007,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 3,
+     "Unit price": 11500,
+     "Amount": 34500
+    },
+    "17": {
+     "Receipt": 3007,
+     "Product": "Bournvita 500g",
+     "Qty": 4,
+     "Unit price": 3900,
+     "Amount": 15600
+    },
+    "18": {
+     "Receipt": 3007,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Amount": 1200
+    },
+    "19": {
+     "Receipt": 3007,
+     "Product": "Peak Milk 400g",
+     "Qty": 4,
+     "Unit price": 2800,
+     "Amount": 11200
+    },
+    "20": {
+     "Receipt": 3008,
+     "Product": "Kings Oil 1L",
+     "Qty": 6,
+     "Unit price": 3400,
+     "Amount": 20400
+    },
+    "21": {
+     "Receipt": 3008,
+     "Product": "Bournvita 500g",
+     "Qty": 1,
+     "Unit price": 3900,
+     "Amount": 3900
+    },
+    "22": {
+     "Receipt": 3008,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Amount": 1200
+    },
+    "23": {
+     "Receipt": 3009,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 3,
+     "Unit price": 9500,
+     "Amount": 28500
+    },
+    "24": {
+     "Receipt": 3009,
+     "Product": "Milo 500g",
+     "Qty": 6,
+     "Unit price": 4200,
+     "Amount": 25200
+    },
+    "25": {
+     "Receipt": 3009,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 5,
+     "Unit price": 11500,
+     "Amount": 57500
+    },
+    "26": {
+     "Receipt": 3010,
+     "Product": "Titus Sardine",
+     "Qty": 1,
+     "Unit price": 1100,
+     "Amount": 1100
+    },
+    "27": {
+     "Receipt": 3010,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 1,
+     "Unit price": 1200,
+     "Amount": 1200
+    },
+    "28": {
+     "Receipt": 3010,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 6,
+     "Unit price": 11500,
+     "Amount": 69000
+    },
+    "29": {
+     "Receipt": 3010,
+     "Product": "Bournvita 500g",
+     "Qty": 2,
+     "Unit price": 3900,
+     "Amount": 7800
+    },
+    "30": {
+     "Receipt": 3011,
+     "Product": "Titus Sardine",
+     "Qty": 2,
+     "Unit price": 1100,
+     "Amount": 2200
+    },
+    "31": {
+     "Receipt": 3011,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 4,
+     "Unit price": 9500,
+     "Amount": 38000
+    },
+    "32": {
+     "Receipt": 3012,
+     "Product": "Kings Oil 1L",
+     "Qty": 4,
+     "Unit price": 3400,
+     "Amount": 13600
+    },
+    "33": {
+     "Receipt": 3012,
+     "Product": "Milo 500g",
+     "Qty": 2,
+     "Unit price": 4200,
+     "Amount": 8400
+    },
+    "34": {
+     "Receipt": 3013,
+     "Product": "Titus Sardine",
+     "Qty": 4,
+     "Unit price": 1100,
+     "Amount": 4400
+    },
+    "35": {
+     "Receipt": 3013,
+     "Product": "Peak Milk 400g",
+     "Qty": 6,
+     "Unit price": 2800,
+     "Amount": 16800
+    },
+    "36": {
+     "Receipt": 3013,
+     "Product": "Milo 500g",
+     "Qty": 3,
+     "Unit price": 4200,
+     "Amount": 12600
+    },
+    "37": {
+     "Receipt": 3013,
+     "Product": "Kings Oil 1L",
+     "Qty": 4,
+     "Unit price": 3400,
+     "Amount": 13600
+    },
+    "38": {
+     "Receipt": 3014,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 6,
+     "Unit price": 11500,
+     "Amount": 69000
+    },
+    "39": {
+     "Receipt": 3015,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 1,
+     "Unit price": 9500,
+     "Amount": 9500
+    },
+    "40": {
+     "Receipt": 3015,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 2,
+     "Unit price": 1900,
+     "Amount": 3800
+    },
+    "41": {
+     "Receipt": 3016,
+     "Product": "Peak Milk 400g",
+     "Qty": 1,
+     "Unit price": 2800,
+     "Amount": 2800
+    },
+    "42": {
+     "Receipt": 3016,
+     "Product": "Milo 500g",
+     "Qty": 2,
+     "Unit price": 4200,
+     "Amount": 8400
+    },
+    "43": {
+     "Receipt": 3017,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 6,
+     "Unit price": 11500,
+     "Amount": 69000
+    },
+    "44": {
+     "Receipt": 3018,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 1,
+     "Unit price": 11500,
+     "Amount": 11500
+    },
+    "45": {
+     "Receipt": 3018,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 2,
+     "Unit price": 1900,
+     "Amount": 3800
+    },
+    "46": {
+     "Receipt": 3018,
+     "Product": "Bournvita 500g",
+     "Qty": 5,
+     "Unit price": 3900,
+     "Amount": 19500
+    },
+    "47": {
+     "Receipt": 3019,
+     "Product": "Titus Sardine",
+     "Qty": 3,
+     "Unit price": 1100,
+     "Amount": 3300
+    },
+    "48": {
+     "Receipt": 3019,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 5,
+     "Unit price": 11500,
+     "Amount": 57500
+    },
+    "49": {
+     "Receipt": 3019,
+     "Product": "Kings Oil 1L",
+     "Qty": 1,
+     "Unit price": 3400,
+     "Amount": 3400
+    },
+    "50": {
+     "Receipt": 3019,
+     "Product": "Milo 500g",
+     "Qty": 1,
+     "Unit price": 4200,
+     "Amount": 4200
+    },
+    "51": {
+     "Receipt": 3020,
+     "Product": "Bournvita 500g",
+     "Qty": 4,
+     "Unit price": 3900,
+     "Amount": 15600
+    },
+    "52": {
+     "Receipt": 3020,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 2,
+     "Unit price": 9500,
+     "Amount": 19000
+    },
+    "53": {
+     "Receipt": 3021,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 6,
+     "Unit price": 1200,
+     "Amount": 7200
+    },
+    "54": {
+     "Receipt": 3021,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 1,
+     "Unit price": 1900,
+     "Amount": 1900
+    },
+    "55": {
+     "Receipt": 3021,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 4,
+     "Unit price": 9500,
+     "Amount": 38000
+    },
+    "56": {
+     "Receipt": 3022,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 2,
+     "Unit price": 9500,
+     "Amount": 19000
+    },
+    "57": {
+     "Receipt": 3022,
+     "Product": "Milo 500g",
+     "Qty": 5,
+     "Unit price": 4200,
+     "Amount": 21000
+    },
+    "58": {
+     "Receipt": 3022,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 3,
+     "Unit price": 11500,
+     "Amount": 34500
+    },
+    "59": {
+     "Receipt": 3022,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 3,
+     "Unit price": 1200,
+     "Amount": 3600
+    },
+    "60": {
+     "Receipt": 3023,
+     "Product": "Bournvita 500g",
+     "Qty": 2,
+     "Unit price": 3900,
+     "Amount": 7800
+    },
+    "61": {
+     "Receipt": 3023,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 6,
+     "Unit price": 1900,
+     "Amount": 11400
+    },
+    "62": {
+     "Receipt": 3023,
+     "Product": "Titus Sardine",
+     "Qty": 2,
+     "Unit price": 1100,
+     "Amount": 2200
+    },
+    "63": {
+     "Receipt": 3024,
+     "Product": "Kings Oil 1L",
+     "Qty": 3,
+     "Unit price": 3400,
+     "Amount": 10200
+    },
+    "64": {
+     "Receipt": 3024,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 1,
+     "Unit price": 1900,
+     "Amount": 1900
+    },
+    "65": {
+     "Receipt": 3025,
+     "Product": "Titus Sardine",
+     "Qty": 2,
+     "Unit price": 1100,
+     "Amount": 2200
+    },
+    "66": {
+     "Receipt": 3025,
+     "Product": "Bournvita 500g",
+     "Qty": 1,
+     "Unit price": 3900,
+     "Amount": 3900
+    },
+    "67": {
+     "Receipt": 3026,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 3,
+     "Unit price": 11500,
+     "Amount": 34500
+    },
+    "68": {
+     "Receipt": 3027,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 3,
+     "Unit price": 9500,
+     "Amount": 28500
+    },
+    "69": {
+     "Receipt": 3027,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 5,
+     "Unit price": 1200,
+     "Amount": 6000
+    },
+    "70": {
+     "Receipt": 3027,
+     "Product": "Kings Oil 1L",
+     "Qty": 1,
+     "Unit price": 3400,
+     "Amount": 3400
+    },
+    "71": {
+     "Receipt": 3028,
+     "Product": "Milo 500g",
+     "Qty": 1,
+     "Unit price": 4200,
+     "Amount": 4200
+    },
+    "72": {
+     "Receipt": 3028,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 5,
+     "Unit price": 11500,
+     "Amount": 57500
+    },
+    "73": {
+     "Receipt": 3028,
+     "Product": "Titus Sardine",
+     "Qty": 4,
+     "Unit price": 1100,
+     "Amount": 4400
+    },
+    "74": {
+     "Receipt": 3028,
+     "Product": "Kings Oil 1L",
+     "Qty": 4,
+     "Unit price": 3400,
+     "Amount": 13600
+    },
+    "75": {
+     "Receipt": 3029,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 4,
+     "Unit price": 1200,
+     "Amount": 4800
+    },
+    "76": {
+     "Receipt": 3030,
+     "Product": "Titus Sardine",
+     "Qty": 1,
+     "Unit price": 1100,
+     "Amount": 1100
+    },
+    "77": {
+     "Receipt": 3030,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 4,
+     "Unit price": 9500,
+     "Amount": 38000
+    },
+    "78": {
+     "Receipt": 3030,
+     "Product": "Peak Milk 400g",
+     "Qty": 3,
+     "Unit price": 2800,
+     "Amount": 8400
+    },
+    "79": {
+     "Receipt": 3030,
+     "Product": "Kings Oil 1L",
+     "Qty": 3,
+     "Unit price": 3400,
+     "Amount": 10200
+    },
+    "80": {
+     "Receipt": 3031,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 3,
+     "Unit price": 1900,
+     "Amount": 5700
+    },
+    "81": {
+     "Receipt": 3031,
+     "Product": "Bournvita 500g",
+     "Qty": 2,
+     "Unit price": 3900,
+     "Amount": 7800
+    },
+    "82": {
+     "Receipt": 3031,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 2,
+     "Unit price": 1200,
+     "Amount": 2400
+    },
+    "83": {
+     "Receipt": 3032,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 6,
+     "Unit price": 9500,
+     "Amount": 57000
+    },
+    "84": {
+     "Receipt": 3033,
+     "Product": "Kings Oil 1L",
+     "Qty": 6,
+     "Unit price": 3400,
+     "Amount": 20400
+    },
+    "85": {
+     "Receipt": 3033,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 4,
+     "Unit price": 1200,
+     "Amount": 4800
+    },
+    "86": {
+     "Receipt": 3033,
+     "Product": "Peak Milk 400g",
+     "Qty": 4,
+     "Unit price": 2800,
+     "Amount": 11200
+    },
+    "87": {
+     "Receipt": 3033,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 2,
+     "Unit price": 11500,
+     "Amount": 23000
+    },
+    "88": {
+     "Receipt": 3034,
+     "Product": "Mama Gold Rice 5kg",
+     "Qty": 1,
+     "Unit price": 11500,
+     "Amount": 11500
+    },
+    "89": {
+     "Receipt": 3034,
+     "Product": "Indomie Chicken (carton)",
+     "Qty": 4,
+     "Unit price": 9500,
+     "Amount": 38000
+    },
+    "90": {
+     "Receipt": 3035,
+     "Product": "Bournvita 500g",
+     "Qty": 4,
+     "Unit price": 3900,
+     "Amount": 15600
+    },
+    "91": {
+     "Receipt": 3035,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 5,
+     "Unit price": 1900,
+     "Amount": 9500
+    },
+    "92": {
+     "Receipt": 3035,
+     "Product": "Milo 500g",
+     "Qty": 1,
+     "Unit price": 4200,
+     "Amount": 4200
+    },
+    "93": {
+     "Receipt": 3036,
+     "Product": "Dangote Sugar 500g",
+     "Qty": 4,
+     "Unit price": 1200,
+     "Amount": 4800
+    },
+    "94": {
+     "Receipt": 3037,
+     "Product": "Kings Oil 1L",
+     "Qty": 4,
+     "Unit price": 3400,
+     "Amount": 13600
+    },
+    "95": {
+     "Receipt": 3038,
+     "Product": "Bournvita 500g",
+     "Qty": 3,
+     "Unit price": 3900,
+     "Amount": 11700
+    },
+    "96": {
+     "Receipt": 3038,
+     "Product": "Milo 500g",
+     "Qty": 1,
+     "Unit price": 4200,
+     "Amount": 4200
+    },
+    "97": {
+     "Receipt": 3039,
+     "Product": "Golden Penny Semovita 1kg",
+     "Qty": 1,
+     "Unit price": 1900,
+     "Amount": 1900
+    },
+    "98": {
+     "Receipt": 3040,
+     "Product": "Titus Sardine",
+     "Qty": 2,
+     "Unit price": 1100,
+     "Amount": 2200
+    }
+   },
+   "text": []
+  }
+ },
+ "review": {
+  "must": []
+ },
+ "totals": [
+  {
+   "table": "Sale items",
+   "field": "Amount",
+   "value": "1535000.00"
+  },
+  {
+   "table": "Receipts",
+   "field": "Total",
+   "value": "1535000.00"
+  }
+ ],
+ "ask": [
+  {
+   "q": "How much came in by each payment method?",
+   "query": {
+    "table": "Receipts",
+    "group_by": [
+     {
+      "field": "Payment"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Total"
+     },
+     {
+      "agg": "count"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "Cash",
+     "282700.00",
+     11
+    ],
+    [
+     "Transfer",
+     "703000.00",
+     16
+    ],
+    [
+     "POS",
+     "549300.00",
+     13
+    ]
+   ]
+  },
+  {
+   "q": "Which 3 products sold the most units?",
+   "query": {
+    "table": "Sale items",
+    "group_by": [
+     {
+      "field": "Product"
+     }
+    ],
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Qty"
+     }
+    ],
+    "order_by": [
+     {
+      "by": "m0",
+      "dir": "desc"
+     }
+    ],
+    "limit": 3
+   },
+   "answer": [
+    [
+     "Mama Gold Rice 5kg",
+     51
+    ],
+    [
+     "Bournvita 500g",
+     39
+    ],
+    [
+     "Kings Oil 1L",
+     36
+    ]
+   ],
+   "ordered": true
+  },
+  {
+   "q": "What were sales in November?",
+   "query": {
+    "table": "Receipts",
+    "where": {
+     "all": [
+      {
+       "field": "Date",
+       "op": "in_period",
+       "value": "last_month"
+      }
+     ]
+    },
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Total"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "503700.00"
+    ]
+   ]
+  },
+  {
+   "q": "How much has Iya Basira spent?",
+   "query": {
+    "table": "Receipts",
+    "where": {
+     "all": [
+      {
+       "field": "Customer",
+       "via": [
+        "Customer"
+       ],
+       "op": "eq",
+       "value": "Iya Basira"
+      }
+     ]
+    },
+    "measures": [
+     {
+      "agg": "sum",
+      "field": "Total"
+     }
+    ]
+   },
+   "answer": [
+    [
+     "315800.00"
+    ]
+   ]
+  }
+ ],
+ "new_records": [
+  {
+   "table": "Sale items",
+   "values": {
+    "Receipt": "3001",
+    "Product": "Milo 500g",
+    "Qty": 2,
+    "Unit price": "4200",
+    "Amount": "8400"
+   },
+   "expect": {
+    "Amount": "8400.00"
+   },
+   "effects": [
+    {
+     "table": "Receipts",
+     "key": "Receipt No",
+     "record": "3001",
+     "field": "Total",
+     "value": "48100.00"
+    }
+   ]
+  }
+ ]
+}

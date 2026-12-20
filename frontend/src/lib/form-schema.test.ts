@@ -87,3 +87,28 @@ describe('form values', () => {
     })
   })
 })
+
+describe('record numbers (ADR-30)', () => {
+  it('are left to the server: a typed value is dropped', () => {
+    const customers = table(CUSTOMERS)
+    const number = { id: 'fld_customer_number', key: 'customer_id', label: 'Customer ID', type: 'text', unique: true, required: false, generated: { prefix: 'CST', width: 3 } } as FieldDef
+    const withNumber = { ...customers, fields: [number, ...customers.fields] }
+    const result = formSchema(withNumber).safeParse({ fld_customer_number: 'CST-999', fld_customer_name: 'Ada' })
+    expect(result.success).toBe(true)
+    expect(result.data).not.toHaveProperty('fld_customer_number')
+    expect(result.data).toHaveProperty('fld_customer_name', 'Ada')
+  })
+})
+
+describe('percent fields in forms', () => {
+  const rate = { id: 'fld_rate', key: 'rate', label: 'Defect rate', type: 'decimal', scale: 4, precision: 18, display_format: 'percent' } as FieldDef
+  it('is typed as a percent and stored as a fraction', () => {
+    expect(cleanField(rate, '1.33')).toEqual({ value: '0.0133' })
+    expect(cleanField(rate, '1.33%')).toEqual({ value: '0.0133' })
+    expect(cleanField(rate, '1.333')).toEqual({ error: 'Can have at most 2 decimal places.' })
+  })
+  it('opens for editing as a percent', () => {
+    const t = { ...table(CUSTOMERS), fields: [rate] }
+    expect(toFormValues(t, { fld_rate: '0.0133' })).toEqual({ fld_rate: '1.33' })
+  })
+})

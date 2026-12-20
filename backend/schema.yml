@@ -100,6 +100,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/Readiness'
           description: ''
+  /api/invitations/{token}/:
+    get:
+      operationId: invitation_preview
+      description: What an invitation is for, so the accept page can say so before
+        sign-in.
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - invitations
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPreview'
+          description: ''
+  /api/invitations/accept/:
+    post:
+      operationId: invitation_accept
+      tags:
+      - invitations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcceptRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcceptRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+          description: ''
   /api/notifications/:
     get:
       operationId: notifications_list
@@ -234,6 +283,223 @@ paths:
               schema:
                 $ref: '#/components/schemas/Workspace'
           description: ''
+    patch:
+      operationId: workspaces_partial_update
+      description: Owners and admins rename the workspace or change its time zone
+        (section 15).
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkspaceUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkspaceUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkspaceUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+          description: ''
+  /api/workspaces/{workspace_id}/activate/:
+    post:
+      operationId: workspace_activate
+      description: |-
+        Activate workspace: publish the design and import the records (spec section 17).
+
+        Owner or admin only. Returns at once; poll the latest generation job's
+        ``activation_status`` until it is ``done`` or ``failed``.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationJob'
+          description: ''
+  /api/workspaces/{workspace_id}/activity/:
+    get:
+      operationId: activity_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: query
+        name: actor
+        schema:
+          type: integer
+        description: Only this person's actions.
+      - in: query
+        name: group
+        schema:
+          type: string
+          enum:
+          - imports
+          - members
+          - records
+          - reports
+          - settings
+          - structure
+          - sync
+        description: A kind of event.
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: record
+        schema:
+          type: string
+        description: Only this record's history.
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+          description: ''
+  /api/workspaces/{workspace_id}/ai-usage/:
+    get:
+      operationId: ai_usage
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIUsage'
+          description: ''
+  /api/workspaces/{workspace_id}/ask/:
+    post:
+      operationId: ask
+      description: |-
+        A plain-English question in, the query and its answer out (spec section 19).
+
+        Only the structure goes to the AI model. Its query is validated and run like any other;
+        the answer comes back with the query so the owner can see and edit what was computed.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AskRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AskRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/ask/examples/:
+    get:
+      operationId: ask_examples
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskExamples'
+          description: ''
   /api/workspaces/{workspace_id}/generation-jobs/:
     get:
       operationId: generation_jobs_latest
@@ -353,6 +619,555 @@ paths:
               schema:
                 $ref: '#/components/schemas/GenerationJob'
           description: ''
+  /api/workspaces/{workspace_id}/imports/:
+    get:
+      operationId: imports_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportList'
+          description: ''
+    post:
+      operationId: imports_create
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
+  /api/workspaces/{workspace_id}/imports/{import_id}/:
+    get:
+      operationId: imports_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
+    patch:
+      operationId: imports_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedImportUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
+    delete:
+      operationId: imports_delete
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/workspaces/{workspace_id}/imports/{import_id}/decisions/:
+    post:
+      operationId: imports_decide
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportDecideRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
+  /api/workspaces/{workspace_id}/imports/{import_id}/run/:
+    post:
+      operationId: imports_run
+      description: Queue the import. Returns at once; poll the import until ``done``
+        or ``failed``.
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+          description: ''
+  /api/workspaces/{workspace_id}/insights/:
+    get:
+      operationId: insights_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Insight'
+          description: ''
+  /api/workspaces/{workspace_id}/insights/{insight_id}/dismiss/:
+    post:
+      operationId: insights_dismiss
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: insight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Insight'
+          description: ''
+  /api/workspaces/{workspace_id}/insights/{insight_id}/snooze/:
+    post:
+      operationId: insights_snooze
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: insight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnoozeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SnoozeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SnoozeRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Insight'
+          description: ''
+  /api/workspaces/{workspace_id}/insights/refresh/:
+    post:
+      operationId: insights_refresh
+      description: Run the detectors now, rather than waiting for the nightly refresh.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Insight'
+          description: ''
+  /api/workspaces/{workspace_id}/invitations/{invitation_id}/:
+    delete:
+      operationId: members_invitation_revoke
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: invitation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/workspaces/{workspace_id}/kpis/:
+    get:
+      operationId: kpis_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Kpi'
+          description: ''
+  /api/workspaces/{workspace_id}/members/:
+    get:
+      operationId: members_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Members'
+          description: ''
+  /api/workspaces/{workspace_id}/members/{member_id}/:
+    patch:
+      operationId: members_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Members'
+          description: ''
+    delete:
+      operationId: members_remove
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/workspaces/{workspace_id}/members/invite/:
+    post:
+      operationId: members_invite
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Members'
+          description: ''
   /api/workspaces/{workspace_id}/onboarding/:
     get:
       operationId: onboarding_retrieve
@@ -408,6 +1223,280 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BusinessProfile'
+          description: ''
+  /api/workspaces/{workspace_id}/query/:
+    post:
+      operationId: query_run
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QueryRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QueryRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/reports/:
+    get:
+      operationId: reports_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Report'
+          description: ''
+    post:
+      operationId: reports_create
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/reports/{report_id}/:
+    get:
+      operationId: reports_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
+    patch:
+      operationId: reports_partial_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReportRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReportRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    delete:
+      operationId: reports_destroy
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/workspaces/{workspace_id}/reports/{report_id}/run/:
+    post:
+      operationId: reports_run
+      description: 'Run a report for a period: no AI call, just the saved query (spec
+        section 19).'
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RunRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RunRequestRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportRun'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
           description: ''
   /api/workspaces/{workspace_id}/review/:
     get:
@@ -806,6 +1895,11 @@ paths:
         description: 'JSON filter tree: {"all": [{"field": "fld_x", "op": "gte", "value":
           "1000"}]}. Operators depend on the field type.'
       - in: query
+        name: needs_check
+        schema:
+          type: boolean
+        description: 'true: only records flagged Needs check.'
+      - in: query
         name: ordering
         schema:
           type: string
@@ -947,7 +2041,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/RecordDetail'
           description: ''
         '404':
           content:
@@ -1072,8 +2166,578 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/records/{record_id}/check/:
+    post:
+      operationId: records_mark_checked
+      description: '"Mark as checked": close the record''s Needs check flag.'
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/records/preview/:
+    post:
+      operationId: records_preview
+      description: Worked-out values (ADR-32) for a record being typed in, for the
+        form to show.
+      parameters:
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordPreviewRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecordPreviewRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecordPreviewRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordPreview'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/rules/:
+    get:
+      operationId: table_rules_retrieve
+      description: How each field of a table is worked out, for owners and admins.
+      parameters:
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/rules/{field_id}/:
+    put:
+      operationId: table_rule_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: table_rule_destroy
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/rules/{field_id}/confirm/:
+    post:
+      operationId: table_rule_confirm
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/rules/{field_id}/preview/:
+    post:
+      operationId: table_rule_preview
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RuleWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulePreview'
+          description: ''
 components:
   schemas:
+    AIUsage:
+      type: object
+      properties:
+        month:
+          type: string
+          description: YYYY-MM, in the workspace's time zone.
+        this_month:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageLine'
+        month_cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+        total_cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+        budget_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        ask_today:
+          type: integer
+        ask_per_day:
+          type: integer
+        builds_today:
+          type: integer
+        builds_per_day:
+          type: integer
+      required:
+      - ask_per_day
+      - ask_today
+      - budget_usd
+      - builds_per_day
+      - builds_today
+      - month
+      - month_cost_usd
+      - this_month
+      - total_cost_usd
+    AcceptRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - token
+    ActivationReport:
+      type: object
+      properties:
+        tables:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Records imported per table ID.
+        flagged:
+          type: integer
+          description: Records imported with a Needs check flag.
+      required:
+      - flagged
+      - tables
+    ActivationStatusEnum:
+      enum:
+      - queued
+      - running
+      - done
+      - failed
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `running` - Importing
+        * `done` - Done
+        * `failed` - Failed
+    Actor:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    AskExamples:
+      type: object
+      properties:
+        examples:
+          type: array
+          items:
+            type: string
+      required:
+      - examples
+    AskRequestRequest:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - question
+    AskResponse:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+        question:
+          type: string
+        interpretation:
+          type: string
+        title:
+          type: string
+        chart:
+          type: string
+        query:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: The query AST that was run.
+        result:
+          oneOf:
+          - $ref: '#/components/schemas/QueryResult'
+          - type: 'null'
+        clarify_question:
+          type:
+          - string
+          - 'null'
+        options:
+          type: array
+          items:
+            type: string
+        message:
+          type:
+          - string
+          - 'null'
+        substitution:
+          type:
+          - string
+          - 'null'
+          description: What was answered instead, and why.
+      required:
+      - chart
+      - clarify_question
+      - interpretation
+      - message
+      - options
+      - outcome
+      - query
+      - question
+      - result
+      - title
+    AuditEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AuditEventKindEnum'
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        actor:
+          oneOf:
+          - $ref: '#/components/schemas/Actor'
+          - type: 'null'
+          readOnly: true
+        table_id:
+          type: string
+          readOnly: true
+        record_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+        data:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor
+      - created_at
+      - data
+      - id
+      - kind
+      - record_id
+      - summary
+      - table_id
+    AuditEventKindEnum:
+      enum:
+      - record_created
+      - record_updated
+      - record_deleted
+      - import
+      - activated
+      - schema_published
+      - sync_conflict
+      - member_invited
+      - member_joined
+      - member_changed
+      - member_removed
+      - invite_revoked
+      - report_saved
+      - report_deleted
+      - settings_changed
+      type: string
+      description: |-
+        * `record_created` - Record added
+        * `record_updated` - Record edited
+        * `record_deleted` - Record deleted
+        * `import` - Import
+        * `activated` - Workspace activated
+        * `schema_published` - Structure published
+        * `sync_conflict` - Sync conflict
+        * `member_invited` - Member invited
+        * `member_joined` - Member joined
+        * `member_changed` - Member's access changed
+        * `member_removed` - Member removed
+        * `invite_revoked` - Invitation cancelled
+        * `report_saved` - Report saved
+        * `report_deleted` - Report deleted
+        * `settings_changed` - Settings changed
+    AuditPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+        previous:
+          type:
+          - string
+          - 'null'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    Balance:
+      additionalProperties: false
+      description: |-
+        A worked-out number (ADR-29), such as stock on hand.
+
+        Its value is ``start`` (a number on the same record, such as the last stock count) plus
+        every ``add`` movement minus every ``subtract`` movement, counting only movement records
+        created after ``start`` was last set. Nobody types it in.
+      properties:
+        start:
+          pattern: ^fld_[a-z0-9_]{3,48}$
+          title: Start
+          type: string
+        add:
+          default: []
+          items:
+            $ref: '#/components/schemas/Movement'
+          maxItems: 10
+          title: Add
+          type: array
+        subtract:
+          default: []
+          items:
+            $ref: '#/components/schemas/Movement'
+          maxItems: 10
+          title: Subtract
+          type: array
+      required:
+      - start
+      title: Balance
+      type: object
     BlankEnum:
       enum:
       - ''
@@ -1136,6 +2800,20 @@ components:
       - one_to_one
       title: Cardinality
       type: string
+    ChartEnum:
+      enum:
+      - auto
+      - line
+      - bar
+      - number
+      - table
+      type: string
+      description: |-
+        * `auto` - Chosen from the data
+        * `line` - Line
+        * `bar` - Bars
+        * `number` - Numbers
+        * `table` - Table
     ColumnProfile:
       type: object
       properties:
@@ -1154,6 +2832,36 @@ components:
       - filled
       - name
       - samples
+    CurrencyEnum:
+      enum:
+      - NGN
+      - GHS
+      - KES
+      - ZAR
+      - XOF
+      - USD
+      - GBP
+      - EUR
+      type: string
+      description: |-
+        * `NGN` - NGN
+        * `GHS` - GHS
+        * `KES` - KES
+        * `ZAR` - ZAR
+        * `XOF` - XOF
+        * `USD` - USD
+        * `GBP` - GBP
+        * `EUR` - EUR
+    DaysEnum:
+      enum:
+      - 1
+      - 7
+      - 30
+      type: integer
+      description: |-
+        * `1` - 1
+        * `7` - 7
+        * `30` - 30
     DecisionRequest:
       type: object
       properties:
@@ -1331,12 +3039,57 @@ components:
           - $ref: '#/components/schemas/Provenance'
           - type: 'null'
           default: null
+        balance:
+          anyOf:
+          - $ref: '#/components/schemas/Balance'
+          - type: 'null'
+          default: null
+        generated:
+          anyOf:
+          - $ref: '#/components/schemas/Generated'
+          - type: 'null'
+          default: null
+        display_format:
+          anyOf:
+          - const: percent
+            type: string
+          - type: 'null'
+          default: null
+          title: Display Format
+        rule:
+          anyOf:
+          - $ref: '#/components/schemas/Rule'
+          - type: 'null'
+          default: null
       required:
       - id
       - key
       - label
       - type
       title: FieldDef
+      type: object
+    Generated:
+      additionalProperties: false
+      description: |-
+        A record number the server gives each new record, such as TLR-001 (ADR-30).
+
+        Numbers count up per field, are never reused (not even after a delete), and are given
+        when a record is saved on the server (an offline record gets its number when it syncs).
+        Nobody types them in.
+      properties:
+        prefix:
+          pattern: ^[A-Z][A-Z0-9]{0,7}$
+          title: Prefix
+          type: string
+        width:
+          default: 3
+          maximum: 9
+          minimum: 1
+          title: Width
+          type: integer
+      required:
+      - prefix
+      title: Generated
       type: object
     GenerationJob:
       type: object
@@ -1377,6 +3130,23 @@ components:
         must_decide:
           type: integer
           readOnly: true
+        activation_status:
+          oneOf:
+          - $ref: '#/components/schemas/ActivationStatusEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        activation_error:
+          type: string
+          maxLength: 500
+        activation_report:
+          oneOf:
+          - $ref: '#/components/schemas/ActivationReport'
+          - type: 'null'
+          readOnly: true
+        activated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
         created_at:
           type: string
           format: date-time
@@ -1387,6 +3157,7 @@ components:
           - 'null'
           format: date-time
       required:
+      - activation_report
       - created_at
       - id
       - must_decide
@@ -1423,14 +3194,724 @@ components:
       description: |-
         * `ok` - ok
         * `degraded` - degraded
-    KindEnum:
-      enum:
-      - count
+    ImportColumn:
+      type: object
+      properties:
+        header:
+          type: string
+        field_id:
+          type: string
+        samples:
+          type: array
+          items:
+            type: string
+      required:
+      - field_id
+      - header
+      - samples
+    ImportCounts:
+      type: object
+      properties:
+        rows:
+          type: integer
+          default: 0
+        ready:
+          type: integer
+          default: 0
+        skipped:
+          type: integer
+          default: 0
+        duplicates:
+          type: integer
+          default: 0
+        new_linked:
+          type: integer
+          default: 0
+        open:
+          type: integer
+          default: 0
+        missing_required:
+          type: integer
+          default: 0
+    ImportDecideRequest:
+      type: object
+      properties:
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportDecisionRequest'
+      required:
+      - decisions
+    ImportDecisionRequest:
+      type: object
+      properties:
+        item:
+          type: string
+          minLength: 1
+          maxLength: 300
+        group:
+          type: object
+          additionalProperties:
+            type: string
+        choice:
+          type: string
+          minLength: 1
+          maxLength: 32
+        value:
+          type: string
+          maxLength: 500
+        option:
+          type: string
+          minLength: 1
+          maxLength: 63
+      required:
+      - choice
+    ImportDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ImportStatusEnum'
+        file_name:
+          type: string
+        sheet:
+          type: string
+        table_id:
+          type: string
+        table_label:
+          type: string
+          readOnly: true
+        counts:
+          allOf:
+          - $ref: '#/components/schemas/ImportCounts'
+          readOnly: true
+        report:
+          oneOf:
+          - $ref: '#/components/schemas/ImportReport'
+          - type: 'null'
+          readOnly: true
+        error:
+          type: string
+        created_by:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        sheets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportSheet'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportColumn'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportField'
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportTableChoice'
+        missing_required:
+          type: array
+          items:
+            type: string
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportGroup'
+        assumptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportItem'
+        preview:
+          $ref: '#/components/schemas/ImportPreview'
+        can_run:
+          type: boolean
+      required:
+      - assumptions
+      - can_run
+      - columns
+      - counts
+      - created_at
+      - created_by
+      - error
+      - fields
+      - file_name
+      - finished_at
+      - groups
+      - id
+      - missing_required
+      - preview
+      - report
+      - sheet
+      - sheets
+      - status
+      - table_id
+      - table_label
+      - tables
+    ImportField:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+        required:
+          type: boolean
+      required:
+      - id
+      - label
+      - required
+      - type
+    ImportGroup:
+      type: object
+      properties:
+        kind:
+          type: string
+        group_key:
+          type: string
+        title:
+          type: string
+        severity:
+          type: string
+        open:
+          type: integer
+        total:
+          type: integer
+        choices:
+          type: array
+          items:
+            type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportItem'
+      required:
+      - choices
+      - group_key
+      - items
+      - kind
+      - open
+      - severity
+      - title
       - total
+    ImportItem:
+      type: object
+      description: Same shape as a review item; ``id`` is the item's fingerprint.
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        group_key:
+          type: string
+        message:
+          type: string
+        table_id:
+          type: string
+        field_id:
+          type: string
+        source_file:
+          type: string
+        source_sheet:
+          type: string
+        source_row:
+          type:
+          - integer
+          - 'null'
+        choices:
+          type: array
+          items:
+            type: string
+        payload:
+          type: object
+          additionalProperties: {}
+        undoable:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/ReviewItemStatusEnum'
+        resolution:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+      required:
+      - choices
+      - field_id
+      - group_key
+      - id
+      - kind
+      - message
+      - payload
+      - resolution
+      - severity
+      - source_file
+      - source_row
+      - source_sheet
+      - status
+      - table_id
+      - undoable
+    ImportList:
+      type: object
+      properties:
+        imports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportSummary'
+        setup:
+          oneOf:
+          - $ref: '#/components/schemas/SetupImport'
+          - type: 'null'
+      required:
+      - imports
+      - setup
+    ImportPreview:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportPreviewRow'
+    ImportPreviewRow:
+      type: object
+      properties:
+        row:
+          type: integer
+        cells:
+          type: array
+          items:
+            type: string
+        state:
+          $ref: '#/components/schemas/ImportPreviewRowStateEnum'
+      required:
+      - cells
+      - row
+      - state
+    ImportPreviewRowStateEnum:
+      enum:
+      - ready
+      - check
+      - skip
+      - duplicate
       type: string
       description: |-
-        * `count` - count
-        * `total` - total
+        * `ready` - ready
+        * `check` - check
+        * `skip` - skip
+        * `duplicate` - duplicate
+    ImportProblem:
+      type: object
+      properties:
+        row:
+          type:
+          - integer
+          - 'null'
+        table:
+          type: string
+        message:
+          type: string
+      required:
+      - message
+      - row
+      - table
+    ImportReport:
+      type: object
+      properties:
+        tables:
+          type: object
+          additionalProperties:
+            type: integer
+        added:
+          type: integer
+        new_linked:
+          type: integer
+        duplicates:
+          type: integer
+        skipped:
+          type: integer
+        rows:
+          type: integer
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportProblem'
+      required:
+      - added
+      - duplicates
+      - new_linked
+      - problems
+      - rows
+      - skipped
+      - tables
+    ImportSheet:
+      type: object
+      properties:
+        name:
+          type: string
+        row_count:
+          type: integer
+      required:
+      - name
+      - row_count
+    ImportStatusEnum:
+      enum:
+      - draft
+      - queued
+      - running
+      - done
+      - failed
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `queued` - Queued
+        * `running` - Importing
+        * `done` - Done
+        * `failed` - Failed
+    ImportSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ImportStatusEnum'
+        file_name:
+          type: string
+        sheet:
+          type: string
+        table_id:
+          type: string
+        table_label:
+          type: string
+          readOnly: true
+        counts:
+          allOf:
+          - $ref: '#/components/schemas/ImportCounts'
+          readOnly: true
+        report:
+          oneOf:
+          - $ref: '#/components/schemas/ImportReport'
+          - type: 'null'
+          readOnly: true
+        error:
+          type: string
+        created_by:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - counts
+      - created_at
+      - created_by
+      - error
+      - file_name
+      - finished_at
+      - id
+      - report
+      - sheet
+      - status
+      - table_id
+      - table_label
+    ImportTableChoice:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+      required:
+      - id
+      - label
+    Insight:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/InsightKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        sentence:
+          type: string
+          readOnly: true
+        phrased:
+          type: boolean
+          readOnly: true
+        numbers:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/InsightNumber'
+        headline:
+          type: string
+          readOnly: true
+        query:
+          readOnly: true
+        link:
+          oneOf:
+          - $ref: '#/components/schemas/InsightLink'
+          - type: 'null'
+        chart:
+          oneOf:
+          - $ref: '#/components/schemas/InsightChart'
+          - type: 'null'
+        why:
+          type: string
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - chart
+      - headline
+      - id
+      - kind
+      - link
+      - numbers
+      - phrased
+      - query
+      - sentence
+      - title
+      - updated_at
+      - why
+    InsightChart:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/InsightChartKindEnum'
+        type:
+          type: string
+        currency:
+          type:
+          - string
+          - 'null'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightPoint'
+      required:
+      - currency
+      - kind
+      - points
+      - type
+    InsightChartKindEnum:
+      enum:
+      - line
+      - bar
+      type: string
+      description: |-
+        * `line` - line
+        * `bar` - bar
+    InsightKindEnum:
+      enum:
+      - period_change
+      - top_mover
+      - debtors
+      - low_stock
+      - concentration
+      type: string
+      description: |-
+        * `period_change` - Change on last period
+        * `top_mover` - Top mover
+        * `debtors` - Who owes you
+        * `low_stock` - Low stock
+        * `concentration` - Sales concentration
+    InsightLink:
+      type: object
+      properties:
+        table:
+          type: string
+          description: The table key to open.
+        filter:
+          description: '{"all": [...]} table filters.'
+        ordering:
+          type: string
+      required:
+      - table
+    InsightNumber:
+      type: object
+      properties:
+        value:
+          description: A decimal string for money, a whole number for counts.
+        type:
+          type: string
+          description: money, count, percent, days or quantity.
+        currency:
+          type:
+          - string
+          - 'null'
+        text:
+          type: string
+          description: How the number reads in the sentence.
+      required:
+      - currency
+      - text
+      - type
+      - value
+    InsightPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+      required:
+      - label
+      - value
+    Invitation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        table_access:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        invited_by:
+          type:
+          - string
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+      required:
+      - created_at
+      - email
+      - expired
+      - expires_at
+      - id
+      - invited_by
+      - role
+      - table_access
+    InvitationPreview:
+      type: object
+      properties:
+        workspace_name:
+          type: string
+        invited_by:
+          type:
+          - string
+          - 'null'
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        expired:
+          type: boolean
+      required:
+      - email
+      - expired
+      - invited_by
+      - role
+      - workspace_name
+    InviteRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        role:
+          $ref: '#/components/schemas/InviteRoleEnum'
+        table_access:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+            minLength: 1
+          description: Table IDs an editor or viewer may see; null for every table.
+      required:
+      - email
+      - role
+    InviteRoleEnum:
+      enum:
+      - admin
+      - editor
+      - viewer
+      type: string
+      description: |-
+        * `admin` - admin
+        * `editor` - editor
+        * `viewer` - viewer
+    Kpi:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        value:
+          $ref: '#/components/schemas/InsightNumber'
+        previous:
+          oneOf:
+          - $ref: '#/components/schemas/InsightNumber'
+          - type: 'null'
+        change:
+          type:
+          - string
+          - 'null'
+          description: Percent change, one decimal.
+        compared_with:
+          type:
+          - string
+          - 'null'
+        link:
+          oneOf:
+          - $ref: '#/components/schemas/InsightLink'
+          - type: 'null'
+      required:
+      - change
+      - compared_with
+      - key
+      - label
+      - link
+      - previous
+      - value
     LogicalType:
       enum:
       - text
@@ -1481,6 +3962,91 @@ components:
           type: array
           items:
             type: integer
+    Member:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: The membership ID.
+        user_id:
+          type: integer
+        name:
+          type: string
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        table_access:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        joined_at:
+          type: string
+          format: date-time
+        is_you:
+          type: boolean
+      required:
+      - email
+      - id
+      - is_you
+      - joined_at
+      - name
+      - role
+      - table_access
+      - user_id
+    Members:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invitation'
+      required:
+      - invitations
+      - members
+    Movement:
+      additionalProperties: false
+      description: |-
+        Records in another table that move a balance: each links here through ``via`` (a
+        reference field on that table) and moves it by ``amount`` (a number on that table).
+      properties:
+        via:
+          pattern: ^fld_[a-z0-9_]{3,48}$
+          title: Via
+          type: string
+        amount:
+          pattern: ^fld_[a-z0-9_]{3,48}$
+          title: Amount
+          type: string
+        then:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Then
+        where:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Where
+      required:
+      - via
+      - amount
+      title: Movement
+      type: object
     Notification:
       type: object
       properties:
@@ -1544,12 +4110,16 @@ components:
       required:
       - profile
       - workspace
-    OriginEnum:
+    OutcomeEnum:
       enum:
-      - manual
-      - ai
-      - import
+      - answer
+      - clarify
+      - cannot_answer
       type: string
+      description: |-
+        * `answer` - answer
+        * `clarify` - clarify
+        * `cannot_answer` - cannot_answer
     PatchedBusinessProfileRequest:
       type: object
       properties:
@@ -1576,6 +4146,34 @@ components:
         consent:
           type: boolean
           writeOnly: true
+    PatchedImportUpdateRequest:
+      type: object
+      properties:
+        sheet:
+          type: string
+          minLength: 1
+          maxLength: 255
+        table_id:
+          type: string
+          minLength: 1
+          maxLength: 60
+        columns:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 60
+    PatchedMemberUpdateRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/InviteRoleEnum'
+        table_access:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+            minLength: 1
     PatchedRecordUpdateRequest:
       type: object
       properties:
@@ -1593,6 +4191,31 @@ components:
             dates are "YYYY-MM-DD", datetimes are ISO 8601 in UTC, and a reference
             field holds the linked record's ID. Only the fields sent change; null
             clears a field.
+    PatchedReportRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        query:
+          description: The query AST (see the query endpoint).
+        date_field:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: '{"field": "fld_x", "via": [...]}: the date the date range
+            applies to.'
+        default_period:
+          $ref: '#/components/schemas/PeriodEnum'
+        chart:
+          $ref: '#/components/schemas/ChartEnum'
+        pinned:
+          type: boolean
+          description: Shown on Home.
     PatchedSourceFileUpdateRequest:
       type: object
       properties:
@@ -1602,6 +4225,73 @@ components:
             type: string
             minLength: 1
           maxItems: 100
+    PatchedWorkspaceUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+    Period:
+      type: object
+      properties:
+        name:
+          type: string
+        start:
+          type:
+          - string
+          - 'null'
+          format: date
+        end:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Inclusive.
+      required:
+      - end
+      - name
+      - start
+    PeriodEnum:
+      enum:
+      - all
+      - today
+      - this_week
+      - last_week
+      - this_month
+      - last_month
+      - this_quarter
+      - last_quarter
+      - this_year
+      - last_year
+      - last_7_days
+      - last_30_days
+      - last_90_days
+      - last_365_days
+      - custom
+      type: string
+      description: |-
+        * `all` - all
+        * `today` - today
+        * `this_week` - this_week
+        * `last_week` - last_week
+        * `this_month` - this_month
+        * `last_month` - last_month
+        * `this_quarter` - this_quarter
+        * `last_quarter` - last_quarter
+        * `this_year` - this_year
+        * `last_year` - last_year
+        * `last_7_days` - last_7_days
+        * `last_30_days` - last_30_days
+        * `last_90_days` - last_90_days
+        * `last_365_days` - last_365_days
+        * `custom` - custom
     Problem:
       type: object
       properties:
@@ -1619,7 +4309,7 @@ components:
       properties:
         origin:
           allOf:
-          - $ref: '#/components/schemas/OriginEnum'
+          - $ref: '#/components/schemas/ProvenanceOriginEnum'
           default: manual
           title: Origin
         source_file:
@@ -1645,6 +4335,106 @@ components:
           title: Note
       title: Provenance
       type: object
+    ProvenanceOriginEnum:
+      enum:
+      - manual
+      - ai
+      - import
+      type: string
+    QueryColumn:
+      type: object
+      properties:
+        key:
+          type: string
+          description: g0.. for groups, m0.. for measures, s0.. fields, r0.. related
+            columns.
+        label:
+          type: string
+        role:
+          $ref: '#/components/schemas/QueryColumnRoleEnum'
+        type:
+          type: string
+          description: A logical type, or money, count, period (a date bucket) or
+            reference.
+        field_id:
+          type:
+          - string
+          - 'null'
+        table_id:
+          type:
+          - string
+          - 'null'
+        currency:
+          type:
+          - string
+          - 'null'
+        scale:
+          type:
+          - integer
+          - 'null'
+        bucket:
+          type:
+          - string
+          - 'null'
+        agg:
+          type:
+          - string
+          - 'null'
+      required:
+      - agg
+      - bucket
+      - currency
+      - field_id
+      - key
+      - label
+      - role
+      - scale
+      - table_id
+      - type
+    QueryColumnRoleEnum:
+      enum:
+      - dimension
+      - measure
+      - field
+      type: string
+      description: |-
+        * `dimension` - dimension
+        * `measure` - measure
+        * `field` - field
+    QueryRequestRequest:
+      type: object
+      properties:
+        query:
+          description: 'A query AST (spec section 10): table, where, select or group_by
+            and measures, related, order_by, limit. Fields are SSD field IDs; via
+            follows links; related reaches the records of another table that belong
+            to each record.'
+      required:
+      - query
+    QueryResult:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryColumn'
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: One object per row keyed by column key (plus id for record
+            lists). Money and decimals are strings; references are {id, title}.
+        truncated:
+          type: boolean
+          description: True when more rows matched than limit.
+        query:
+          description: The query as understood, with defaults removed.
+      required:
+      - columns
+      - query
+      - rows
+      - truncated
     Readiness:
       type: object
       properties:
@@ -1671,7 +4461,7 @@ components:
       description: A count check (rows in the file vs records) or a money total check.
       properties:
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/ReconciliationKindEnum'
         table_id:
           type: string
         label:
@@ -1713,6 +4503,14 @@ components:
       - sheet
       - source
       - table_id
+    ReconciliationKindEnum:
+      enum:
+      - count
+      - total
+      type: string
+      description: |-
+        * `count` - count
+        * `total` - total
     Record:
       type: object
       properties:
@@ -1746,10 +4544,15 @@ components:
         updated_at:
           type: string
           format: date-time
+        needs_check:
+          type: boolean
+          readOnly: true
+          description: True while the record has an open Needs check flag (from activation).
       required:
       - created_at
       - created_by
       - id
+      - needs_check
       - schema_version
       - table_id
       - updated_at
@@ -1802,6 +4605,96 @@ components:
           description: Every record removed, including any removed by a cascade.
       required:
       - deleted
+    RecordDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        table_id:
+          type: string
+        version:
+          type: integer
+          description: Send this back when editing the record.
+        schema_version:
+          type: integer
+          description: The schema version the record was last written against.
+        values:
+          type: object
+          additionalProperties:
+            oneOf:
+            - {}
+            - type: 'null'
+          description: Values keyed by SSD field ID. Decimals are strings ("1500.00"),
+            dates are "YYYY-MM-DD", datetimes are ISO 8601 in UTC, and a reference
+            field holds the linked record's ID.
+        created_by:
+          type:
+          - integer
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        needs_check:
+          type: boolean
+          readOnly: true
+          description: True while the record has an open Needs check flag (from activation).
+        flags:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordFlag'
+          description: Open flags, such as Needs check.
+        origin:
+          oneOf:
+          - $ref: '#/components/schemas/RecordOrigin'
+          - type: 'null'
+          description: The file and rows an imported record came from.
+      required:
+      - created_at
+      - created_by
+      - flags
+      - id
+      - needs_check
+      - origin
+      - schema_version
+      - table_id
+      - updated_at
+      - values
+      - version
+    RecordFlag:
+      type: object
+      properties:
+        kind:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - kind
+      - reasons
+    RecordOrigin:
+      type: object
+      properties:
+        source_file:
+          type: string
+        source_sheet:
+          type: string
+        source_rows:
+          type: array
+          items:
+            type: integer
+      required:
+      - source_file
+      - source_rows
+      - source_sheet
     RecordPage:
       type: object
       properties:
@@ -1829,6 +4722,24 @@ components:
       - next
       - previous
       - results
+    RecordPreview:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties: {}
+          description: What has been typed so far, keyed by field ID.
+      required:
+      - values
+    RecordPreviewRequest:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties: {}
+          description: What has been typed so far, keyed by field ID.
+      required:
+      - values
     Relationship:
       additionalProperties: false
       description: |-
@@ -1874,6 +4785,10 @@ components:
           minLength: 1
           title: Description
           type: string
+        lines:
+          default: false
+          title: Lines
+          type: boolean
       required:
       - id
       - from_table
@@ -1883,6 +4798,119 @@ components:
       - description
       title: Relationship
       type: object
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        query:
+          description: The query AST (see the query endpoint).
+        date_field:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: '{"field": "fld_x", "via": [...]}: the date the date range
+            applies to.'
+        default_period:
+          $ref: '#/components/schemas/PeriodEnum'
+        chart:
+          $ref: '#/components/schemas/ChartEnum'
+        starter_key:
+          type: string
+          readOnly: true
+        pinned:
+          type: boolean
+          description: Shown on Home.
+        schema_version:
+          type: integer
+          readOnly: true
+        created_by:
+          type:
+          - integer
+          - 'null'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - id
+      - query
+      - schema_version
+      - starter_key
+      - title
+      - updated_at
+    ReportRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        query:
+          description: The query AST (see the query endpoint).
+        date_field:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: '{"field": "fld_x", "via": [...]}: the date the date range
+            applies to.'
+        default_period:
+          $ref: '#/components/schemas/PeriodEnum'
+        chart:
+          $ref: '#/components/schemas/ChartEnum'
+        pinned:
+          type: boolean
+          description: Shown on Home.
+      required:
+      - query
+      - title
+    ReportRun:
+      type: object
+      properties:
+        report:
+          $ref: '#/components/schemas/Report'
+        period:
+          $ref: '#/components/schemas/Period'
+        previous_period:
+          oneOf:
+          - $ref: '#/components/schemas/Period'
+          - type: 'null'
+        result:
+          $ref: '#/components/schemas/QueryResult'
+        totals:
+          oneOf:
+          - $ref: '#/components/schemas/QueryResult'
+          - type: 'null'
+          description: The measures over the whole period (the KPI row).
+        previous_totals:
+          oneOf:
+          - $ref: '#/components/schemas/QueryResult'
+          - type: 'null'
+      required:
+      - period
+      - previous_period
+      - previous_totals
+      - report
+      - result
+      - totals
     ResolveRequest:
       type: object
       properties:
@@ -2162,6 +5190,139 @@ components:
         * `admin` - Admin
         * `editor` - Editor
         * `viewer` - Viewer
+    Rule:
+      additionalProperties: false
+      description: |-
+        How a worked-out field gets its value (ADR-32). The expression language is in
+        ``rules.py``; the SSD checks every field and link a rule names.
+
+        * ``fill``: worked out once, when the record is saved, from this record and the records
+          it links to (a unit price from the product, a tier chosen by a condition). The value
+          is then kept, so later price changes never move old records; people allowed to can
+          change it.
+        * ``formula``: worked out live from this record and the records it links to (a line
+          total). Never typed in.
+        * ``total``: worked out live across the records in another table that link here through
+          ``via`` (a product's units sold, a customer's lifetime spend), optionally only those
+          matching ``where``. Never typed in.
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/RuleKindEnum'
+          title: Kind
+        expr:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Expr
+        via:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Via
+        then:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Then
+        agg:
+          anyOf:
+          - enum:
+            - sum
+            - count
+            - avg
+            - min
+            - max
+            - latest
+            type: string
+          - type: 'null'
+          default: null
+          title: Agg
+        of:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Of
+        order_by:
+          anyOf:
+          - pattern: ^fld_[a-z0-9_]{3,48}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Order By
+        where:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          title: Where
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/RuleOriginEnum'
+          default: manual
+          title: Origin
+      required:
+      - kind
+      title: Rule
+      type: object
+    RuleKindEnum:
+      enum:
+      - fill
+      - formula
+      - total
+      type: string
+    RuleOriginEnum:
+      enum:
+      - formula
+      - data
+      - ai
+      - manual
+      type: string
+    RulePreview:
+      type: object
+      properties:
+        words:
+          type: string
+        kind:
+          type: string
+      required:
+      - kind
+      - words
+    RuleWriteRequest:
+      type: object
+      properties:
+        formula:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - formula
+    RunRequestRequest:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/PeriodEnum'
+        start:
+          type: string
+          format: date
+          description: For period=custom.
+        end:
+          type: string
+          format: date
+          description: For period=custom, inclusive.
+        compare:
+          type: boolean
+          default: false
+          description: Also total the period before.
     SSD:
       additionalProperties: false
       description: A complete Syntropy Schema Definition document.
@@ -2241,6 +5402,25 @@ components:
       required:
       - authenticated
       - user
+    SetupImport:
+      type: object
+      properties:
+        files:
+          type: array
+          items:
+            type: string
+        records:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+      required:
+      - at
+      - by
+      - files
+      - records
     SeverityEnum:
       enum:
       - must_decide
@@ -2297,6 +5477,13 @@ components:
         * `2_5` - 2_5
         * `6_20` - 6_20
         * `20_plus` - 20_plus
+    SnoozeRequest:
+      type: object
+      properties:
+        days:
+          allOf:
+          - $ref: '#/components/schemas/DaysEnum'
+          default: 7
     SourceFile:
       type: object
       properties:
@@ -2396,7 +5583,7 @@ components:
         label:
           type: string
         state:
-          $ref: '#/components/schemas/StateEnum'
+          $ref: '#/components/schemas/StageStateEnum'
         message:
           type: string
       required:
@@ -2418,7 +5605,7 @@ components:
         * `checking` - Checking the design
         * `matching` - Matching your records
         * `ready` - Ready for your review
-    StateEnum:
+    StageStateEnum:
       enum:
       - waiting
       - running
@@ -2686,6 +5873,9 @@ components:
           type: string
         record_count:
           type: integer
+        needs_check_count:
+          type: integer
+          description: Records with an open Needs check.
         last_updated:
           type:
           - string
@@ -2693,6 +5883,7 @@ components:
           format: date-time
       required:
       - last_updated
+      - needs_check_count
       - record_count
       - table_id
     Transform:
@@ -2720,6 +5911,24 @@ components:
           format: binary
       required:
       - file
+    UsageLine:
+      type: object
+      properties:
+        purpose:
+          type: string
+        label:
+          type: string
+        calls:
+          type: integer
+        cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+      required:
+      - calls
+      - cost_usd
+      - label
+      - purpose
     User:
       type: object
       properties:
@@ -2777,6 +5986,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/RoleEnum'
           readOnly: true
+        table_access:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          readOnly: true
+          description: The tables you can see, or null for every table.
         created_at:
           type: string
           format: date-time
@@ -2790,6 +6007,7 @@ components:
       - role
       - slug
       - status
+      - table_access
       - timezone
     WorkspaceCreateRequest:
       type: object

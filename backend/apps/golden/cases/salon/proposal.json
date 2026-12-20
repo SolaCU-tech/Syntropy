@@ -1,0 +1,244 @@
+{
+ "abstain": false,
+ "business_summary": "A hair and beauty salon that books clients for services with its stylists and records what each appointment cost and how it was paid.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Services",
+   "source_file": "services.csv",
+   "source_sheet": "services",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Service",
+     "kind": "text",
+     "source_column": "Service",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Category",
+     "kind": "enum",
+     "source_column": "Category",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Hair",
+      "Barbing",
+      "Nails",
+      "Makeup"
+     ]
+    },
+    {
+     "label": "Price",
+     "kind": "money",
+     "source_column": "Price",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Duration (mins)",
+     "kind": "integer",
+     "source_column": "Duration (mins)",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "scissors"
+  },
+  {
+   "label": "Stylists",
+   "source_file": "stylists.csv",
+   "source_sheet": "stylists",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Stylist",
+     "kind": "text",
+     "source_column": "Stylist",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Phone",
+     "kind": "text",
+     "source_column": "Phone",
+     "required": false,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Commission",
+     "kind": "decimal",
+     "source_column": "Commission",
+     "required": false,
+     "unique": false,
+     "role": null
+    }
+   ],
+   "icon": "user-round"
+  },
+  {
+   "label": "Clients",
+   "source_file": "appointments.csv",
+   "source_sheet": "appointments",
+   "one_record_per": "distinct_title",
+   "icon": "user",
+   "fields": [
+    {
+     "label": "Client",
+     "kind": "text",
+     "source_column": "Client",
+     "required": true,
+     "unique": false,
+     "role": "title"
+    },
+    {
+     "label": "Visits",
+     "kind": "integer",
+     "source_column": null,
+     "required": false,
+     "unique": false,
+     "role": null,
+     "worked_out": "=COUNTIFS(Appointments![Client], [Client])"
+    },
+    {
+     "label": "Total spent",
+     "kind": "money",
+     "source_column": null,
+     "required": false,
+     "unique": false,
+     "role": "money",
+     "worked_out": "=SUMIFS(Appointments![Total], Appointments![Client], [Client], Appointments![Status], \"Done\")"
+    }
+   ]
+  },
+  {
+   "label": "Appointments",
+   "source_file": "appointments.csv",
+   "source_sheet": "appointments",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Date",
+     "kind": "date",
+     "source_column": "Date",
+     "required": true,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Client",
+     "kind": "link",
+     "source_column": "Client",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Kemi Bankole",
+      "Ivie Osa",
+      "Dami Bello",
+      "Chioma Eze",
+      "Ada Lawal",
+      "Funke Ade"
+     ],
+     "links_to": "Clients",
+     "link_sentence": "Each appointment is for one client"
+    },
+    {
+     "label": "Service",
+     "kind": "link",
+     "source_column": "Service",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Barbing & lining",
+      "Gel manicure",
+      "Full face makeup",
+      "Knotless braids (medium)",
+      "Pedicure",
+      "Wash & set"
+     ],
+     "links_to": "Services",
+     "link_sentence": "Each appointment is for one service"
+    },
+    {
+     "label": "Stylist",
+     "kind": "link",
+     "source_column": "Stylist",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Ahmed",
+      "Blessing",
+      "Kiki",
+      "Tolu"
+     ],
+     "links_to": "Stylists",
+     "link_sentence": "Each appointment is with one stylist"
+    },
+    {
+     "label": "Price",
+     "kind": "money",
+     "source_column": "Price",
+     "required": false,
+     "unique": false,
+     "role": "money",
+     "worked_out": "=XLOOKUP([Service], Services![Service], Services![Price])"
+    },
+    {
+     "label": "Discount",
+     "kind": "money",
+     "source_column": "Discount",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Total",
+     "kind": "money",
+     "source_column": "Total",
+     "required": false,
+     "unique": false,
+     "role": "money",
+     "worked_out": "=[Price]-[Discount]"
+    },
+    {
+     "label": "Paid by",
+     "kind": "enum",
+     "source_column": "Paid By",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Transfer",
+      "Cash",
+      "POS"
+     ]
+    },
+    {
+     "label": "Status",
+     "kind": "enum",
+     "source_column": "Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Done",
+      "Cancelled",
+      "No show"
+     ]
+    }
+   ],
+   "icon": "calendar"
+  }
+ ]
+}

@@ -19,7 +19,7 @@ from rest_framework.exceptions import ValidationError
 from .models import SourceFile
 from .parsing import UnreadableFile, file_kind, read_file
 from .pipeline import SourceInput
-from .profiling import profile_sheet, split_sheet
+from .profiling import profile_sheet, split_sheets
 
 
 def upload_storage():
@@ -32,7 +32,9 @@ def _safe_name(name: str) -> str:
     return cleaned[:120]
 
 
-def store_upload(workspace, user, uploaded) -> SourceFile:
+def store_upload(
+    workspace, user, uploaded, *, purpose: str = SourceFile.Purpose.ONBOARDING
+) -> SourceFile:
     """Validate, profile and store one uploaded file; return its SourceFile row."""
     name = (uploaded.name or "upload")[:255]
     kind = file_kind(name)
@@ -41,8 +43,13 @@ def store_upload(workspace, user, uploaded) -> SourceFile:
     if uploaded.size > settings.UPLOAD_MAX_BYTES:
         limit = settings.UPLOAD_MAX_BYTES // (1024 * 1024)
         raise ValidationError({"file": [f"This file is too large. The limit is {limit} MB."]})
-    if SourceFile.objects.filter(workspace=workspace).count() >= settings.UPLOAD_MAX_FILES:
-        raise ValidationError({"file": [f"You can add up to {settings.UPLOAD_MAX_FILES} files."]})
+    limit = (
+        settings.IMPORT_MAX_FILES
+        if purpose == SourceFile.Purpose.IMPORT
+        else settings.UPLOAD_MAX_FILES
+    )
+    if SourceFile.objects.filter(workspace=workspace, purpose=purpose).count() >= limit:
+        raise ValidationError({"file": [f"You can add up to {limit} files."]})
     data = uploaded.read()
     digest = hashlib.sha256(data).hexdigest()
     existing = SourceFile.objects.filter(workspace=workspace, sha256=digest).first()
@@ -52,7 +59,7 @@ def store_upload(workspace, user, uploaded) -> SourceFile:
     profile: list[dict] = []
     status, error = SourceFile.Status.READY, ""
     try:
-        sheets = [split_sheet(s) for s in read_file(name, data)]
+        sheets = split_sheets(read_file(name, data))
         profile = [profile_sheet(s) for s in sheets]
     except UnreadableFile as exc:
         status, error = SourceFile.Status.UNREADABLE, str(exc)
@@ -68,6 +75,7 @@ def store_upload(workspace, user, uploaded) -> SourceFile:
             return SourceFile.objects.create(
                 workspace=workspace,
                 uploaded_by=user,
+                purpose=purpose,
                 name=name,
                 kind=kind,
                 size=len(data),
@@ -96,6 +104,6 @@ def load_source(source: SourceFile) -> SourceInput:
     """Read a stored file back and split its included sheets (for generation and mapping)."""
     with upload_storage().open(source.storage_key, "rb") as handle:
         data = handle.read()
-    sheets = [split_sheet(s) for s in read_file(source.name, data)]
+    sheets = split_sheets(read_file(source.name, data))
     included = set(source.included_sheets)
     return SourceInput(file=source.name, sheets=[s for s in sheets if s.name in included])

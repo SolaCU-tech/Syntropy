@@ -32,6 +32,53 @@ class DataRow:
 
 
 @dataclass
+class SheetFormula:
+    text: str  # as written, e.g. "=G2*H2"
+    row: int  # 1-based sheet row the text was written for
+    count: int  # data rows with a formula in this column
+    # Every row's formula (1-based sheet row -> text), and whether they differ from row to
+    # row beyond pointing at their own row ("=18*F2" on one row, "=14*F3" on the next).
+    per_row: dict[int, str] = field(default_factory=dict)
+    varies: bool = False
+
+
+_CELL = re.compile(r"(?<![A-Za-z_\d.$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\d(])")
+
+
+def formula_shape(text: str, row: int) -> str:
+    """A formula with this row's own references made relative, so the same formula copied
+    down a column has one shape: "=G2*H2" on row 2 and "=G3*H3" on row 3 are alike."""
+    parts = re.split(r'("(?:[^"]|"")*")', text)
+
+    def relative(m: re.Match) -> str:
+        if m.group(3):
+            return m.group(0)
+        return f"{m.group(1)}{m.group(2)}R[{int(m.group(4)) - row}]"
+
+    return "".join(p if p.startswith('"') else _CELL.sub(relative, p) for p in parts)
+
+
+def split_sheets(raws: list[RawSheet]) -> list["SheetData"]:
+    """Split every sheet of a file, then work out formula cells the file saved no result
+    for (ADR-32), so every later step sees the values the spreadsheet would show."""
+    from .formula_cells import work_out_formula_cells
+
+    sheets = [split_sheet(r) for r in raws]
+    work_out_formula_cells(sheets)
+    return sheets
+
+
+def column_letter(index: int) -> str:
+    """0-based column index to its spreadsheet letters: 0 -> A, 27 -> AB."""
+    letters = ""
+    index += 1
+    while index:
+        index, rest = divmod(index - 1, 26)
+        letters = chr(65 + rest) + letters
+    return letters
+
+
+@dataclass
 class SheetData:
     """A sheet split into its header, data rows and the rows set aside."""
 
@@ -43,6 +90,10 @@ class SheetData:
     blank_rows: int = 0
     empty_columns: list[str] = field(default_factory=list)
     truncated: bool = False
+    # Spreadsheet column letters ("G") to header, and each header's first formula with how
+    # many data rows have one (ADR-32). Formulas are text, never run.
+    letters: dict[str, str] = field(default_factory=dict)
+    formulas: dict[str, "SheetFormula"] = field(default_factory=dict)
 
     def column_index(self, header: str) -> int | None:
         wanted = cells.normalize_key(header)
@@ -112,6 +163,7 @@ def split_sheet(raw: RawSheet) -> SheetData:
     sheet = SheetData(
         name=raw.name, header_row=header_index + 1, headers=headers, truncated=raw.truncated
     )
+    sheet.letters = {column_letter(i): h for i, h in enumerate(headers)}
     for offset, row in enumerate(raw.rows[header_index + 1 :]):
         number = header_index + 2 + offset
         padded = [*row, *([""] * (width - len(row)))]
@@ -121,6 +173,18 @@ def split_sheet(raw: RawSheet) -> SheetData:
             sheet.totals_rows.append(DataRow(number, padded))
         else:
             sheet.rows.append(DataRow(number, padded))
+    # A column's formula is the one on its data rows: a TOTAL row's =SUM(H4:H123) is not
+    # how each row is worked out, and a column with no other formula has none.
+    totals = {r.number for r in sheet.totals_rows}
+    for c, samples in raw.formulas.items():
+        data = [(r, text) for r, text in samples if r > header_index and r + 1 not in totals]
+        if c < len(headers) and data:
+            r, text = data[0]
+            per_row = {row + 1: t for row, t in data}
+            shapes = {formula_shape(t, row) for row, t in per_row.items()}
+            sheet.formulas[headers[c]] = SheetFormula(
+                text, r + 1, len(data), per_row, len(shapes) > 1
+            )
 
     # Drop columns with neither a real header nor any values.
     keep = [

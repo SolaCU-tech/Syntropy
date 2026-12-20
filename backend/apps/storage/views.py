@@ -6,17 +6,18 @@ record store, which is bound to the resolved workspace. Paths follow spec sectio
 
 from django.db.models import Count, Max
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.exceptions import ErrorSerializer
+from apps.query.compiler import titles_readable
 from apps.tenancy.api import WorkspaceScopedAPIView
 from apps.tenancy.permissions import Action
-from apps.tenancy.resolver import WorkspacePermissionDenied
+from apps.tenancy.resolver import TableNotFound, WorkspacePermissionDenied
 
-from . import errors
+from . import errors, fills, flags
 from .filters import (
     FilterError,
     apply_filters,
@@ -31,6 +32,9 @@ from .serializers import (
     RecordCreateSerializer,
     RecordDeletedSerializer,
     RecordDeleteQuerySerializer,
+    RecordDetailSerializer,
+    RecordFlagSerializer,
+    RecordOriginSerializer,
     RecordPageSerializer,
     RecordSerializer,
     RecordUpdateSerializer,
@@ -94,6 +98,10 @@ class _RecordView(StorageErrorMixin, WorkspaceScopedAPIView):
     def required_action(self) -> Action:  # type: ignore[override]
         return self._actions.get(self.request.method, Action.VIEW_WORKSPACE)
 
+    def initial(self, request: Request, *args, **kwargs) -> None:
+        super().initial(request, *args, **kwargs)
+        self.workspace_context.require_table(kwargs["table_id"])
+
     @property
     def store(self) -> JsonbRecordStore:
         return get_record_store(self.workspace_context.workspace)
@@ -119,6 +127,9 @@ class RecordListView(_RecordView):
                 str,
                 description="A field ID, created_at or updated_at; prefix - for descending.",
             ),
+            OpenApiParameter(
+                "needs_check", bool, description="true: only records flagged Needs check."
+            ),
         ],
         responses={200: RecordPageSerializer, 400: _ERROR, 404: _ERROR},
     )
@@ -130,11 +141,16 @@ class RecordListView(_RecordView):
             store.schema, table, qs, parse_filter_param(request.query_params.get("filter"))
         )
         qs = apply_search(table, qs, request.query_params.get("search"))
-        qs = apply_ordering(table, qs, request.query_params.get("ordering"))
+        qs = apply_ordering(table, qs, request.query_params.get("ordering"), store.schema)
+        if request.query_params.get("needs_check") in ("true", "1"):
+            qs = flags.only_flagged(store.workspace, qs)
         paginator = RecordPagination()
         page = paginator.paginate_queryset(qs, request, view=self)
         records = store.hydrate(table_id, page)
-        return paginator.get_paginated_response(RecordSerializer(records, many=True).data)
+        context = {"flagged": flags.flagged_ids(store.workspace, [r.id for r in records])}
+        return paginator.get_paginated_response(
+            RecordSerializer(records, many=True, context=context).data
+        )
 
     @extend_schema(
         operation_id="records_create",
@@ -153,12 +169,37 @@ class RecordListView(_RecordView):
         return Response(RecordSerializer(record).data, status=status.HTTP_201_CREATED)
 
 
+class RecordPreviewSerializer(serializers.Serializer):
+    values = serializers.DictField(help_text="What has been typed so far, keyed by field ID.")
+
+
+class RecordPreviewView(_RecordView):
+    """Worked-out values (ADR-32) for a record being typed in, for the form to show."""
+
+    @extend_schema(
+        operation_id="records_preview",
+        request=RecordPreviewSerializer,
+        responses={200: RecordPreviewSerializer, 404: _ERROR},
+    )
+    def post(self, request: Request, workspace_id: str, table_id: str) -> Response:
+        body = RecordPreviewSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        store = self.store
+        table = store.schema.table(table_id)
+        shown = fills.preview(
+            store.workspace, store.schema.ssd, table, body.validated_data["values"]
+        )
+        return Response({"values": shown})
+
+
 class RecordDetailView(_RecordView):
     """Read, edit or delete one record."""
 
-    @extend_schema(operation_id="records_retrieve", responses={200: RecordSerializer, 404: _ERROR})
+    @extend_schema(
+        operation_id="records_retrieve", responses={200: RecordDetailSerializer, 404: _ERROR}
+    )
     def get(self, request: Request, workspace_id: str, table_id: str, record_id) -> Response:
-        return Response(RecordSerializer(self.store.get(table_id, record_id)).data)
+        return Response(detail_body(self.store, table_id, record_id))
 
     @extend_schema(
         operation_id="records_partial_update",
@@ -209,6 +250,35 @@ class RecordDetailView(_RecordView):
         return Response({"deleted": [str(d) for d in deleted]})
 
 
+def detail_body(store: JsonbRecordStore, table_id: str, record_id) -> dict:
+    """A record with its open flags and origin (RecordDetailSerializer's shape)."""
+    record = store.get(table_id, record_id)
+    open_flags = flags.record_flags(store.workspace, record.id)
+    origin = flags.record_origin(store.workspace, record.id)
+    context = {"flagged": {record.id} if open_flags else set()}
+    body = dict(RecordSerializer(record, context=context).data)
+    body["flags"] = RecordFlagSerializer(open_flags, many=True).data
+    body["origin"] = RecordOriginSerializer(origin).data if origin else None
+    return body
+
+
+class RecordCheckView(_RecordView):
+    """ "Mark as checked": close the record's Needs check flag."""
+
+    _actions = {"POST": Action.EDIT_RECORDS}
+
+    @extend_schema(
+        operation_id="records_mark_checked",
+        request=None,
+        responses={200: RecordDetailSerializer, 404: _ERROR},
+    )
+    def post(self, request: Request, workspace_id: str, table_id: str, record_id) -> Response:
+        store = self.store
+        record = store.get(table_id, record_id)
+        flags.resolve_flags(store.workspace, record.id, request.user)
+        return Response(detail_body(store, table_id, record_id))
+
+
 class TableSummaryView(StorageErrorMixin, WorkspaceScopedAPIView):
     """Record count and last change for every table in the active schema (Tables index)."""
 
@@ -221,13 +291,16 @@ class TableSummaryView(StorageErrorMixin, WorkspaceScopedAPIView):
             .values("table_id")
             .annotate(record_count=Count("id"), last_updated=Max("updated_at"))
         }
+        flagged = flags.flag_counts(store.workspace)
         body = [
             {
                 "table_id": t.id,
                 "record_count": stats.get(t.id, {}).get("record_count", 0),
+                "needs_check_count": flagged.get(t.id, 0),
                 "last_updated": stats.get(t.id, {}).get("last_updated"),
             }
             for t in store.schema.ssd.tables
+            if self.workspace_context.can_see_table(t.id)
         ]
         return Response(TableSummarySerializer(body, many=True).data)
 
@@ -249,6 +322,10 @@ class LookupView(StorageErrorMixin, WorkspaceScopedAPIView):
     def get(self, request: Request, workspace_id: str, table_id: str) -> Response:
         store = get_record_store(self.workspace_context.workspace)
         table = store.schema.table(table_id)
+        # Names of linked records (a sale's customer) are visible to members of the linking
+        # table, so link pickers work; the records themselves stay hidden.
+        if table.id not in titles_readable(store.schema.ssd, self.workspace_context.allowed_tables):
+            raise TableNotFound()
         try:
             limit = int(request.query_params.get("limit", 50))
         except ValueError:

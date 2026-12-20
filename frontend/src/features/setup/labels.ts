@@ -67,6 +67,12 @@ const CHOICES: Record<string, string> = {
   undo: 'Undo',
   day_first: 'Day first',
   month_first: 'Month first',
+  keep_first: 'Keep one per value (leave the repeats out)',
+  allow_repeats: 'Allow repeats',
+  add_record_number: 'Keep them all and give each its own number',
+  apply_rule: 'Use the rule',
+  keep_typed: 'Keep it typed in',
+  use_worked_out: "Use Syntropy's rule",
 }
 
 /** A plain-language button label for a choice; dates show how the first example reads. */
@@ -77,6 +83,7 @@ export function choiceLabel(choice: string, item?: ReviewItem): string {
     const reading = readings?.[choice]
     if (example && reading) return `${CHOICES[choice]}: ${example} is ${readableDate(reading)}`
   }
+  if (choice === 'undo' && item?.kind === 'worked_out') return 'Type it in instead'
   return CHOICES[choice] ?? choice.replace(/_/g, ' ')
 }
 

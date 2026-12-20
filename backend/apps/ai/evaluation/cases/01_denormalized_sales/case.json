@@ -38,6 +38,7 @@
   "gold_proposal": {
     "abstain": false,
     "business_summary": "A provisions shop that sells groceries to customers, some on credit.",
+    "left_out_sheets": [],
     "confidence": 0.9,
     "assumptions": ["Unit price is the product's usual price."],
     "tables": [

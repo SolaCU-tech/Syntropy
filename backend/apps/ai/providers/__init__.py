@@ -13,6 +13,7 @@ from .base import (
     ProviderError,
     ProviderRefused,
     RateLimited,
+    Truncated,
 )
 from .fake import FakeProvider
 
@@ -20,6 +21,7 @@ _override: LLMProvider | None = None
 
 __all__ = [
     "BadOutput",
+    "Truncated",
     "FakeProvider",
     "JsonRequest",
     "JsonResponse",
@@ -32,6 +34,14 @@ __all__ = [
 ]
 
 
+def _model(purpose: str) -> str:
+    if purpose in ("qa", "qa_investigate"):
+        return settings.AI_QA_MODEL
+    if purpose in ("ask", "insight_phrasing"):
+        return settings.AI_ASK_MODEL
+    return settings.AI_PROPOSAL_MODEL
+
+
 def get_provider(purpose: str) -> LLMProvider:
     """The provider for one purpose: the proposal and QA can use different models (ADR-05)."""
     if _override is not None:
@@ -40,19 +50,29 @@ def get_provider(purpose: str) -> LLMProvider:
     if name == "gemini":
         from .gemini import GeminiProvider
 
-        model = settings.AI_QA_MODEL if purpose == "qa" else settings.AI_PROPOSAL_MODEL
-        return GeminiProvider(api_key=settings.GEMINI_API_KEY, model=model)
+        return GeminiProvider(
+            api_key=settings.GEMINI_API_KEY,
+            model=_model(purpose),
+            timeout=settings.AI_REQUEST_TIMEOUT_SECONDS,
+        )
     if name == "groq":
         from .groq import GroqProvider
 
-        model = settings.AI_QA_MODEL if purpose == "qa" else settings.AI_PROPOSAL_MODEL
         return GroqProvider(
             api_key=settings.GROQ_API_KEY,
-            model=model,
+            model=_model(purpose),
             reasoning_effort=settings.GROQ_REASONING_EFFORT,
         )
     if name == "fake":
         return FakeProvider()
+    if name == "demo":
+        # The end-to-end demo journey: Ask answers come from the Ask evaluation set's gold
+        # queries (they fit the example retail workspace). Never in production.
+        if not settings.DEBUG:
+            raise ProviderError("AI_PROVIDER=demo only works with DJANGO_DEBUG=true.")
+        from apps.ai.evaluation.ask_eval import _gold_responder
+
+        return FakeProvider(_gold_responder, model="demo")
     raise ProviderError(f"Unknown AI_PROVIDER '{name}'")
 
 

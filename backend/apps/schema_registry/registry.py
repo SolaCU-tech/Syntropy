@@ -161,6 +161,15 @@ def publish(version: SchemaVersion, *, published_by=None) -> SchemaVersion:
         version.published_at = timezone.now()
         version.published_by = published_by
         version.save(update_fields=["status", "published_at", "published_by"])
+        from apps.audit.log import record
+
+        record(
+            version.workspace,
+            "schema_published",
+            f"Published structure version {version.number} ({len(ssd.tables)} tables)",
+            actor=published_by,
+            data={"version": version.number},
+        )
         return version
 
 

@@ -8,20 +8,19 @@ import { useToast } from '@/components/toast-context'
 import { useRouteTable } from '@/features/tables/useTable'
 import { useSSD, useWorkspace } from '@/features/workspace/context'
 import { changedValues } from '@/lib/form-schema'
-import { recordTitle, singularLabel } from '@/lib/ssd'
+import { recordTitle, singularLabel, valuesForEdit } from '@/lib/ssd'
 
 import { RecordForm } from './RecordForm'
 import { saveRecord, type SaveOutcome } from './save'
 
 /** Forms index: the default form for every table (custom forms come later). */
 export function FormsIndex() {
-  const ssd = useSSD()
-  const { workspace } = useWorkspace()
+  const { workspace, tables } = useWorkspace()
   return (
     <>
       <PageHeader title="Forms" description="Quick entry for your records. They work offline too." />
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {ssd.tables.map((table) => (
+        {tables.map((table) => (
           <li key={table.id}>
             <Link to={`/w/${workspace.slug}/forms/${table.key}`}>
               <Card className="flex items-center gap-3 p-4 hover:shadow-md">
@@ -58,6 +57,7 @@ function useSaveFeedback() {
 
 /** New record: /w/:slug/forms/:tableKey and /w/:slug/tables/:tableKey/new. */
 export function NewRecordPage() {
+  const toast = useToast()
   const ssd = useSSD()
   const table = useRouteTable()
   const { workspace, schemaVersion } = useWorkspace()
@@ -78,8 +78,24 @@ export function NewRecordPage() {
           prefill={prefill}
           submitLabel={`Save ${label.toLowerCase()}`}
           onCancel={() => navigate(-1)}
-          onSubmit={async (values) => {
+          onSubmit={async (values, lines = []) => {
             const outcome = await saveRecord({ workspaceId: workspace.id, tableId: table.id, schemaVersion, values })
+            if (outcome.kind === 'saved' || outcome.kind === 'queued') {
+              // Its items (ADR-31), queued after it so they sync in order, each linked to it.
+              const failed: string[] = []
+              for (const { rel, rows } of lines) {
+                for (const row of rows) {
+                  const line = await saveRecord({
+                    workspaceId: workspace.id,
+                    tableId: rel.from_table,
+                    schemaVersion,
+                    values: { ...row, [rel.from_field]: outcome.recordId },
+                  })
+                  if (line.kind === 'invalid') failed.push(line.message)
+                }
+              }
+              if (failed.length) toast(`${failed.length} item${failed.length === 1 ? '' : 's'} couldn't be saved: ${failed[0]}`)
+            }
             feedback(outcome, table.key, label)
             return outcome
           }}
@@ -113,10 +129,10 @@ export function EditRecordPage() {
           key={`${record.id}-${record.version}`}
           ssd={ssd}
           table={table}
-          initial={record.values}
+          initial={valuesForEdit(table, record.values)}
           onCancel={() => navigate(-1)}
           onSubmit={async (values) => {
-            const changes = changedValues(record.values, values)
+            const changes = changedValues(valuesForEdit(table, record.values), values)
             if (Object.keys(changes).length === 0) {
               navigate(`/w/${workspace.slug}/tables/${table.key}/${record.id}`)
               return

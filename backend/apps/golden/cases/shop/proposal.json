@@ -1,0 +1,152 @@
+{
+ "abstain": false,
+ "business_summary": "A provisions shop that writes every item it sells on a sales log, with the receipt number on each item, the customer when it isn't a walk-in sale, and how it was paid.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Customers",
+   "source_file": "sales_log.csv",
+   "source_sheet": "sales_log",
+   "one_record_per": "distinct_title",
+   "icon": "users",
+   "fields": [
+    {
+     "label": "Customer",
+     "kind": "text",
+     "source_column": "Customer",
+     "required": true,
+     "unique": false,
+     "role": "title"
+    }
+   ]
+  },
+  {
+   "label": "Products",
+   "source_file": "sales_log.csv",
+   "source_sheet": "sales_log",
+   "one_record_per": "distinct_title",
+   "icon": "package",
+   "fields": [
+    {
+     "label": "Product",
+     "kind": "text",
+     "source_column": "Item",
+     "required": true,
+     "unique": false,
+     "role": "title"
+    }
+   ]
+  },
+  {
+   "label": "Receipts",
+   "source_file": "sales_log.csv",
+   "source_sheet": "sales_log",
+   "one_record_per": "distinct_title",
+   "icon": "receipt",
+   "fields": [
+    {
+     "label": "Receipt No",
+     "kind": "text",
+     "source_column": "Receipt No",
+     "required": true,
+     "unique": false,
+     "role": "title"
+    },
+    {
+     "label": "Date",
+     "kind": "date",
+     "source_column": "Date",
+     "required": true,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Customer",
+     "kind": "link",
+     "source_column": "Customer",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "links_to": "Customers",
+     "link_sentence": "Each receipt is for one customer, or a walk-in sale"
+    },
+    {
+     "label": "Payment",
+     "kind": "enum",
+     "source_column": "Payment",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Cash",
+      "Transfer",
+      "POS"
+     ]
+    },
+    {
+     "label": "Total",
+     "kind": "money",
+     "source_column": null,
+     "required": false,
+     "unique": false,
+     "role": "money",
+     "worked_out": "=SUMIFS(Sale items![Amount], Sale items![Receipt], [Receipt No])"
+    }
+   ]
+  },
+  {
+   "label": "Sale items",
+   "source_file": "sales_log.csv",
+   "source_sheet": "sales_log",
+   "one_record_per": "row",
+   "icon": "list",
+   "fields": [
+    {
+     "label": "Receipt",
+     "kind": "link",
+     "source_column": "Receipt No",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Receipts",
+     "link_sentence": "Each item is on one receipt"
+    },
+    {
+     "label": "Product",
+     "kind": "link",
+     "source_column": "Item",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Products",
+     "link_sentence": "Each item is one product"
+    },
+    {
+     "label": "Qty",
+     "kind": "integer",
+     "source_column": "Qty",
+     "required": true,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Unit price",
+     "kind": "money",
+     "source_column": "Unit Price",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Amount",
+     "kind": "money",
+     "source_column": "Amount",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    }
+   ]
+  }
+ ]
+}

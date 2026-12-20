@@ -12,6 +12,8 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { Home } from '@/features/home/Home'
 import { SetupCard } from '@/features/setup/SetupCard'
 import { ComingLater } from '@/features/shell/ComingLater'
+import { ImportPage } from '@/features/imports/ImportPage'
+import { ImportsPage } from '@/features/imports/ImportsPage'
 import { NotCachedError } from '@/features/sync/cache'
 import { useWorkspace } from '@/features/workspace/context'
 import { FullPageSpinner, WorkspaceLayout } from '@/features/workspace/WorkspaceLayout'
@@ -19,6 +21,7 @@ import { FullPageSpinner, WorkspaceLayout } from '@/features/workspace/Workspace
 // Route-level code splitting keeps the first load light on low-end phones (spec section 12).
 const TablesIndex = lazy(() => import('@/features/tables/TablesIndex').then((m) => ({ default: m.TablesIndex })))
 const TableView = lazy(() => import('@/features/tables/TableView').then((m) => ({ default: m.TableView })))
+const RulesPage = lazy(() => import('@/features/tables/RulesPage').then((m) => ({ default: m.RulesPage })))
 const RecordPage = lazy(() => import('@/features/records/RecordPage').then((m) => ({ default: m.RecordPage })))
 const FormsIndex = lazy(() => import('@/features/forms/pages').then((m) => ({ default: m.FormsIndex })))
 const NewRecordPage = lazy(() => import('@/features/forms/pages').then((m) => ({ default: m.NewRecordPage })))
@@ -31,6 +34,15 @@ const StartPage = lazy(() => import('@/features/setup/StartPage').then((m) => ({
 const SetupWizard = lazy(() => import('@/features/setup/SetupWizard').then((m) => ({ default: m.SetupWizard })))
 const Building = lazy(() => import('@/features/setup/Building').then((m) => ({ default: m.Building })))
 const ReviewPage = lazy(() => import('@/features/setup/ReviewPage').then((m) => ({ default: m.ReviewPage })))
+const AskPage = lazy(() => import('@/features/ask/AskPage').then((m) => ({ default: m.AskPage })))
+const ReportsIndex = lazy(() => import('@/features/reports/ReportsIndex').then((m) => ({ default: m.ReportsIndex })))
+const ReportPage = lazy(() => import('@/features/reports/ReportPage').then((m) => ({ default: m.ReportPage })))
+const NewReportPage = lazy(() => import('@/features/reports/ReportBuilder').then((m) => ({ default: m.NewReportPage })))
+const EditReportPage = lazy(() => import('@/features/reports/ReportBuilder').then((m) => ({ default: m.EditReportPage })))
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const ActivityPage = lazy(() => import('@/features/activity/ActivityPage').then((m) => ({ default: m.ActivityPage })))
+const InvitePage = lazy(() => import('@/features/settings/InvitePage').then((m) => ({ default: m.InvitePage })))
+const ProviderCallbackPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.ProviderCallbackPage })))
 const WaitingToSync = lazy(() => import('@/features/sync/WaitingToSync').then((m) => ({ default: m.WaitingToSync })))
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -57,6 +69,9 @@ function FirstWorkspace() {
   const { user } = useAuth()
   const workspaces = useWorkspaces(user?.id)
   if (workspaces.isPending) return <FullPageSpinner />
+  // An invitation opened before signing in (or signing up) is picked up here.
+  const invite = localStorage.getItem('syntropy-invite')
+  if (invite) return <Navigate to={`/invite/${invite}`} replace />
   const first = workspaces.data?.[0]
   if (first) return <Navigate to={`/w/${first.slug}/home`} replace />
   if (workspaces.error) {
@@ -73,13 +88,13 @@ function FirstWorkspace() {
   return <Navigate to="/start" replace />
 }
 
-/** Setting up from files lives in onboarding; adding files to an active workspace comes later. */
+/** Setting up from files lives in onboarding; once the workspace is active, more files come in here. */
 function Imports() {
   const { ssd } = useWorkspace()
   if (!ssd) {
     return <SetupCard />
   }
-  return <ComingLater title="Imports" phase={5} what="Add more spreadsheets to your workspace and bring their rows into your tables." />
+  return <ImportsPage />
 }
 
 const later = (title: string, phase: number, what: string) => <ComingLater title={title} phase={phase} what={what} />
@@ -97,6 +112,8 @@ const routes: RouteObject[] = [
       { path: '/account/verify-email/:key', element: <VerifyEmailPage /> },
       { path: '/account/reset-password', element: <ForgotPasswordPage /> },
       { path: '/account/reset-password/:key', element: <ResetPasswordPage /> },
+      { path: '/account/provider/callback', element: <ProviderCallbackPage /> },
+      { path: '/invite/:token', element: <InvitePage /> },
     ],
   },
   {
@@ -140,19 +157,33 @@ const routes: RouteObject[] = [
               { path: 'tables', element: <TablesIndex /> },
               { path: 'tables/:tableKey', element: <TableView /> },
               { path: 'tables/:tableKey/new', element: <NewRecordPage /> },
+              { path: 'tables/:tableKey/rules', element: <RulesPage /> },
               { path: 'tables/:tableKey/:recordId', element: <RecordPage /> },
               { path: 'tables/:tableKey/:recordId/edit', element: <EditRecordPage /> },
               { path: 'forms', element: <FormsIndex /> },
               { path: 'forms/:tableKey', element: <NewRecordPage /> },
               { path: 'sync', element: <WaitingToSync /> },
+              { path: 'ask', element: <AskPage /> },
+              { path: 'reports', element: <ReportsIndex /> },
+              { path: 'reports/new', element: <NewReportPage /> },
+              { path: 'reports/:reportId', element: <ReportPage /> },
+              { path: 'reports/:reportId/edit', element: <EditReportPage /> },
             ],
           },
-          { path: 'ask', element: later('Ask', 5, 'Ask questions about your business in plain words, such as "who owes me the most?".') },
-          { path: 'reports', element: later('Reports', 5, 'Starter reports such as sales summary, top products and who owes you.') },
           { path: 'suggestions', element: later('Suggestions', 6, 'Improvements to your structure suggested by Syntropy, for you to approve.') },
           { path: 'imports', element: <Imports /> },
-          { path: 'activity', element: later('Activity', 5, 'A timeline of imports, edits, approvals and sync conflicts.') },
-          { path: 'settings/*', element: later('Settings', 5, 'Workspace details, business profile, members and roles.') },
+          { path: 'imports/:importId', element: <ImportPage /> },
+          {
+            element: (
+              <Suspense fallback={null}>
+                <Outlet />
+              </Suspense>
+            ),
+            children: [
+              { path: 'activity', element: <ActivityPage /> },
+              { path: 'settings/*', element: <SettingsPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },

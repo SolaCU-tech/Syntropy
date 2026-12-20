@@ -5,7 +5,7 @@ import { cachedGet } from '@/features/sync/cache'
 import { db, hasDB } from '@/features/sync/db'
 import { overlay } from '@/features/sync/local'
 
-import { api, paths, type ApiRecord, type LookupItem, type RecordPage, type Session, type TableSummary, type Workspace } from './client'
+import { api, paths, type LookupItem, type RecordDetail, type RecordPage, type Session, type TableSummary, type Workspace } from './client'
 
 export const keys = {
   session: ['session'] as const,
@@ -63,7 +63,7 @@ export function useRecords(ws: string, table: string, params: URLSearchParams) {
 export function useServerRecord(ws: string, table: string, id: string) {
   return useQuery({
     queryKey: keys.record(ws, table, id),
-    queryFn: ({ signal }) => cachedGet<ApiRecord>(ws, paths.record(ws, table, id), signal),
+    queryFn: ({ signal }) => cachedGet<RecordDetail>(ws, paths.record(ws, table, id), signal),
     retry: false,
   })
 }

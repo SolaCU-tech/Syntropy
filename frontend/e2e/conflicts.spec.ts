@@ -28,7 +28,7 @@ test('the same record edited on two devices: the user sees both versions and cho
   await shop.page.getByLabel(/Product code/).fill(unique('SKU').replace(' ', '-'))
   await shop.page.getByLabel(/Category/).selectOption('provisions')
   await shop.page.getByLabel(/Unit price/).fill('15000')
-  await shop.page.getByLabel(/^In stock/).fill('20')
+  await shop.page.getByLabel(/^Stock count/).fill('20')
   await shop.page.getByRole('button', { name: 'Save product' }).click()
   await expect(shop.page.getByText('Product saved.')).toBeVisible()
   await openProduct(phone.page, product)
@@ -36,13 +36,13 @@ test('the same record edited on two devices: the user sees both versions and cho
   // The phone goes offline and changes the stock to 18.
   await goOffline(phone.context, phone.page)
   await phone.page.getByRole('link', { name: 'Edit' }).click()
-  await phone.page.getByLabel(/^In stock/).fill('18')
+  await phone.page.getByLabel(/^Stock count/).fill('18')
   await phone.page.getByRole('button', { name: 'Save' }).click()
   await expect(phone.page.getByText(/saved on this device/)).toBeVisible()
 
   // Meanwhile the shop computer changes it to 25.
   await shop.page.getByRole('link', { name: 'Edit' }).click()
-  await shop.page.getByLabel(/^In stock/).fill('25')
+  await shop.page.getByLabel(/^Stock count/).fill('25')
   await shop.page.getByRole('button', { name: 'Save' }).click()
   await expect(shop.page).not.toHaveURL(/\/edit$/)
   await expect(shop.page.getByRole('main')).toContainText('25')
@@ -52,8 +52,8 @@ test('the same record edited on two devices: the user sees both versions and cho
   await expect(pill(phone.page)).toHaveText('Needs attention', { timeout: 15_000 })
   await pill(phone.page).click()
   const card = phone.page.getByText('Changed elsewhere').locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]')
-  await expect(card.getByRole('row', { name: /In stock/ })).toContainText('18')
-  await expect(card.getByRole('row', { name: /In stock/ })).toContainText('25')
+  await expect(card.getByRole('row', { name: /Stock count/ })).toContainText('18')
+  await expect(card.getByRole('row', { name: /Stock count/ })).toContainText('25')
 
   await phone.page.getByRole('button', { name: 'Keep my change' }).click()
   await expect(phone.page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })

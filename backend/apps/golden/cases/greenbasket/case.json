@@ -1,0 +1,18 @@
+{
+ "title": "GreenBasket groceries (Sola's workbook: 11 sheets, stock, wholesale prices)",
+ "notes": "",
+ "business": {
+  "name": "GreenBasket Neighbourhood Groceries",
+  "business_type": "retail_shop",
+  "description": "A mini-mart in Sangotedo/Ajah selling groceries and provisions over the counter and by WhatsApp delivery. We restock from wholesale suppliers in monthly sales cycles and run local promos with community partners.",
+  "quick_facts": [
+   "I keep stock",
+   "I deliver to customers"
+  ],
+  "currency": "NGN"
+ },
+ "files": [
+  "GreenBasket_Operations.xlsx"
+ ],
+ "today": "2026-12-10"
+}

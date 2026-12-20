@@ -1,0 +1,261 @@
+{
+ "abstain": false,
+ "business_summary": "A secondary school that bills a fee per class each term and records each fee payment, to see which students have cleared their fees and which still owe.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Classes",
+   "source_file": "BrightStars_Fees_2026.xlsx",
+   "source_sheet": "Classes",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Class",
+     "kind": "text",
+     "source_column": "Class",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Form teacher",
+     "kind": "text",
+     "source_column": "Form_Teacher",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Term fee",
+     "kind": "money",
+     "source_column": "Term_Fee_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Students enrolled",
+     "kind": "integer",
+     "source_column": "Students_Enrolled",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Fees expected",
+     "kind": "money",
+     "source_column": "Fees_Expected_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Fees collected",
+     "kind": "money",
+     "source_column": "Fees_Collected_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    }
+   ],
+   "icon": "school"
+  },
+  {
+   "label": "Students",
+   "source_file": "BrightStars_Fees_2026.xlsx",
+   "source_sheet": "Students",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Admission no",
+     "kind": "text",
+     "source_column": "Admission_No",
+     "required": true,
+     "unique": true,
+     "role": null
+    },
+    {
+     "label": "Student name",
+     "kind": "text",
+     "source_column": "Student_Name",
+     "required": true,
+     "unique": false,
+     "role": "title"
+    },
+    {
+     "label": "Gender",
+     "kind": "enum",
+     "source_column": "Gender",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Male",
+      "Female"
+     ]
+    },
+    {
+     "label": "Class",
+     "kind": "link",
+     "source_column": "Class",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "options": [
+      "JSS1 Gold",
+      "JSS1 Blue",
+      "JSS2",
+      "JSS3",
+      "SS1 Science",
+      "SS1 Arts"
+     ],
+     "links_to": "Classes",
+     "link_sentence": "Each student is in one class"
+    },
+    {
+     "label": "Guardian name",
+     "kind": "text",
+     "source_column": "Guardian_Name",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Guardian phone",
+     "kind": "text",
+     "source_column": "Guardian_Phone",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Date admitted",
+     "kind": "date",
+     "source_column": "Date_Admitted",
+     "required": false,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Term fee",
+     "kind": "money",
+     "source_column": "Term_Fee_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Paid this term",
+     "kind": "money",
+     "source_column": "Paid_This_Term_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Balance",
+     "kind": "money",
+     "source_column": "Balance_NGN",
+     "required": false,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Fee status",
+     "kind": "enum",
+     "source_column": "Fee_Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Cleared",
+      "Owing"
+     ]
+    }
+   ],
+   "icon": "graduation-cap"
+  },
+  {
+   "label": "Payments",
+   "source_file": "BrightStars_Fees_2026.xlsx",
+   "source_sheet": "Payments",
+   "one_record_per": "row",
+   "fields": [
+    {
+     "label": "Receipt no",
+     "kind": "text",
+     "source_column": "Receipt_No",
+     "required": true,
+     "unique": true,
+     "role": "title"
+    },
+    {
+     "label": "Student",
+     "kind": "link",
+     "source_column": "Admission_No",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Students",
+     "link_sentence": "Each payment is for one student"
+    },
+    {
+     "label": "Payment date",
+     "kind": "date",
+     "source_column": "Payment_Date",
+     "required": true,
+     "unique": false,
+     "role": "date"
+    },
+    {
+     "label": "Amount",
+     "kind": "money",
+     "source_column": "Amount_NGN",
+     "required": true,
+     "unique": false,
+     "role": "money"
+    },
+    {
+     "label": "Method",
+     "kind": "enum",
+     "source_column": "Method",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "Bank transfer",
+      "POS",
+      "Cash"
+     ]
+    },
+    {
+     "label": "Term",
+     "kind": "enum",
+     "source_column": "Term",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "options": [
+      "1st Term 2026/27",
+      "3rd Term 2025/26"
+     ]
+    },
+    {
+     "label": "Status",
+     "kind": "enum",
+     "source_column": "Status",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "Confirmed",
+      "Pending",
+      "Reversed"
+     ]
+    }
+   ],
+   "icon": "banknote"
+  }
+ ]
+}

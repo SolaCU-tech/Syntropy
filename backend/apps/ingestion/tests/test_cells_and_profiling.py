@@ -44,6 +44,21 @@ def test_extra_decimal_places_are_never_rounded_silently():
     assert parsed.certainty == Certainty.SUGGESTED
 
 
+@pytest.mark.parametrize(
+    ("raw", "scale", "money", "value"),
+    [
+        ("203519.99999999997", 2, True, "203520.00"),  # Material cost from a formula
+        ("95121.9512195122", 2, True, "95121.95"),  # CPA = spend / orders
+        ("0.013333333333333334", 4, False, "0.0133"),  # a defect rate
+        ("0.02708695652173913", 4, False, "0.0271"),  # CTR
+        ("4.421052631578948", 4, False, "4.4211"),  # ROAS
+    ],
+)
+def test_a_formulas_floating_point_tail_is_rounded_without_asking(raw, scale, money, value):
+    parsed = cells.parse_number(raw, money=money, scale=scale)
+    assert (parsed.certainty, parsed.value) == (Certainty.CERTAIN, value)
+
+
 def test_blank_cells():
     for raw in ["", "  ", "-", "N/A", None]:
         assert cells.parse_number(raw).certainty == Certainty.EMPTY
@@ -146,3 +161,10 @@ def test_unsupported_and_broken_files():
         read_file("notes.txt", b"hello")
     with pytest.raises(UnreadableFile):
         read_file("broken.xlsx", b"not a zip")
+
+
+def test_a_percent_is_read_as_its_fraction():
+    # "10%" is kept as 0.1, as a spreadsheet keeps it; an amount of money never is.
+    assert cells.parse_number("10%", scale=2).value == "0.10"
+    assert cells.parse_number("12.5%").value == "0.125"
+    assert cells.parse_number("10%", money=True).certainty == Certainty.UNREADABLE
