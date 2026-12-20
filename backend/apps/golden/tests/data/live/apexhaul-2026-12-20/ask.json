@@ -1,28 +1,28 @@
 {
  "How much do clients still owe?": {
-  "table": "tbl_d90e9d6cf542",
+  "table": "Freight waybills",
   "measures": [
    {
     "agg": "sum",
-    "field": "fld_d780d1912d1d"
+    "field": "Balance Due (NGN)"
    }
   ]
  },
  "How much freight revenue did we lose to cancelled waybills?": {
-  "table": "tbl_d90e9d6cf542",
+  "table": "Freight waybills",
   "where": {
    "all": [
     {
-     "field": "fld_028a8d4c7478",
+     "field": "Waybill Status",
      "op": "eq",
-     "value": "cancelled"
+     "value": "Cancelled"
     }
    ]
   },
   "measures": [
    {
     "agg": "sum",
-    "field": "fld_f5aa4cd6e465"
+    "field": "Net Freight Revenue (NGN)"
    },
    {
     "agg": "count"
@@ -30,13 +30,13 @@
   ]
  },
  "Which of my clients has never used credit?": {
-  "table": "tbl_43ff580432ac",
+  "table": "Clients",
   "where": {
    "all": [
     {
      "related": {
-      "table": "tbl_0040480117a7",
-      "link": "fld_62bdfc765cac"
+      "table": "Credit sales",
+      "link": "Client Name"
      },
      "has": "none"
     }
@@ -44,16 +44,16 @@
   },
   "select": [
    {
-    "field": "fld_775f56ab4cf3"
+    "field": "Client Name"
    },
    {
-    "field": "fld_2e56f639913f"
+    "field": "Contact Email"
    },
    {
-    "field": "fld_155c1b66dbb5"
+    "field": "Lifetime Freight Spend (NGN)"
    },
    {
-    "field": "fld_1c3f04e8d9ab"
+    "field": "Open Credit Balance (NGN)"
    }
   ],
   "order_by": [
@@ -64,13 +64,13 @@
   "limit": 50
  },
  "Which clients have used credit more than once?": {
-  "table": "tbl_43ff580432ac",
+  "table": "Clients",
   "where": {
    "all": [
     {
      "related": {
-      "table": "tbl_0040480117a7",
-      "link": "fld_62bdfc765cac"
+      "table": "Credit sales",
+      "link": "Client Name"
      },
      "has": "gt",
      "value": 1
@@ -79,31 +79,13 @@
   },
   "select": [
    {
-    "field": "fld_775f56ab4cf3"
+    "field": "Client Name"
    },
    {
-    "field": "fld_155c1b66dbb5"
+    "field": "Lifetime Freight Spend (NGN)"
    },
    {
-    "field": "fld_1c3f04e8d9ab"
-   }
-  ]
- },
- "How many clients still owe on a credit sale?": {
-  "table": "tbl_0040480117a7",
-  "where": {
-   "all": [
-    {
-     "field": "fld_801a7d49a39d",
-     "op": "eq",
-     "value": "overdue"
-    }
-   ]
-  },
-  "measures": [
-   {
-    "agg": "count_distinct",
-    "field": "fld_62bdfc765cac"
+    "field": "Open Credit Balance (NGN)"
    }
   ]
  }

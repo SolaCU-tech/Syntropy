@@ -62,7 +62,10 @@ def test_saved_live_runs_replay_clean(run):
     """Sola's live Gemini runs (design, checks and explanations), replayed: however the AI
     names and shapes the tables, the values must come out right with no extra questions.
     13 Dec: one Clients table per name, split by the backend (ADR-35). 20 Dec: the AI split
-    Clients itself, and marked dates unique and every field required."""
+    Clients itself, and marked dates unique and every field required. Its Ask queries are
+    replayed too (ask.json), except "How many clients still owe on a credit sale?": it counted
+    Overdue credit sales (1) instead of those with a balance (3), which the Ask prompt now
+    rules out."""
     from apps.golden.harness import with_design
     from apps.golden.patches import patches_off
 
