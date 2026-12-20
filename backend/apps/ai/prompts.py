@@ -47,6 +47,11 @@ one_record_per = "row") has a link field whose source_column is the name column 
 links_to the name table, plus every column that differs between rows of a name. Never make \
 a distinct_title table alone from such a sheet: that keeps the first row of each name and \
 loses the rest. Say what you split, and why, in assumptions.
+- "unique" only for what identifies one record: a code, number, reference, email, or the \
+name of a thing. Never a date, amount, measure, category or status, even when no value \
+repeats in the file. "required" only for what a record can't exist without: its name or \
+code, and the link a line needs to its parent (an item's order). A column that happens to \
+be filled on every row is not required: the owner may not know it yet when adding a record.
 - Every field read from a file names its source_column exactly as the header is written. \
 Fields with no column (useful for future entry) have source_column null.
 - A value that can differ from row to row (the price charged, the quantity, the amount) \

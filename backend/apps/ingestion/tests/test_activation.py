@@ -299,8 +299,8 @@ def test_a_required_value_that_cant_be_read_stops_activation(owner_client):
 def _unique_date_build(client):
     """Case 01 with Sales' Date marked unique: the file repeats dates (13/01/2024 twice).
 
-    The builder normally refuses a unique mark on a column that repeats; it is switched off
-    here so the review's own safety net is what's tested."""
+    The builder normally refuses a unique mark on a column that repeats, and on any date; both
+    are switched off here so the review's own safety net is what's tested."""
     import copy
     from unittest import mock
 
@@ -308,8 +308,11 @@ def _unique_date_build(client):
     proposal = copy.deepcopy(case("01")["gold_proposal"])
     sales = next(t for t in proposal["tables"] if t["label"] == "Sales")
     next(f for f in sales["fields"] if f["label"] == "Date")["unique"] = True
-    with mock.patch(
-        "apps.ingestion.pipeline.column_repeats", return_value=(frozenset(), frozenset())
+    with (
+        mock.patch(
+            "apps.ingestion.pipeline.column_repeats", return_value=(frozenset(), frozenset())
+        ),
+        mock.patch("apps.ai.proposal._NEVER_UNIQUE", frozenset()),
     ):
         generate(client, ws, proposal)
     review = client.get(f"/api/workspaces/{ws}/review/").data

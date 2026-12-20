@@ -272,6 +272,10 @@ def singular(label: str) -> str:
     return word
 
 
+# Kinds of value that repeat by nature: never "different for every record" (ADR-06).
+_NEVER_UNIQUE = frozenset({"date", "datetime", "money", "decimal", "boolean", "enum"})
+
+
 class _Builder:
     def __init__(self, proposal: Proposal, sources: list[SourceSheet], currency: str):
         self.proposal = proposal
@@ -513,6 +517,19 @@ class _Builder:
         ):
             return unique
         identifier = looks_like_identifier(column) or looks_like_identifier(pfield.label)
+        if unique and pfield.kind in _NEVER_UNIQUE and pfield.role != "title":
+            # Dates, amounts, measures and choices repeat by nature: two trips can leave on
+            # the same day even if no two in the file did.
+            self.assumptions.append(
+                {
+                    "kind": "type_choice",
+                    "table": ptable.label,
+                    "field": pfield.label,
+                    "message": f"Two {ptable.label.lower()} can have the same "
+                    f"{pfield.label}, so it doesn't have to be different for each one.",
+                }
+            )
+            return False
         if unique and column in source.repeating and not identifier:
             self.assumptions.append(
                 {

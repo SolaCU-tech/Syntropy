@@ -1,5 +1,7 @@
 """Golden workbooks end to end: every case must come out exactly as its spreadsheet says."""
 
+from pathlib import Path
+
 import pytest
 
 from apps.golden.harness import case_slugs, journey, load_case
@@ -52,39 +54,20 @@ def test_apexhaul_clients_joined_by_name_keep_every_row():
     assert not result.problems, result.summary()
 
 
-def test_a_design_naming_tables_its_own_way_is_matched_by_sheet(tmp_path):
-    """A live design names tables and fields its own way ("Freight Waybills" for "Waybills",
-    links where the recording had text). The checks find them by the sheet and column they
-    read, so only real differences are reported (Sola's live run, 13 Dec 2026)."""
-    import json
-    from pathlib import Path
+LIVE = Path(__file__).parent / "data" / "live"
 
+
+@pytest.mark.parametrize("run", sorted(p.name for p in LIVE.iterdir()))
+def test_saved_live_runs_replay_clean(run):
+    """Sola's live Gemini runs (design, checks and explanations), replayed: however the AI
+    names and shapes the tables, the values must come out right with no extra questions.
+    13 Dec: one Clients table per name, split by the backend (ADR-35). 20 Dec: the AI split
+    Clients itself, and marked dates unique and every field required."""
     from apps.golden.harness import with_design
+    from apps.golden.patches import patches_off
 
-    folder = Path(__file__).parent / "data"
-    design = tmp_path
-    (design / "proposal.json").write_text(
-        (folder / "apexhaul_live_design.json").read_text(encoding="utf-8"), encoding="utf-8"
-    )
-    case = with_design(load_case("apexhaul"), design)
-    case.explain = {
-        "explanations": [
-            {
-                "id": "r1",
-                "formula": '=IF([Waybill Status]="Cancelled",0,'
-                "[Net Freight Revenue]-[Amount Paid])",
-                "reason": "cancelled waybills owe nothing",
-            }
-        ]
-    }
-    assert case.reference["tables"][1]["label"] == "Waybills"
-    assert json.dumps(case.proposal).count("Freight Waybills") > 0
-    result = journey(case)
-    harness_problems = [
-        p
-        for p in result.problems
-        if "missing" in p or "names things" in p or "recorded query names" in p
-    ]
-    assert not harness_problems, result.summary()
-    # Waybills, totals and Ask about waybills are all checked against the live design.
-    assert not any("Waybill" in p for p in result.problems), result.summary()
+    case = with_design(load_case(run.split("-", 1)[0]), LIVE / run)
+    with patches_off():
+        result = journey(case)
+    assert not result.problems, result.summary()
+    assert result.score["questions"] == 0

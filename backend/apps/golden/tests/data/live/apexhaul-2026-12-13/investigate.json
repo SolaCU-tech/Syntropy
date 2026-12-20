@@ -1,0 +1,64 @@
+[
+ {
+  "checks": [
+   {
+    "id": "c1",
+    "op": "eq",
+    "why": "Determine why clients appear on multiple rows and what attributes vary per entry.",
+    "check": "rows_where",
+    "sheet": "Clients",
+    "value": "Dangote Cement Logistics Desk",
+    "where_column": "Client_Name"
+   },
+   {
+    "id": "c2",
+    "why": "Verify if Net_Freight_Revenue_NGN is calculated from load count, rate per load, and discount.",
+    "check": "try_rule",
+    "sheet": "Freight_Waybills",
+    "column": "Net_Freight_Revenue_NGN",
+    "formula": "[Loads_Count]*[Rate_Per_Load_NGN]*(1-[Volume_Discount_Pct])"
+   },
+   {
+    "id": "c3",
+    "why": "Verify if Gross_Profit_NGN is derived from Net_Freight_Revenue_NGN minus Direct_Trip_COGS_NGN.",
+    "check": "try_rule",
+    "sheet": "Freight_Waybills",
+    "column": "Gross_Profit_NGN",
+    "formula": "[Net_Freight_Revenue_NGN]-[Direct_Trip_COGS_NGN]"
+   },
+   {
+    "id": "c4",
+    "why": "Check if Balance_Due_NGN is a derived field.",
+    "check": "try_rule",
+    "sheet": "Freight_Waybills",
+    "column": "Balance_Due_NGN",
+    "formula": "[Net_Freight_Revenue_NGN]-[Amount_Paid_NGN]"
+   },
+   {
+    "id": "c5",
+    "why": "Check if Total_Trip_Cost_NGN in rate card is calculated from diesel cost and crew/toll cost.",
+    "check": "try_rule",
+    "sheet": "Freight_Rate_Card",
+    "column": "Total_Trip_Cost_NGN",
+    "formula": "[Base_Diesel_Cost_NGN]+[Crew_And_Toll_Cost_NGN]"
+   },
+   {
+    "id": "c6",
+    "why": "Confirm if inventory value is derived from quantity on hand and unit cost.",
+    "check": "try_rule",
+    "sheet": "Fleet_Spares_And_Diesel",
+    "column": "Inventory_Value_NGN",
+    "formula": "[Qty_On_Hand]*[Unit_Cost_NGN]"
+   },
+   {
+    "id": "c7",
+    "op": "eq",
+    "why": "Verify how credit waybills align with records in Credit_Sales.",
+    "check": "rows_where",
+    "sheet": "Freight_Waybills",
+    "value": "Credit / Invoice Terms",
+    "where_column": "Billing_Terms"
+   }
+  ]
+ }
+]

@@ -1,0 +1,130 @@
+[
+ {
+  "checks": [
+   {
+    "id": "c1",
+    "why": "Verify if corridor budget variance is a simple subtraction.",
+    "check": "try_rule",
+    "sheet": "Freight_Corridors",
+    "column": "Budget_Variance_NGN",
+    "formula": "[Operational_Budget_NGN]-[Actual_Corridor_Spend_NGN]"
+   },
+   {
+    "id": "c2",
+    "why": "Verify if total trip cost is the sum of base diesel cost and crew/toll cost.",
+    "check": "try_rule",
+    "sheet": "Freight_Rate_Card",
+    "column": "Total_Trip_Cost_NGN",
+    "formula": "[Base_Diesel_Cost_NGN]+[Crew_And_Toll_Cost_NGN]"
+   },
+   {
+    "id": "c3",
+    "why": "Verify gross margin percentage calculation.",
+    "check": "try_rule",
+    "sheet": "Freight_Rate_Card",
+    "column": "Gross_Margin_Pct",
+    "formula": "([Contract_Rate_NGN]-[Total_Trip_Cost_NGN])/[Contract_Rate_NGN]"
+   },
+   {
+    "id": "c4",
+    "why": "Check if inventory value is unit cost multiplied by quantity on hand.",
+    "check": "try_rule",
+    "sheet": "Fleet_Spares_And_Diesel",
+    "column": "Inventory_Value_NGN",
+    "formula": "[Unit_Cost_NGN]*[Qty_On_Hand]"
+   },
+   {
+    "id": "c5",
+    "why": "Check if assigned truck tag in drivers table matches valid truck tags.",
+    "check": "match",
+    "sheet": "Drivers_And_Crew",
+    "column": "Assigned_Truck_Tag",
+    "other_sheet": "Fleet_Vehicles",
+    "other_column": "Truck_Tag"
+   },
+   {
+    "id": "c6",
+    "why": "Check if assigned driver in fleet table matches valid driver names.",
+    "check": "match",
+    "sheet": "Fleet_Vehicles",
+    "column": "Assigned_Driver",
+    "other_sheet": "Drivers_And_Crew",
+    "other_column": "Full_Name"
+   },
+   {
+    "id": "c7",
+    "why": "Check if trip lead captain references drivers and crew.",
+    "check": "match",
+    "sheet": "Dispatch_Trips",
+    "column": "Lead_Captain",
+    "other_sheet": "Drivers_And_Crew",
+    "other_column": "Full_Name"
+   },
+   {
+    "id": "c8",
+    "why": "Check if trip truck tag references fleet vehicles.",
+    "check": "match",
+    "sheet": "Dispatch_Trips",
+    "column": "Truck_Tag",
+    "other_sheet": "Fleet_Vehicles",
+    "other_column": "Truck_Tag"
+   },
+   {
+    "id": "c9",
+    "why": "Check if duplicate client rows differ by hub city (multiple client branches).",
+    "check": "same_within",
+    "sheet": "Clients",
+    "column": "Hub_City",
+    "name_column": "Client_Name"
+   },
+   {
+    "id": "c10",
+    "why": "Check if duplicate client rows differ by primary cargo type.",
+    "check": "same_within",
+    "sheet": "Clients",
+    "column": "Primary_Cargo_Type",
+    "name_column": "Client_Name"
+   },
+   {
+    "id": "c11",
+    "why": "Check if waybill net freight revenue accounts for volume discount.",
+    "check": "try_rule",
+    "sheet": "Freight_Waybills",
+    "column": "Net_Freight_Revenue_NGN",
+    "formula": "[Loads_Count]*[Rate_Per_Load_NGN]*(1-[Volume_Discount_Pct])"
+   },
+   {
+    "id": "c12",
+    "why": "Check if waybill gross profit is net revenue minus direct trip COGS.",
+    "check": "try_rule",
+    "sheet": "Freight_Waybills",
+    "column": "Gross_Profit_NGN",
+    "formula": "[Net_Freight_Revenue_NGN]-[Direct_Trip_COGS_NGN]"
+   },
+   {
+    "id": "c13",
+    "why": "Check if waybill balance due is net revenue minus amount paid.",
+    "check": "try_rule",
+    "sheet": "Freight_Waybills",
+    "column": "Balance_Due_NGN",
+    "formula": "[Net_Freight_Revenue_NGN]-[Amount_Paid_NGN]"
+   },
+   {
+    "id": "c14",
+    "why": "Check if total collected on credit sales equals advance deposit plus installments cleared.",
+    "check": "try_rule",
+    "sheet": "Credit_Sales",
+    "column": "Total_Collected_NGN",
+    "formula": "[Advance_Deposit_NGN]+[Installments_Cleared_NGN]"
+   },
+   {
+    "id": "c15",
+    "why": "Check if credit sale outstanding balance equals waybill total minus total collected.",
+    "check": "try_rule",
+    "sheet": "Credit_Sales",
+    "column": "Outstanding_Balance_NGN",
+    "formula": "[Waybill_Total_NGN]-[Total_Collected_NGN]"
+   }
+  ]
+ }
+]

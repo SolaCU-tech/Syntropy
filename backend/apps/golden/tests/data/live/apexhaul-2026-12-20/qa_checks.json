@@ -1,0 +1,33 @@
+[
+ {
+  "checks": [
+   {
+    "id": "c1",
+    "why": "Check whether all brokers referenced in Client accounts actually exist in Clearing and freight brokers.",
+    "check": "match",
+    "sheet": "Clients",
+    "column": "Referred_By_Broker",
+    "other_sheet": "Clearing_And_Freight_Brokers",
+    "other_column": "Broker_Agency_Name"
+   },
+   {
+    "id": "c2",
+    "why": "Verify that all drivers assigned to fleet vehicles are present in Drivers and crew.",
+    "check": "match",
+    "sheet": "Fleet_Vehicles",
+    "column": "Assigned_Driver",
+    "other_sheet": "Drivers_And_Crew",
+    "other_column": "Full_Name"
+   },
+   {
+    "id": "c3",
+    "why": "Check whether all credit references in Credit repayments match valid credit sales records.",
+    "check": "match",
+    "sheet": "Credit_Repayments",
+    "column": "Credit_Ref",
+    "other_sheet": "Credit_Sales",
+    "other_column": "Credit_Ref"
+   }
+  ]
+ }
+]

@@ -57,16 +57,20 @@ class DesignMap:
     """How the design expected.json was written against (the case's recorded proposal) maps
     onto the design the run actually built. A live design names tables and fields its own way
     ("Freight Waybills" for "Waybills"), so they are matched by the sheet and column they are
-    read from, never by their names. Labels are compared with ``_text``."""
+    read from, never by their names. Labels are compared with ``_text``. A field can have
+    several candidates: a sheet split in two (ADR-35) puts its columns on both tables."""
 
     tables: dict[str, str] = dc_field(default_factory=dict)  # expected table -> actual
-    fields: dict[tuple[str, str], str] = dc_field(default_factory=dict)  # -> actual field
+    fields: dict[tuple[str, str], list[str]] = dc_field(default_factory=dict)
 
     def table(self, label: str) -> str:
         return self.tables.get(_text(label), label)
 
     def field(self, table: str, label: str) -> str:
-        return self.fields.get((_text(table), _text(label)), label)
+        return self.field_options(table, label)[0]
+
+    def field_options(self, table: str, label: str) -> list[str]:
+        return self.fields.get((_text(table), _text(label))) or [label]
 
 
 def design_map(reference: dict[str, Any], actual: dict[str, Any]) -> DesignMap:
@@ -87,15 +91,15 @@ def design_map(reference: dict[str, Any], actual: dict[str, Any]) -> DesignMap:
                 _text(t.get("label", "")) != _text(ref.get("label", "")),
             )
         )
-        match = same_sheet[0]
-        out.tables[_text(ref["label"])] = match["label"]
-        by_column = {
-            _text(f["source_column"]): f["label"]
-            for f in match.get("fields", [])
-            if f.get("source_column")
-        }
+        out.tables[_text(ref["label"])] = same_sheet[0]["label"]
         for f in ref.get("fields", []):
-            found = by_column.get(_text(f.get("source_column") or ""))
+            column = _text(f.get("source_column") or "")
+            found = [
+                g["label"]
+                for t in same_sheet
+                for g in t.get("fields", [])
+                if column and _text(g.get("source_column") or "") == column
+            ]
             if found:
                 out.fields[(_text(ref["label"]), _text(f["label"]))] = found
     return out
@@ -301,7 +305,7 @@ class Workspace:
     def field(self, table, label: str):
         wanted = [label]
         if table.id in self.expected_name:
-            wanted.append(self.names.field(self.expected_name[table.id], label))
+            wanted += self.names.field_options(self.expected_name[table.id], label)
         for name in wanted:
             for f in table.fields:
                 if _text(f.label) == _text(name):
@@ -876,6 +880,20 @@ class Workspace:
                         (o.key for o in f.options if _text(o.label) == _text(value)), value
                     )
                 values[f.id] = value
+            # A design may require fields the case doesn't give (a waybill's payment method):
+            # the owner would fill them in, so take the first record's value. Worked-out and
+            # numbered fields fill themselves.
+            first = next(iter(self.records(table)), None)
+            for f in table.fields:
+                if (
+                    f.required
+                    and f.id not in values
+                    and f.rule is None
+                    and not getattr(f, "generated", None)
+                    and first is not None
+                    and first.values.get(f.id) not in (None, "")
+                ):
+                    values[f.id] = first.values[f.id]
             response = self.run.client.post(
                 f"/api/workspaces/{self.run.ws}/tables/{table.id}/records/",
                 {"values": values},
