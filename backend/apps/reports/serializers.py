@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.query.serializers import QueryResultSerializer
 
-from .models import Report
+from .models import Dashboard, Report
 from .services import PERIODS
 
 
@@ -64,3 +64,54 @@ class ReportRunSerializer(serializers.Serializer):
         allow_null=True, help_text="The measures over the whole period (the KPI row)."
     )
     previous_totals = QueryResultSerializer(allow_null=True)
+
+
+GRID_COLUMNS = 12
+MAX_TILES = 24
+
+
+class TileSerializer(serializers.Serializer):
+    report = serializers.UUIDField()
+    x = serializers.IntegerField(min_value=0, max_value=GRID_COLUMNS - 1)
+    y = serializers.IntegerField(min_value=0, max_value=1000)
+    w = serializers.IntegerField(min_value=2, max_value=GRID_COLUMNS)
+    h = serializers.IntegerField(min_value=2, max_value=12)
+
+    def validate(self, attrs):
+        if attrs["x"] + attrs["w"] > GRID_COLUMNS:
+            raise serializers.ValidationError("A tile can't go past the right edge.")
+        return attrs
+
+
+class DashboardSerializer(serializers.ModelSerializer):
+    period = serializers.ChoiceField(choices=[p for p in PERIODS if p != "custom"], required=False)
+    tiles = TileSerializer(many=True, required=False)
+
+    class Meta:
+        model = Dashboard
+        fields = [
+            "id",
+            "title",
+            "description",
+            "period",
+            "tiles",
+            "created_by",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_by", "created_at", "updated_at"]
+
+    def validate_tiles(self, tiles):
+        if len(tiles) > MAX_TILES:
+            raise serializers.ValidationError(f"A dashboard holds at most {MAX_TILES} reports.")
+        workspace = self.context["workspace"]
+        ids = {str(t["report"]) for t in tiles}
+        found = {
+            str(i)
+            for i in Report.objects.filter(workspace=workspace, id__in=ids).values_list(
+                "id", flat=True
+            )
+        }
+        if ids - found:
+            raise serializers.ValidationError("A report on this dashboard doesn't exist.")
+        return [{**t, "report": str(t["report"])} for t in tiles]

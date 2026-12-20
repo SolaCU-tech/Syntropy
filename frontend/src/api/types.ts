@@ -480,6 +480,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/dashboards/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["dashboards_list"];
+        put?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        post: operations["dashboards_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/dashboards/{dashboard_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        get: operations["dashboards_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        delete: operations["dashboards_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+         *
+         *     After authentication it runs the workspace resolver and checks ``required_action``, so a
+         *     subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+         *     ``request.workspace_context``); handlers never look the workspace up themselves.
+         */
+        patch: operations["dashboards_partial_update"];
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/generation-jobs/": {
         parameters: {
             query?: never;
@@ -1633,6 +1700,43 @@ export interface components {
          * @enum {string}
          */
         CurrencyEnum: "NGN" | "GHS" | "KES" | "ZAR" | "XOF" | "USD" | "GBP" | "EUR";
+        Dashboard: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            description?: string;
+            period?: components["schemas"]["DashboardPeriodEnum"];
+            tiles?: components["schemas"]["Tile"][];
+            readonly created_by: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `all` - all
+         *     * `today` - today
+         *     * `this_week` - this_week
+         *     * `last_week` - last_week
+         *     * `this_month` - this_month
+         *     * `last_month` - last_month
+         *     * `this_quarter` - this_quarter
+         *     * `last_quarter` - last_quarter
+         *     * `this_year` - this_year
+         *     * `last_year` - last_year
+         *     * `last_7_days` - last_7_days
+         *     * `last_30_days` - last_30_days
+         *     * `last_90_days` - last_90_days
+         *     * `last_365_days` - last_365_days
+         * @enum {string}
+         */
+        DashboardPeriodEnum: "all" | "today" | "this_week" | "last_week" | "this_month" | "last_month" | "this_quarter" | "last_quarter" | "this_year" | "last_year" | "last_7_days" | "last_30_days" | "last_90_days" | "last_365_days";
+        DashboardRequest: {
+            title: string;
+            description?: string;
+            period?: components["schemas"]["DashboardPeriodEnum"];
+            tiles?: components["schemas"]["TileRequest"][];
+        };
         /**
          * @description * `1` - 1
          *     * `7` - 7
@@ -2219,6 +2323,12 @@ export interface components {
             no_files?: boolean;
             step?: components["schemas"]["StepEnum"];
             consent?: boolean;
+        };
+        PatchedDashboardRequest: {
+            title?: string;
+            description?: string;
+            period?: components["schemas"]["DashboardPeriodEnum"];
+            tiles?: components["schemas"]["TileRequest"][];
         };
         PatchedImportUpdateRequest: {
             sheet?: string;
@@ -3095,6 +3205,22 @@ export interface components {
             /** Format: date-time */
             last_updated: string | null;
         };
+        Tile: {
+            /** Format: uuid */
+            report: string;
+            x: number;
+            y: number;
+            w: number;
+            h: number;
+        };
+        TileRequest: {
+            /** Format: uuid */
+            report: string;
+            x: number;
+            y: number;
+            w: number;
+            h: number;
+        };
         /**
          * Transform
          * @description Deterministic transforms applied to a source value during import (Phase 4).
@@ -3825,6 +3951,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScanResult"];
+                };
+            };
+        };
+    };
+    dashboards_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"][];
+                };
+            };
+        };
+    };
+    dashboards_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DashboardRequest"];
+                "multipart/form-data": components["schemas"]["DashboardRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    dashboards_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
+    dashboards_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dashboards_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDashboardRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDashboardRequest"];
+                "multipart/form-data": components["schemas"]["PatchedDashboardRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

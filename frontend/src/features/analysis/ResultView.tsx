@@ -61,7 +61,8 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { paylo
 const AXIS = { fontSize: 12, fill: 'var(--syn-text-secondary)' }
 
 /** A line over date buckets or horizontal bars for categories; one measure, one colour. */
-export function ResultChart({ result, kind }: { result: QueryResult; kind: 'line' | 'bar' }) {
+/** ``fill``: take the height of the box it sits in (a dashboard tile) instead of a fixed one. */
+export function ResultChart({ result, kind, fill = false }: { result: QueryResult; kind: 'line' | 'bar'; fill?: boolean }) {
   const { ssd } = useWorkspace()
   const dim = result.columns.find((c) => c.role === 'dimension')
   const measure = result.columns.find((c) => c.role === 'measure')
@@ -76,7 +77,7 @@ export function ResultChart({ result, kind }: { result: QueryResult; kind: 'line
     const order = result.rows.map((row, i) => [String(row[dim.key] ?? ''), i] as const).sort((a, b) => a[0].localeCompare(b[0]))
     data = order.map(([, i]) => data[i])
     return (
-      <figure aria-label={`${measure.label} by ${dim.label}`} className="h-72 w-full">
+      <figure aria-label={`${measure.label} by ${dim.label}`} className={fill ? 'h-full min-h-32 w-full' : 'h-72 w-full'}>
         <ResponsiveContainer>
           <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--syn-border)" />

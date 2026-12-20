@@ -36,6 +36,7 @@ const ReviewPage = lazy(() => import('@/features/setup/ReviewPage').then((m) => 
 const AskPage = lazy(() => import('@/features/ask/AskPage').then((m) => ({ default: m.AskPage })))
 const ReportsIndex = lazy(() => import('@/features/reports/ReportsIndex').then((m) => ({ default: m.ReportsIndex })))
 const ReportPage = lazy(() => import('@/features/reports/ReportPage').then((m) => ({ default: m.ReportPage })))
+const DashboardPage = lazy(() => import('@/features/dashboards/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const NewReportPage = lazy(() => import('@/features/reports/ReportBuilder').then((m) => ({ default: m.NewReportPage })))
 const EditReportPage = lazy(() => import('@/features/reports/ReportBuilder').then((m) => ({ default: m.EditReportPage })))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
@@ -167,6 +168,7 @@ const routes: RouteObject[] = [
               { path: 'reports/new', element: <NewReportPage /> },
               { path: 'reports/:reportId', element: <ReportPage /> },
               { path: 'reports/:reportId/edit', element: <EditReportPage /> },
+              { path: 'dashboards/:dashboardId', element: <DashboardPage /> },
             ],
           },
           {
