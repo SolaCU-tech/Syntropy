@@ -49,6 +49,9 @@ class ChangeProposalSerializer(serializers.ModelSerializer):
     undo_blockers = serializers.SerializerMethodField(
         help_text="Why it can't be undone now, in plain words."
     )
+    report_id = serializers.SerializerMethodField(
+        help_text="The report an applied report idea saved."
+    )
 
     class Meta:
         model = ChangeProposal
@@ -70,8 +73,15 @@ class ChangeProposalSerializer(serializers.ModelSerializer):
             "created_at",
             "can_undo",
             "undo_blockers",
+            "report_id",
         ]
         read_only_fields = fields
+
+    def get_report_id(self, obj) -> str | None:
+        if obj.status != ChangeProposal.Status.APPLIED:
+            return None
+        reports = (obj.undo or {}).get("reports") or []
+        return reports[0] if reports else None
 
     def _blockers(self, obj) -> list[str]:
         if obj.status != ChangeProposal.Status.APPLIED:

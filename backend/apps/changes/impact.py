@@ -16,6 +16,7 @@ from .operations import (
     AddChoice,
     AddField,
     AddLink,
+    AddReport,
     AddTable,
     ConvertToChoice,
     ConvertToLink,
@@ -169,6 +170,14 @@ def preview(workspace, before: dict[str, Any], after: dict[str, Any], ops: list[
                 f"{target['label']}."
             )
             writes.setdefault(op.table, set()).update(rid for rid, _v in rows)
+        elif isinstance(op, AddReport):
+            table = tables_after.get(str(op.query.get("table")))
+            lines.append(
+                f"Adds a report, {op.title}, to Reports"
+                + (f": {op.description}" if op.description else ".")
+            )
+            if table is not None:
+                lines.append(f"It reads {table['label']}. No records change.")
         elif isinstance(op, MergeRecords):
             table = tables_after[op.table]
             touched[op.table] = None

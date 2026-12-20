@@ -153,6 +153,10 @@ class AskView(WorkspaceScopedAPIView):
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            from apps.changes.reportideas import remember
+
+            # Kept so a question asked again and again can be suggested as a report.
+            remember(workspace, question, outcome, request.user)
         return Response(
             AskResponseSerializer(
                 {

@@ -16,6 +16,7 @@ Syntropy is the controller. The privacy notice names the Nigeria Data Protection
 | Onboarding drafts never activated | 30 days after the last change | Deleted with their uploads |
 | Activity (audit events) | 2 years | Deleted, oldest first |
 | Email delivery logs | 90 days (built) | Deleted |
+| Ask questions (for report ideas) | 90 days (built) | Deleted |
 | Sign-in sessions | Until they expire (built) | Deleted |
 | AI usage rows (tokens, cost) | 2 years, for billing questions | Deleted |
 | Database backups | 14 days (`BACKUP_KEEP_DAYS`, built) | Deleted, newest always kept |

@@ -90,3 +90,31 @@ class ChangeProposal(models.Model):
 
     def __str__(self) -> str:
         return f"{self.title} ({self.status})"
+
+
+class AskedQuestion(models.Model):
+    """An Ask question that was answered, kept so questions asked again and again can be
+    suggested as saved reports (spec section 19, report ideas). Kept 90 days."""
+
+    id = models.BigAutoField(primary_key=True)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="+")
+    question = models.CharField(max_length=300)
+    title = models.CharField(max_length=120, blank=True)
+    chart = models.CharField(max_length=10, blank=True)
+    query = models.JSONField()
+    # The query without its date range, so "this month" and "last month" count as one.
+    query_hash = models.CharField(max_length=64)
+    asked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "asked_questions"
+        indexes = [
+            models.Index(fields=["workspace", "query_hash"], name="asked_ws_hash"),
+            models.Index(fields=["created_at"], name="asked_created"),
+        ]
+
+    def __str__(self) -> str:
+        return self.question

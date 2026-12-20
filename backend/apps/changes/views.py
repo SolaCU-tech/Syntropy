@@ -82,10 +82,12 @@ class ChangeScanView(_Base):
         responses={200: ScanResultSerializer},
     )
     def post(self, request: Request, workspace_id: str) -> Response:
-        from . import arrange, quality
+        from . import arrange, quality, reportideas
 
         workspace = self.workspace_context.workspace
-        made = quality.suggest(workspace) + arrange.suggest(workspace)
+        made = (
+            quality.suggest(workspace) + arrange.suggest(workspace) + reportideas.suggest(workspace)
+        )
         return Response({"created": len(made)})
 
 

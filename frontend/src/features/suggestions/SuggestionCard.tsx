@@ -203,6 +203,11 @@ export function SuggestionCard({ proposal: initial }: { proposal: Proposal }) {
       {proposal.status === 'applied' && proposal.undo_blockers.length > 0 && (
         <p className="text-sm text-text-secondary">Can't be undone now: {proposal.undo_blockers.join(' ')}</p>
       )}
+      {proposal.report_id && (
+        <Link to={`/w/${workspace.slug}/reports/${proposal.report_id}`} className="text-sm font-medium text-ai hover:underline">
+          Open the report
+        </Link>
+      )}
       {proposal.applied_at && (
         <p className="text-xs text-text-muted">
           {proposal.status === 'undone' && proposal.undone_at

@@ -39,6 +39,7 @@ const proposal: Proposal = {
   created_at: '2026-12-20T10:00:00Z',
   can_undo: false,
   undo_blockers: [],
+  report_id: null,
 }
 
 const quality: Quality = {
@@ -106,6 +107,18 @@ describe('Suggestions', () => {
     expect(await screen.findByText('Applied')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /undo/i })).toBeInTheDocument()
     expect(fetch.mock.calls.some(([input, init]) => String(input) === `${base}/changes/p-1/approve/` && init?.method === 'POST')).toBe(true)
+  })
+
+  it('links an approved report idea to its report', async () => {
+    const idea: Proposal = { ...proposal, id: 'p-2', kind: 'report', title: 'Save a report: Sales this month' }
+    mockApi({
+      [`GET ${base}/changes/?status=open`]: () => [200, [idea]],
+      [`POST ${base}/changes/p-2/approve/`]: () => [200, { ...idea, status: 'applied', applied_at: '2026-12-20T11:00:00Z', report_id: 'r-9' }],
+    })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: /approve/i }))
+    await userEvent.click(screen.getByRole('button', { name: /apply this change/i }))
+    expect(await screen.findByRole('link', { name: 'Open the report' })).toHaveAttribute('href', '/w/ades-provisions/reports/r-9')
   })
 
   it('shows the new preview when the structure moved since', async () => {
