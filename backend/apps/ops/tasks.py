@@ -83,11 +83,11 @@ def suggest_all() -> int:
 @workspace_job("syntropy.changes.suggest_workspace")
 def suggest_workspace(workspace: Workspace) -> dict[str, object]:
     """Check one workspace's data and add the fixes it finds to its Suggestions feed."""
+    from apps.changes import arrange, quality
     from apps.changes.engine import wake_later
-    from apps.changes.quality import suggest
 
     woke = wake_later(workspace)
-    made = suggest(workspace)
+    made = quality.suggest(workspace) + arrange.suggest(workspace, ai=True)
     return {"workspace_id": str(workspace.id), "suggestions": len(made), "back": woke}
 
 

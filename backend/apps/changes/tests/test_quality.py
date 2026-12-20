@@ -140,7 +140,9 @@ def test_merging_moves_links_fills_gaps_and_undoes(store, owner, workspace, shop
 
 def test_api(store, owner, workspace, shop, client_for, add_member):
     client = client_for(owner)
-    assert client.post(f"/api/workspaces/{workspace.id}/changes/scan/").data == {"created": 3}
+    # Two merges and one spelling fix, plus making Area a list of choices (step 4).
+    assert client.post(f"/api/workspaces/{workspace.id}/changes/scan/").data == {"created": 4}
+    assert ChangeProposal.objects.filter(source="detector:choices").count() == 1
     panel = client.get(f"/api/workspaces/{workspace.id}/quality/").data
     assert {t["id"] for t in panel["tables"]} >= {CUSTOMERS, SALES}
     assert (

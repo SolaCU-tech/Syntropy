@@ -3,6 +3,8 @@
 Structure operations only add (spec section 19, "additive changes only at first"): a field,
 a choice, a table or a link. Existing records are never rewritten by them; a new field or
 link may be filled in on records the proposal names (``fill``), which undo takes back out.
+The two conversions (text to choices, text to a link) rewrite a field's values in bulk and
+keep the original text, so undo puts back exactly what was there (``convert.py``).
 ``set_values`` is a data fix: each change names the value it expects to replace, so a value
 someone edited since the suggestion was made is left alone.
 
@@ -24,6 +26,7 @@ Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 FieldType = Literal["text", "integer", "decimal", "money", "boolean", "date", "enum"]
 
 MAX_FILL = 5000
+DECIMAL_SCALE = 4  # places kept by a new decimal field
 MAX_SET = 1000
 
 
@@ -105,8 +108,50 @@ class MergeRecords(_Op):
     values: dict[str, Any] = Field(default_factory=dict)
 
 
+class ChoiceOption(_Op):
+    key: str
+    label: Label
+
+
+class ConvertToChoice(_Op):
+    """A text field used like a short list becomes a list of choices. Every value maps to a
+    choice (``mapping``: the value as compared, without case or extra spaces -> choice key),
+    so nothing is lost, and undo writes the original text back."""
+
+    op: Literal["convert_to_choice"] = "convert_to_choice"
+    table: str
+    field: str
+    options: list[ChoiceOption] = Field(min_length=2, max_length=100)
+    mapping: dict[str, str]
+
+
+class NewRecord(_Op):
+    id: str
+    name: Label
+
+
+class ConvertToLink(_Op):
+    """A text field holding the names of another table's records becomes a link to them.
+    Names not in that table yet are added to it (``create``), so every value finds its
+    record; undo turns the links back into the original text."""
+
+    op: Literal["convert_to_link"] = "convert_to_link"
+    table: str
+    field: str
+    to_table: str
+    relationship_id: str | None = None
+    create: list[NewRecord] = Field(default_factory=list, max_length=200)
+
+
 Operation = Annotated[
-    AddField | AddChoice | AddTable | AddLink | SetValues | MergeRecords,
+    AddField
+    | AddChoice
+    | AddTable
+    | AddLink
+    | SetValues
+    | MergeRecords
+    | ConvertToChoice
+    | ConvertToLink,
     Field(discriminator="op"),
 ]
 
@@ -115,7 +160,8 @@ class Operations(BaseModel):
     items: list[Operation] = Field(min_length=1, max_length=20)
 
 
-STRUCTURE_OPS = (AddField, AddChoice, AddTable, AddLink)
+STRUCTURE_OPS = (AddField, AddChoice, AddTable, AddLink, ConvertToChoice, ConvertToLink)
+CONVERSIONS = (ConvertToChoice, ConvertToLink)
 
 
 def parse(raw: list[dict[str, Any]]) -> list[Any]:
@@ -144,6 +190,8 @@ def assign_ids(ops: list[Any]) -> list[Any]:
                 f.field_id = f.field_id or new_id("field")
         elif isinstance(op, AddLink):
             op.field_id = op.field_id or new_id("field")
+            op.relationship_id = op.relationship_id or new_id("relationship")
+        elif isinstance(op, ConvertToLink):
             op.relationship_id = op.relationship_id or new_id("relationship")
     return ops
 
@@ -195,6 +243,8 @@ def field_document(f: NewField, taken: set[str], currency: str) -> dict[str, Any
             keys.add(option_key)
             options.append({"key": option_key, "label": label})
         out.update(type="enum", options=options)
+    elif f.type == "decimal":
+        out.update(type="decimal", precision=18, scale=DECIMAL_SCALE)
     else:
         out["type"] = f.type
     return out
@@ -264,6 +314,36 @@ def apply_structure(doc: dict[str, Any], ops: list[Any], *, currency: str) -> di
                     f"{_one(target['label'])}"[:120],
                 }
             )
+        elif isinstance(op, ConvertToChoice):
+            field = _field(_table(doc, op.table), op.field)
+            if field.get("type") != "text":
+                raise ChangeError(f"{field['label']} isn't text any more.")
+            for extra in ("max_length", "unique", "default"):
+                field.pop(extra, None)
+            field["type"] = "enum"
+            field["options"] = [o.model_dump() for o in op.options]
+        elif isinstance(op, ConvertToLink):
+            table = _table(doc, op.table)
+            target = _table(doc, op.to_table)
+            field = _field(table, op.field)
+            if field.get("type") != "text":
+                raise ChangeError(f"{field['label']} isn't text any more.")
+            for extra in ("max_length", "unique", "default", "display_role"):
+                field.pop(extra, None)
+            field["type"] = "reference"
+            doc["relationships"].append(
+                {
+                    "id": op.relationship_id,
+                    "from_table": table["id"],
+                    "from_field": op.field,
+                    "to_table": target["id"],
+                    "cardinality": "many_to_one",
+                    "optional": not field.get("required", False),
+                    "on_delete": "restrict" if field.get("required") else "set_null",
+                    "description": f"Each {_one(table['label'])} may belong to one "
+                    f"{_one(target['label'])}"[:120],
+                }
+            )
     return doc
 
 
@@ -295,6 +375,11 @@ def remove_structure(doc: dict[str, Any], ops: list[Any]) -> dict[str, Any]:
             doc["relationships"] = [
                 r for r in doc["relationships"] if r["id"] != op.relationship_id
             ]
+        elif isinstance(op, ConvertToLink):
+            # The field itself is put back by the engine, from the copy kept when applied.
+            doc["relationships"] = [
+                r for r in doc["relationships"] if r["id"] != op.relationship_id
+            ]
     return doc
 
 
@@ -309,5 +394,7 @@ def added_ids(ops: list[Any]) -> dict[str, set[str]]:
             out["fields"].update(f.field_id for f in [op.title, *op.fields])
         elif isinstance(op, AddLink):
             out["fields"].add(op.field_id)
+            out["relationships"].add(op.relationship_id)
+        elif isinstance(op, ConvertToLink):
             out["relationships"].add(op.relationship_id)
     return out
