@@ -300,6 +300,9 @@ AI_REVIEW_CONFIDENCE_THRESHOLD = env.float("AI_REVIEW_CONFIDENCE_THRESHOLD", def
 AI_RETRY_DELAY_FACTOR = env.float("AI_RETRY_DELAY_FACTOR", default=1.0)
 # The longest single wait before retrying an AI call, even if the provider asks for more.
 AI_MAX_RETRY_WAIT_SECONDS = env.float("AI_MAX_RETRY_WAIT_SECONDS", default=20.0)
+# How long one AI call may take before it is given up and tried again. A design of a large
+# workbook can take Gemini over two minutes; giving up sooner only wastes the attempt.
+AI_REQUEST_TIMEOUT_SECONDS = env.float("AI_REQUEST_TIMEOUT_SECONDS", default=300.0)
 # ADR-34: the design prompt gets the fact sheet (facts about every row, worked out by code).
 AI_FACT_SHEET = env.bool("AI_FACT_SHEET", default=True)
 # ADR-34: rounds of read-only checks the design AI may run on the file before designing (the

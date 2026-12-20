@@ -50,7 +50,11 @@ def get_provider(purpose: str) -> LLMProvider:
     if name == "gemini":
         from .gemini import GeminiProvider
 
-        return GeminiProvider(api_key=settings.GEMINI_API_KEY, model=_model(purpose))
+        return GeminiProvider(
+            api_key=settings.GEMINI_API_KEY,
+            model=_model(purpose),
+            timeout=settings.AI_REQUEST_TIMEOUT_SECONDS,
+        )
     if name == "groq":
         from .groq import GroqProvider
 

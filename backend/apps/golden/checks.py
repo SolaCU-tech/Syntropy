@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from .harness import Run
 
 MAX_VALUE_PROBLEMS = 25  # per field, so one broken rule doesn't drown the rest
+# Answers can bring up new questions; an owner answers those too, round after round.
+MAX_REVIEW_ROUNDS = 4
 
 
 def run_checks(run: Run) -> None:
@@ -35,6 +37,8 @@ def run_checks(run: Run) -> None:
     ):
         return
     review(run)
+    if any(p.startswith("The review still blocks") for p in r.problems):
+        return  # the problems list what is still open; the design is saved with them
     activate(run)
     if r.problems and any(p.startswith("Activation") for p in r.problems):
         return
@@ -121,7 +125,9 @@ def _item_place(item, labels: dict[str, str], fields: dict[str, tuple[str, str]]
 
 def review(run: Run) -> None:
     """Every question the review asks must be one the case expects; every expected one must
-    be asked. Then answer them as the case says (or with the first choice) and go on."""
+    be asked. Then answer them as the case says (or with the first choice) and go on. An
+    answer can bring up a new question (a skipped row leaves a link with nothing to point
+    at), so it goes round again, as an owner would, until none is left."""
     from apps.ingestion.mapping import MUST
     from apps.ingestion.models import GenerationJob
     from apps.schema_registry import registry
@@ -133,23 +139,57 @@ def review(run: Run) -> None:
     fields = {f["id"]: (t["label"], f["label"]) for t in document["tables"] for f in t["fields"]}
     names = actual_design(run)
     expected = list(run.case.expected.get("review", {}).get("must", []))
-    items = [
-        i
-        for i in job.review_items.filter(current=True, severity=MUST, status="open")
-        if i.kind not in INFO_KINDS
-    ]
     import os
 
     if os.environ.get("GOLDEN_DEBUG"):
         for i in job.review_items.filter(current=True).exclude(severity=MUST):
             print("ASSUMED", i.kind, _item_place(i, labels, fields), i.message)
-    decisions = []
     seen = Counter()
-    r.score["questions"] = len(items)
+    r.score["questions"] = 0
     r.score["assumptions"] = (
         job.review_items.filter(current=True).exclude(severity=MUST).exclude(kind__in=INFO_KINDS)
     ).count()
     r.score["unexpected_questions"] = 0
+    answered: set[str] = set()
+    for _round in range(MAX_REVIEW_ROUNDS):
+        job.refresh_from_db()
+        items = [
+            i
+            for i in job.review_items.filter(current=True, severity=MUST, status="open")
+            if i.kind not in INFO_KINDS and str(i.id) not in answered
+        ]
+        if not items:
+            break
+        r.score["questions"] += len(items)
+        decisions = _answer(run, items, expected, seen, names, labels, fields)
+        answered.update(str(i.id) for i in items)
+        if not decisions:
+            break
+        run.api("post", "review-items/resolve/", {"decisions": decisions})
+    r.score["missed_questions"] = sum(
+        1 for e in expected if not seen[id(e)] and not e.get("optional")
+    )
+    for e in expected:
+        r.check(
+            seen[id(e)] > 0 or e.get("optional"),
+            f"Expected review question not asked: [{e['kind']}] {e.get('table')}."
+            f"{e.get('field', '')} {e.get('message', '')}".rstrip(),
+        )
+    review_data = run.api("get", "review/")
+    if not r.check(
+        review_data["can_activate"], "The review still blocks activation after answering"
+    ):
+        for i in job.review_items.filter(current=True, severity=MUST, status="open"):
+            table, field = _item_place(i, labels, fields)
+            r.check(False, f"  still open: [{i.kind}] {table}.{field}: {i.message} {i.choices}")
+    for line in review_data.get("reconciliation", []):
+        if line.get("kind") == "total" and not line.get("matches", True):
+            r.check(False, f"Review reconciliation doesn't match: {line}")
+
+
+def _answer(run: Run, items, expected, seen, names, labels, fields) -> list[dict[str, Any]]:
+    r = run.result
+    decisions = []
     for item in items:
         table, field = _item_place(item, labels, fields)
         r.asked.add((_text(table), _text(field)))
@@ -194,22 +234,7 @@ def review(run: Run) -> None:
             if match and "value" in match:
                 decision["value"] = match["value"]
             decisions.append(decision)
-    r.score["missed_questions"] = sum(
-        1 for e in expected if not seen[id(e)] and not e.get("optional")
-    )
-    for e in expected:
-        r.check(
-            seen[id(e)] > 0 or e.get("optional"),
-            f"Expected review question not asked: [{e['kind']}] {e.get('table')}."
-            f"{e.get('field', '')} {e.get('message', '')}".rstrip(),
-        )
-    if decisions:
-        run.api("post", "review-items/resolve/", {"decisions": decisions})
-    review_data = run.api("get", "review/")
-    r.check(review_data["can_activate"], "The review still blocks activation after answering")
-    for line in review_data.get("reconciliation", []):
-        if line.get("kind") == "total" and not line.get("matches", True):
-            r.check(False, f"Review reconciliation doesn't match: {line}")
+    return decisions
 
 
 def _default_choice(choices: list[str]) -> str | None:
