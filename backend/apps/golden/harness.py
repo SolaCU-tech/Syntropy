@@ -324,7 +324,15 @@ def journey(case: Case, *, live: bool = False) -> Result:
         )
         run = Run(case, live=live)
         run.onboard()
-        checks.run_checks(run)
+        try:
+            checks.run_checks(run)
+        except Exception as exc:  # noqa: BLE001 - keep what the AI answered for a look
+            if not live:
+                raise
+            # A live run that stops still returns its result, so --save-design writes the
+            # design that stopped it.
+            run.result.check(False, f"Stopped: {exc}"[:2000])
+            return run.result
         from .scorecard import finish_score, over_baseline
 
         finish_score(run)
