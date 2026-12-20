@@ -33,9 +33,6 @@ from rest_framework.test import APIClient
 from apps.ai.providers import FakeProvider, override_provider
 
 CASES_DIR = Path(__file__).resolve().parent / "cases"
-# Held-out cases (ADR-34): never used to tune prompts or code, not run in CI. They are
-# scored with ``run_golden --holdout`` at the end of each phase.
-HOLDOUT_DIR = Path(__file__).resolve().parent / "holdout"
 
 DEFAULT_QA = {"verdict": "accept", "confidence": 0.95, "summary": "Looks right.", "issues": []}
 
@@ -71,8 +68,8 @@ class Case:
         return {name: (self.dir / "files" / name).read_bytes() for name in self.files}
 
 
-def load_case(slug: str, *, holdout: bool = False) -> Case:
-    path = (HOLDOUT_DIR if holdout else CASES_DIR) / slug
+def load_case(slug: str) -> Case:
+    path = CASES_DIR / slug
     meta = json.loads((path / "case.json").read_text(encoding="utf-8"))
     qa_path = path / "qa.json"
     return Case(
@@ -116,9 +113,8 @@ def _rounds(recorded: list[dict[str, Any]]):
     return lambda: next(answers, {"checks": [], "done": True})
 
 
-def case_slugs(*, holdout: bool = False) -> list[str]:
-    folder = HOLDOUT_DIR if holdout else CASES_DIR
-    return sorted(p.parent.name for p in folder.glob("*/case.json"))
+def case_slugs() -> list[str]:
+    return sorted(p.parent.name for p in CASES_DIR.glob("*/case.json"))
 
 
 # --- The result ----------------------------------------------------------------------------

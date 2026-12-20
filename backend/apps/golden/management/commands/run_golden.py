@@ -7,7 +7,6 @@ question instead, and scores its answers against the same expected values. It co
 design as the case's recording, for when a prompt change makes the old one out of date.
 ``--scorecard`` prints the scorecard (ADR-34: questions asked, wrong values, AI calls) as a
 Markdown table; ``--save-baseline`` writes each case's question count as its new baseline.
-``--holdout`` runs the held-out cases (``apps/golden/holdout``), which nothing is tuned on.
 ``--save-design DIR`` (with ``--live``) writes what the AI answered (design, checks,
 explanations, and the query the live Ask built for each question) to ``DIR/<case>/``
 without touching the recordings, to look at a live run. ``--design DIR`` replays such a saved
@@ -48,11 +47,6 @@ class Command(BaseCommand):
             "--record", action="store_true", help="With --live: save the AI's design."
         )
         parser.add_argument(
-            "--holdout",
-            action="store_true",
-            help="Run the held-out cases (ADR-34) instead of the CI cases.",
-        )
-        parser.add_argument(
             "--save-design",
             metavar="DIR",
             help="With --live: write the AI's answers to DIR/<case>/ (recordings untouched).",
@@ -78,8 +72,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **opts):
-        holdout = opts["holdout"]
-        known = case_slugs(holdout=holdout)
+        known = case_slugs()
         slugs = opts["cases"] or known
         unknown = sorted(set(slugs) - set(known))
         if unknown:
@@ -101,7 +94,7 @@ class Command(BaseCommand):
         failed = 0
         results = []
         for slug in slugs:
-            case = load_case(slug, holdout=holdout)
+            case = load_case(slug)
             if opts["design"]:
                 folder = Path(opts["design"]) / slug
                 if not (folder / "proposal.json").exists():
@@ -138,9 +131,6 @@ class Command(BaseCommand):
                         )
                 self.stdout.write(f"  saved the AI's answers to {folder}")
             if opts["record"] and result.recorded.get("proposal") and not opts["patches_off"]:
-                if holdout:
-                    # A held-out case keeps its reference design; never record over it.
-                    continue
                 path = CASES_DIR / slug / "proposal.json"
                 text = json.dumps(result.recorded["proposal"], indent=1, ensure_ascii=False)
                 path.write_text(text + "\n", encoding="utf-8")

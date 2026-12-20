@@ -48,54 +48,13 @@ python manage.py run_golden --scorecard
 not more, so a case that asks more questions than its baseline fails. After a change that
 rightly lowers a case's questions, save the new baseline with `--save-baseline`.
 
-## Held-out cases
+## Saved live runs
 
-`apps/golden/holdout` holds workbooks that nothing is ever tuned on: a pharmacy (formulas, stock,
-returned sales) and a tailoring shop (CSV only, balances, customer totals by phone). They don't
-run in CI. Score them at the end of each ADR-34 phase:
-
-```
-python manage.py run_golden --holdout --scorecard
-python manage.py run_golden --holdout --live --scorecard
-```
-
-Their baseline on 11 Dec 2026 shows two real gaps, left as found: the pharmacy's In stock
-differs from the file's Stock on hand on all 12 products with no question (a silent wrong
-value), and the tailoring shop's cancelled orders turn the balance rule into a question
-because one cancelled order happens to fit the rule anyway.
-
-After phase 2 (reconciling every worked-out value), the pharmacy has no wrong values and no
-questions: its opening stock is settled as an assumption, checked on every product.
-
-After phase 6 (the AI explains rows a rule doesn't fit), the tailoring shop has no questions:
-its replayed explanation ("cancelled orders owe nothing") is kept because every one of the 70
-orders agrees with it, including the cancelled order that fitted the first rule. A case may
-carry `explain.json` (recorded with `--live --record` for CI cases; written by hand for the
-held-out ones, so their live run is the real test). The golden suite also runs ApexHaul with
-the PR 38 exception search switched off, to show the explanation covers it before phase 7
-removes that code.
-
-A question listed with `"optional": true` is correct when a design raises it but isn't
-required (a live design may link tables the recording doesn't). It never counts against the
-baseline. An optional question with no `table` is matched by its message alone. Every run,
-live too, keeps emails in memory, so a case's made-up addresses never reach a mail service.
-
-To look at what the live AI designed, add `--save-design DIR`: the design, checks,
-explanations and the query the live Ask built for each question (`ask.json`) are written to
-`DIR/<case>/` and the recordings are left alone. `--design DIR` replays such a saved design
-(no AI calls), to look into it or check a fix against it:
-
-```
-python manage.py run_golden apexhaul --design live --patches-off
-```
-
-A live design rarely names things like the recording ("Freight Waybills" for "Waybills"), so
-`expected.json`'s tables and fields are found by the sheet and column they read, never by
-name. A link where the recording had text is fine for an identifier column: its values are
-checked against the linked records' names. A recorded Ask query that matched names as text
-follows the link instead when the design has one. When a sheet of repeated names is split
-into a name table and a rows table (ADR-35), the expected rows are checked on the rows table,
-and the columns kept on the name table are read through each row's link.
+Sola's live Gemini runs of ApexHaul (`--live --save-design`) are kept in
+`apps/golden/tests/data/live/<case>-<date>/` and replayed in CI by
+`test_saved_live_runs_replay_clean`: design, checks, explanations and the live Ask's queries.
+They must give no problems and no review questions. They replaced the held-out workbooks
+(pharmacy, tailoring), removed on 20 Dec 2026 at Sola's request.
 
 ## Special cases ADR-34 may retire (phase 7)
 
@@ -105,12 +64,11 @@ the cases that needed it pass without it with the live AI:
 
 ```
 python manage.py run_golden apexhaul --live --patches-off --scorecard
-python manage.py run_golden --holdout --live --patches-off --scorecard
 ```
 
-Replayed on 11 Dec 2026: every CI case and the tailoring shop pass with both switched off. The
-pharmacy needs the status word list: without it, its returned sales count as sold, and the
-reconciliation asks one question about In stock (no silent wrong value). Checks of the AI's
+Replayed on 11 Dec 2026: every CI case passes with both switched off. The status word list
+stays for now: a test pharmacy (since removed) showed that without it, returned sales count as
+sold and the reconciliation asks one question about In stock (no silent wrong value). Checks of the AI's
 answer against the file (every distinct value becomes a choice, unique marks checked against
 repeats) are the backend validating the AI (ADR-06) and stay.
 
