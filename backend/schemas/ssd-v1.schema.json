@@ -783,6 +783,28 @@
           "minLength": 1,
           "title": "Label",
           "type": "string"
+        },
+        "starters": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "sales_summary",
+                  "top_products",
+                  "who_owes",
+                  "stock_levels",
+                  "expenses"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Starters"
         }
       },
       "required": [

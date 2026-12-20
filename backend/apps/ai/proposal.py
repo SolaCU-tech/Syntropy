@@ -28,6 +28,7 @@ FieldKind = Literal[
     "text", "integer", "decimal", "money", "boolean", "date", "datetime", "enum", "link"
 ]
 Role = Literal["title", "money", "quantity", "status", "date"]
+StarterKey = Literal["sales_summary", "top_products", "who_owes", "stock_levels", "expenses"]
 
 MONEY_SCALE = 2
 MONEY_PRECISION = 18
@@ -38,6 +39,11 @@ DECIMAL_PRECISION = 18
 class _Lenient(BaseModel):
     # Extra keys from the model are ignored rather than fatal; everything we use is checked.
     model_config = ConfigDict(extra="ignore", frozen=True)
+
+
+class OptionLabel(_Lenient):
+    value: ShortText  # as written in the file, e.g. "p"
+    label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 
 
 class ProposedField(_Lenient):
@@ -54,6 +60,8 @@ class ProposedField(_Lenient):
     # How the value is worked out from other values (ADR-32), as a spreadsheet formula
     # written in column names: "=[Qty]*[Unit price]". Trusted code reads and checks it.
     worked_out: LongText | None = None
+    # Plain labels for an enum's codes ("p" -> "Paid"), when the business makes them clear.
+    option_labels: Annotated[list[OptionLabel], Field(max_length=100)] | None = None
 
 
 class ProposedTable(_Lenient):
@@ -64,6 +72,11 @@ class ProposedTable(_Lenient):
     source_sheet: ShortText | None = None
     one_record_per: Literal["row", "distinct_title"] = "row"
     fields: Annotated[list[ProposedField], Field(min_length=1, max_length=60)]
+    # Sheet rows that are not records (a subtotal, a heading inside the data), and why.
+    skip_rows: Annotated[list[int], Field(max_length=200)] | None = None
+    skip_reason: LongText | None = None
+    # The ready-made reports that fit this table; None: worked out from the structure.
+    starter_reports: list[StarterKey] | None = None
 
 
 class Proposal(_Lenient):
@@ -112,6 +125,18 @@ _FIELD_SCHEMA = {
             {**_TEXT, "description": "For kind link: e.g. 'Each sale belongs to one customer'."}
         ),
         "description": _nullable(_TEXT),
+        "option_labels": _nullable(
+            {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"value": _TEXT, "label": _TEXT},
+                    "required": ["value", "label"],
+                },
+                "description": "For kind enum with coded values only: each code as written "
+                "in the file and its plain label.",
+            }
+        ),
         "worked_out": _nullable(
             {
                 **_TEXT,
@@ -153,6 +178,19 @@ PROPOSAL_JSON_SCHEMA: dict[str, Any] = {
                         "another sheet (one record per distinct name).",
                     },
                     "fields": {"type": "array", "items": _FIELD_SCHEMA},
+                    "skip_rows": _nullable(
+                        {
+                            "type": "array",
+                            "items": {"type": "integer"},
+                            "description": "Sheet row numbers that are not records.",
+                        }
+                    ),
+                    "skip_reason": _nullable(_TEXT),
+                    "starter_reports": {
+                        "type": "array",
+                        "items": {"type": "string", "enum": list(StarterKey.__args__)},
+                        "description": "Ready-made reports that fit this table; [] for none.",
+                    },
                 },
                 "required": ["label", "source_file", "source_sheet", "one_record_per", "fields"],
             },
@@ -199,6 +237,8 @@ class SourceSheet:
     # The data rows (cells in header order), so proposed rules can be checked against them.
     rows: list[list[str]] = field(default_factory=list)
     row_numbers: list[int] = field(default_factory=list)
+    # Set for a separate list found beside another sheet's main table: that sheet's name.
+    part_of: str | None = None
 
 
 @dataclass
@@ -437,10 +477,15 @@ class _Builder:
                 )
                 del by_label[_norm(ptable.label)]
                 continue
-            self._ensure_title(tdoc, ptable)
+            self._ensure_title(tdoc, ptable, source)
+            if ptable.starter_reports is not None:
+                tdoc["starters"] = list(dict.fromkeys(ptable.starter_reports))
             tables_doc_so_far = {"tables": [*tables_doc, tdoc]}
             if needs_record_number(tdoc):
                 field = add_record_number(tables_doc_so_far, tdoc)
+                if not any(f.get("display_role") == "title" for f in tdoc["fields"]):
+                    # Nothing else names a record: its number does (PRE-001).
+                    field["display_role"] = "title"
                 self.assumptions.append(
                     {
                         "kind": "record_number",
@@ -462,6 +507,11 @@ class _Builder:
                 "source_file": source.file if source else None,
                 "source_sheet": source.sheet if source else None,
             }
+            skipped = self._skip_rows(
+                ptable, source, [m["column"] for m in mappings if m["table"] == tdoc["id"]]
+            )
+            if skipped:
+                plan[tdoc["id"]]["skip_rows"] = skipped
             tables_doc.append(tdoc)
 
         relationships = self._relationships(pending_links, by_label, tables_doc)
@@ -673,6 +723,7 @@ class _Builder:
                 okey = make_machine_key(label, seen)
                 seen.add(okey)
                 options.append({"key": okey, "label": label})
+            self._label_codes(ptable, pfield, options)
             fdoc.update(type="enum", options=options)
         else:
             fdoc["type"] = kind
@@ -687,6 +738,25 @@ class _Builder:
             "status": kind == "enum",
             "date": kind in ("date", "datetime"),
         }
+        if (
+            role == "title"
+            and ptable.one_record_per == "row"
+            and column
+            and source is not None
+            and poor_name(_column_values(source, column))
+        ):
+            # Values that repeat across many rows (an order's details) or read as notes
+            # don't tell one record from another (ADR-06: the backend checks the design).
+            role = None
+            self.assumptions.append(
+                {
+                    "kind": "title_choice",
+                    "table": ptable.label,
+                    "field": pfield.label,
+                    "message": f"Didn't use '{pfield.label}' as the name of each "
+                    f"{singular(ptable.label).lower()}: most of its values repeat.",
+                }
+            )
         if role and fits.get(role) and (role in ("money", "quantity") or role not in used_roles):
             fdoc["display_role"] = role
             used_roles.add(role)
@@ -707,10 +777,26 @@ class _Builder:
             )
         return fdoc
 
-    def _ensure_title(self, tdoc: dict[str, Any], ptable: ProposedTable) -> None:
+    def _ensure_title(
+        self, tdoc: dict[str, Any], ptable: ProposedTable, source: SourceSheet | None
+    ) -> None:
+        """A name for each record when the design gave none: the first text field filled on
+        most rows whose values tell records apart, else (once record numbers are added) its
+        record number."""
         if any(f.get("display_role") == "title" for f in tdoc["fields"]):
             return
-        first_text = next((f for f in tdoc["fields"] if f["type"] == "text"), None)
+
+        def usable(f: dict[str, Any]) -> bool:
+            column = (f.get("provenance") or {}).get("source_column")
+            if ptable.one_record_per != "row" or not column or source is None:
+                return True
+            if column not in source.headers:
+                return False
+            values = _column_values(source, column)
+            # Filled on most rows, and mostly different: it can tell records apart.
+            return len(values) >= 0.8 * len(source.rows) and not poor_name(values)
+
+        first_text = next((f for f in tdoc["fields"] if f["type"] == "text" and usable(f)), None)
         if first_text is not None:
             first_text["display_role"] = "title"
             self.assumptions.append(
@@ -722,6 +808,90 @@ class _Builder:
                     f"{singular(ptable.label).lower()}.",
                 }
             )
+
+    def _label_codes(
+        self, ptable: ProposedTable, pfield: ProposedField, options: list[dict[str, str]]
+    ) -> None:
+        """The AI's plain labels for coded choices ("p" shown as "Paid"), checked: each code
+        must be one of the choices (so it is in the file or the design), keep reading in as
+        written, and no two choices may end up with the same label."""
+        if not pfield.option_labels:
+            return
+        by_value = {cells.normalize_key(o["label"]): o for o in options}
+        taken = {cells.normalize_key(o["label"]) for o in options}
+        done = []
+        for item in pfield.option_labels:
+            option = by_value.get(cells.normalize_key(item.value))
+            label = cells.clean_text(item.label)
+            if (
+                option is None
+                or not label
+                or cells.normalize_key(label) == cells.normalize_key(option["label"])
+            ):
+                continue
+            if cells.normalize_key(option["key"].replace("_", " ")) != cells.normalize_key(
+                item.value
+            ):
+                continue  # the code wouldn't read in any more once relabelled
+            if cells.normalize_key(label) in taken:
+                continue
+            taken.add(cells.normalize_key(label))
+            done.append(f"“{option['label']}” as “{label}”")
+            option["label"] = label
+        if done:
+            self.assumptions.append(
+                {
+                    "kind": "option_labels",
+                    "table": ptable.label,
+                    "field": pfield.label,
+                    "message": f"In {pfield.label}, showing {', '.join(done[:8])}. Your "
+                    "file's codes still read in as before.",
+                }
+            )
+
+    def _skip_rows(
+        self, ptable: ProposedTable, source: SourceSheet | None, columns: list[str]
+    ) -> dict[str, str]:
+        """Rows the AI says are not records, checked against the file: a row is set aside
+        only when it is a data row of the sheet that leaves empty a column every other row
+        fills (at least 90% of them), or has at most half the cells of a usual row. Anything
+        else looks like a record and is kept. At most a tenth of the rows (two at least)."""
+        if not ptable.skip_rows or source is None or not columns:
+            return {}
+        reason = cells.clean_text(ptable.skip_reason or "") or "it isn't a record"
+        idx = [source.headers.index(c) for c in columns if c in source.headers]
+        rows = dict(zip(source.row_numbers, source.rows, strict=False))
+
+        def filled(row: list[str], i: int) -> bool:
+            return i < len(row) and not cells.is_blank(row[i])
+
+        steady = [i for i in idx if sum(filled(r, i) for r in source.rows) >= 0.9 * len(rows)]
+        counts = sorted(sum(filled(r, i) for i in idx) for r in source.rows)
+        usual = counts[len(counts) // 2] if counts else 0
+        limit = max(2, len(rows) // 10)
+        kept, skipped = [], {}
+        for number in dict.fromkeys(ptable.skip_rows):
+            row = rows.get(number)
+            if row is None:
+                continue
+            unlike = any(not filled(row, i) for i in steady) or (
+                sum(filled(row, i) for i in idx) * 2 <= usual
+            )
+            if unlike and len(skipped) < limit:
+                skipped[str(number)] = reason
+            else:
+                kept.append(number)
+        if kept:
+            shown = ", ".join(str(n) for n in kept[:8])
+            self.assumptions.append(
+                {
+                    "kind": "rows_kept",
+                    "table": ptable.label,
+                    "message": f"Kept row(s) {shown} of {source.sheet} in {ptable.label}: "
+                    "they look like the other records.",
+                }
+            )
+        return skipped
 
     def _mark_lines(self, relationships, tables_doc, plan, mappings) -> None:
         """Receipts and their items, in any business (ADR-31): a row table that links to a
@@ -917,6 +1087,14 @@ def build_ssd(proposal: Proposal, sources: list[SourceSheet], *, currency: str) 
 # --- Choice lists (enums) checked against the file ------------------------------------------
 
 _LOOSE = re.compile(r"[^a-z0-9]+")
+
+
+def poor_name(values: list[str]) -> bool:
+    """Values that can't name records one by one: most of them repeat (an order's details,
+    a category, a status). Any kind of business."""
+    if len(values) < 5:
+        return False
+    return len({cells.normalize_key(v) for v in values}) * 2 < len(values)
 
 
 def _column_values(source: SourceSheet, column: str) -> list[str]:

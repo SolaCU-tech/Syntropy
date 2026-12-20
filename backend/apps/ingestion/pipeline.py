@@ -149,6 +149,7 @@ def _source_sheet(file: str, sheet: SheetData) -> SourceSheet:
         letters=dict(sheet.letters),
         rows=[r.cells for r in sheet.rows],
         row_numbers=[r.number for r in sheet.rows],
+        part_of=sheet.part_of,
     )
 
 
@@ -203,7 +204,9 @@ def propose_and_check(
     # A sheet of records with no table and no reason is never left out silently: the
     # design is asked for once more, naming those sheets (one more call, only then).
     missed = missed_sheets(proposal, source_sheets) if not proposal.abstain else []
-    if missed:
+    # A separate list beside a main table may be left out without a reason: it is listed
+    # under "What we assumed", but never worth another design call on its own.
+    if any(m.part_of is None for m in missed):
         again = _propose_again(payload, investigation, [m.sheet for m in missed], sink)
         better = (
             again is not None

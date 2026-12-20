@@ -105,7 +105,17 @@ class _Table:
                 self.links[str(rid)][rels[rel_id].from_field] = str(target)
 
     def name(self, rid: str, data: dict[str, Any]) -> str:
+        """The record's name, else its record number or another identifier."""
         value = data.get(self.title.id) if self.title else None
+        if _empty(value):
+            value = next(
+                (
+                    data.get(f.id)
+                    for f in self.table.fields
+                    if f.unique and f.type == LogicalType.TEXT and not _empty(data.get(f.id))
+                ),
+                None,
+            )
         return str(value) if not _empty(value) else "(no name)"
 
     def value(self, rid: str, data: dict[str, Any], f: FieldDef) -> Any:

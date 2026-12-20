@@ -6941,6 +6941,20 @@ components:
           minItems: 1
           title: Fields
           type: array
+        starters:
+          anyOf:
+          - items:
+              enum:
+              - sales_summary
+              - top_products
+              - who_owes
+              - stock_levels
+              - expenses
+              type: string
+            type: array
+          - type: 'null'
+          default: null
+          title: Starters
       required:
       - id
       - key

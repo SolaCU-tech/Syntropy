@@ -36,6 +36,12 @@ class RawSheet:
     # rule language (apps.ingestion.formula_cells); never run by a spreadsheet engine.
     formulas: dict[int, list[tuple[int, str]]] = field(default_factory=dict)
     formula_counts: dict[int, int] = field(default_factory=dict)
+    # A separate list found beside the sheet's main table (profiling.split_blocks): the
+    # sheet it came from, its first column (0-based, so column letters stay the file's own),
+    # and whether it has no header row of its own.
+    part_of: str | None = None
+    first_col: int = 0
+    headerless: bool = False
 
 
 def file_kind(filename: str) -> str | None:

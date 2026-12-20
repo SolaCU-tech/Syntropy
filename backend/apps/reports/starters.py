@@ -3,7 +3,9 @@
 Whichever the structure supports, from: Sales summary, Top products, Who owes you, Stock
 levels and Expenses. Tables and fields are recognised from their display roles (date,
 money, quantity, status, title), their links, and their machine keys, never from record
-values. Each starter is made at most once per workspace.
+values. Each starter is made at most once per workspace. When the design said which starters
+fit a table (``Table.starters``), only those are made for it, and a table the design gave no
+sales, stock or expenses starter is never taken for one.
 """
 
 from __future__ import annotations
@@ -70,6 +72,14 @@ def _links(ssd: SSD, table: Table) -> list[tuple[FieldDef, Table]]:
     return out
 
 
+_SALES_STARTERS = frozenset({"sales_summary", "top_products", "who_owes"})
+
+
+def fits(table: Table, *keys: str) -> bool:
+    """Whether the design allows any of these starters on ``table`` (no say: all)."""
+    return table.starters is None or any(k in table.starters for k in keys)
+
+
 def sales_table(ssd: SSD) -> Table | None:
     """The table of sales: dated records with money that link to who bought (a customer)
     or what was sold (a product). A table of periods or plans that only links to staff
@@ -77,7 +87,11 @@ def sales_table(ssd: SSD) -> Table | None:
     candidates = [
         t
         for t in ssd.tables
-        if _date(t) and _money(t) and not EXPENSE_WORDS.search(t.key) and _links(ssd, t)
+        if _date(t)
+        and _money(t)
+        and not EXPENSE_WORDS.search(t.key)
+        and _links(ssd, t)
+        and fits(t, *_SALES_STARTERS)
     ]
 
     def score(t: Table) -> tuple:
@@ -109,6 +123,16 @@ def done_condition(table: Table) -> dict[str, Any] | None:
 
 def plan_starters(ssd: SSD) -> list[dict[str, Any]]:
     """The starter report definitions this structure supports, in display order."""
+    plans = _plan_starters(ssd)
+    allowed = []
+    for plan in plans:
+        table = ssd.table_by_id(plan["query"]["table"])
+        if table is None or fits(table, plan["starter_key"]):
+            allowed.append(plan)
+    return allowed
+
+
+def _plan_starters(ssd: SSD) -> list[dict[str, Any]]:
     plans: list[dict[str, Any]] = []
     sales = sales_table(ssd)
     if sales is not None:
@@ -165,7 +189,12 @@ def plan_starters(ssd: SSD) -> list[dict[str, Any]]:
     if stock is not None:
         plans.append(stock)
     expenses = next(
-        (t for t in ssd.tables if EXPENSE_WORDS.search(t.key) and _date(t) and _money(t)), None
+        (
+            t
+            for t in ssd.tables
+            if EXPENSE_WORDS.search(t.key) and _date(t) and _money(t) and fits(t, "expenses")
+        ),
+        None,
     )
     if expenses is not None:
         money, when = _money(expenses), _date(expenses)
@@ -281,12 +310,12 @@ def stock_levels(ssd: SSD) -> dict[str, Any] | None:
     # table that also has a date (a stock item's last delivery).
     for t in ssd.tables:
         stock = next((f for f in t.fields if f.balance is not None), None)
-        if stock is not None:
+        if stock is not None and fits(t, "stock_levels"):
             plan = _stock_plan(t, stock)
             if plan is not None:
                 return plan
     for t in ssd.tables:
-        if _date(t) is not None:
+        if _date(t) is not None or not fits(t, "stock_levels"):
             continue  # a table of events, not of things on a shelf
         stock = next(
             (
