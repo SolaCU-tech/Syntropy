@@ -76,8 +76,28 @@ about what the column means: places (branch, ward, depot, location, city), categ
 types, roles, classes, statuses, dates and amounts are shared by many records, so they are \
 never unique. If any value already repeats in the column (distinct is less than filled, or a \
 value appears twice in the samples or sample rows), it is not unique.
-- Mark exactly one text field per table with role "title" (the record's name). Use role \
-"quantity" for counts and "status" for an enum status.
+- Mark one text field per table with role "title": what people call each record, a name, \
+code or reference. Never a free-text note or a column whose values repeat across many rows \
+(an order's details, a description, a category). When a table's rows have no such column (an \
+order or visit known only by who and when), mark no title: trusted code numbers the records. \
+Use role "quantity" for counts and "status" for an enum status.
+- An enum whose values are short codes or abbreviations (p, un, Y, N/A) whose meaning the \
+description or the file makes clear: give option_labels, each code as written in the file with \
+a plain label (value "p", label "Paid"). The file's codes still read in. Never guess a meaning.
+- "totals_rows_set_aside" lists rows trusted code already set aside as totals. If other rows \
+of a sheet are not records (a subtotal, a heading or note inside the data, a carried-forward \
+line), put their sheet row numbers in that table's skip_rows with a skip_reason. Trusted code \
+keeps any such row that looks like a record.
+- A sheet with "separate_list_beside" is a list kept beside the main table of another sheet, \
+not more columns of it. Make it its own table when it holds records the business keeps (link \
+it where it names records of another table), or list it in left_out_sheets with why. Never \
+add its columns to the main table.
+- starter_reports lists which ready-made reports fit each table, or [] when none do: \
+"sales_summary" (money in by month: a table of sales or payments with a date and an amount), \
+"top_products" (that sales table's best-selling linked products), "who_owes" (unpaid \
+balances on that sales table), "stock_levels" (a table of things kept on hand whose quantity \
+is how many are in stock now), "expenses" (money out by month). A table of orders or \
+bookings recording how many were ordered is not stock.
 - Don't invent business facts or columns the data doesn't support. Do not add totals rows \
 as data. If the description and files are too thin or contradictory to design with \
 confidence, set abstain to true and say what is missing in abstain_reason.
@@ -210,6 +230,8 @@ def sheet_summary(
             for c in profile["columns"]
         ],
         "sample_rows": profile["preview"][:SAMPLE_ROWS],
+        **({"separate_list_beside": profile["part_of"]} if profile.get("part_of") else {}),
+        **({"totals_rows_set_aside": profile["totals_rows"]} if profile.get("totals_rows") else {}),
     }
 
 

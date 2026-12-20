@@ -1,0 +1,409 @@
+{
+ "tables": {
+  "Customers": {
+   "key": "Name",
+   "records": {
+    "joyi kanyisola": {
+     "Name": "joyi kanyisola"
+    },
+    "Onyenekwe": {
+     "Name": "Onyenekwe"
+    },
+    "Iyin": {
+     "Name": "Iyin"
+    },
+    "Banke": {
+     "Name": "Banke"
+    },
+    "antoinette": {
+     "Name": "antoinette"
+    },
+    "anna": {
+     "Name": "anna"
+    },
+    "iyinnnnnnn girl": {
+     "Name": "iyinnnnnnn girl"
+    },
+    "lisa": {
+     "Name": "lisa"
+    },
+    "daniella": {
+     "Name": "daniella"
+    },
+    "ire": {
+     "Name": "ire"
+    },
+    "gbemiga": {
+     "Name": "gbemiga"
+    },
+    "isaac": {
+     "Name": "isaac"
+    },
+    "joseph": {
+     "Name": "joseph"
+    },
+    "erinoso oreoluwa": {
+     "Name": "erinoso oreoluwa"
+    },
+    "oshami": {
+     "Name": "oshami"
+    },
+    "dami": {
+     "Name": "dami"
+    },
+    "tovia": {
+     "Name": "tovia"
+    },
+    "Deborah": {
+     "Name": "Deborah"
+    },
+    "oluwadunsin victoria": {
+     "Name": "oluwadunsin victoria"
+    },
+    "faj": {
+     "Name": "faj"
+    },
+    "excel": {
+     "Name": "excel"
+    },
+    "bukunmi": {
+     "Name": "bukunmi"
+    },
+    "judah": {
+     "Name": "judah"
+    },
+    "moyin": {
+     "Name": "moyin"
+    },
+    "destiny": {
+     "Name": "destiny"
+    },
+    "akoorah": {
+     "Name": "akoorah"
+    },
+    "bada": {
+     "Name": "bada"
+    },
+    "jeff": {
+     "Name": "jeff"
+    },
+    "blessing": {
+     "Name": "blessing"
+    },
+    "samuel": {
+     "Name": "samuel"
+    },
+    "me": {
+     "Name": "me"
+    },
+    "jachi": {
+     "Name": "jachi"
+    },
+    "NWAKA": {
+     "Name": "NWAKA"
+    },
+    "VICTOR ADE": {
+     "Name": "VICTOR ADE"
+    },
+    "SAMMY": {
+     "Name": "SAMMY"
+    }
+   },
+   "text": []
+  },
+  "Preorders": {
+   "key": "#row",
+   "records": {
+    "2": {
+     "Customer": "joyi kanyisola",
+     "Room": "mary d410",
+     "Packs": 2,
+     "Order details": "ripe",
+     "Payment": "Paid"
+    },
+    "3": {
+     "Customer": "Onyenekwe",
+     "Room": "mary e404",
+     "Packs": 3,
+     "Order details": "all ripe",
+     "Payment": "Paid"
+    },
+    "4": {
+     "Customer": "Iyin",
+     "Room": null,
+     "Packs": 2,
+     "Order details": "ripe",
+     "Payment": "Paid"
+    },
+    "5": {
+     "Customer": "Banke",
+     "Room": null,
+     "Packs": 10,
+     "Order details": "all ripe",
+     "Payment": "Paid"
+    },
+    "6": {
+     "Customer": "antoinette",
+     "Room": "mary e111",
+     "Packs": 2,
+     "Order details": "1 ripe 1 unripe",
+     "Payment": "Paid"
+    },
+    "7": {
+     "Customer": "anna",
+     "Room": null,
+     "Packs": 4,
+     "Order details": "ripe",
+     "Payment": "Paid"
+    },
+    "8": {
+     "Customer": "iyinnnnnnn girl",
+     "Room": null,
+     "Packs": 2,
+     "Order details": "ripe",
+     "Payment": "Paid"
+    },
+    "9": {
+     "Customer": "lisa",
+     "Room": null,
+     "Packs": 2,
+     "Order details": "ripe",
+     "Payment": "Paid"
+    },
+    "10": {
+     "Customer": "daniella",
+     "Room": null,
+     "Packs": 10,
+     "Order details": "5 ripe 5 unripe",
+     "Payment": "Paid"
+    },
+    "11": {
+     "Customer": "ire",
+     "Room": null,
+     "Packs": 4,
+     "Order details": "all ripe",
+     "Payment": "Paid"
+    },
+    "12": {
+     "Customer": "gbemiga",
+     "Room": null,
+     "Packs": 2,
+     "Order details": "ripe",
+     "Payment": "Unpaid"
+    },
+    "13": {
+     "Customer": "isaac",
+     "Room": "joseph e404",
+     "Packs": 1,
+     "Order details": "ripe",
+     "Payment": "Paid"
+    },
+    "14": {
+     "Customer": "joseph",
+     "Room": null,
+     "Packs": 1,
+     "Order details": "ripe",
+     "Payment": "Paid"
+    },
+    "15": {
+     "Customer": "erinoso oreoluwa",
+     "Room": null,
+     "Packs": 5,
+     "Order details": "ripe",
+     "Payment": "Paid"
+    },
+    "16": {
+     "Customer": "oshami",
+     "Room": null,
+     "Packs": 3,
+     "Order details": "2 ripe 1 unripe",
+     "Payment": "Paid"
+    },
+    "17": {
+     "Customer": "dami",
+     "Room": "my room",
+     "Packs": 2,
+     "Order details": "ripe",
+     "Payment": "Unpaid"
+    },
+    "20": {
+     "Customer": "tovia",
+     "Room": "dorcas g408",
+     "Packs": 1,
+     "Order details": "jar. 6800",
+     "Payment": "Paid"
+    },
+    "21": {
+     "Customer": "Deborah",
+     "Room": null,
+     "Packs": 2,
+     "Order details": "jar. Paid 7k each",
+     "Payment": "Paid"
+    },
+    "22": {
+     "Customer": "oluwadunsin victoria",
+     "Room": null,
+     "Packs": 1,
+     "Order details": "jar. 2k deposit",
+     "Payment": "Paid"
+    },
+    "23": {
+     "Customer": "faj",
+     "Room": null,
+     "Packs": 1,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "24": {
+     "Customer": "excel",
+     "Room": null,
+     "Packs": 1,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "25": {
+     "Customer": "bukunmi",
+     "Room": null,
+     "Packs": 2,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "26": {
+     "Customer": "judah",
+     "Room": null,
+     "Packs": 2,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "27": {
+     "Customer": "moyin",
+     "Room": null,
+     "Packs": 2,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "28": {
+     "Customer": "destiny",
+     "Room": null,
+     "Packs": 2,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "29": {
+     "Customer": "akoorah",
+     "Room": null,
+     "Packs": 1,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "30": {
+     "Customer": "bada",
+     "Room": null,
+     "Packs": 3,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "31": {
+     "Customer": "jeff",
+     "Room": null,
+     "Packs": 2,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "32": {
+     "Customer": "blessing",
+     "Room": null,
+     "Packs": 1,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "33": {
+     "Customer": "samuel",
+     "Room": null,
+     "Packs": 2,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "34": {
+     "Customer": "me",
+     "Room": null,
+     "Packs": 1,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "35": {
+     "Customer": "jachi",
+     "Room": null,
+     "Packs": 1,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "36": {
+     "Customer": "ME",
+     "Room": null,
+     "Packs": 2,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "37": {
+     "Customer": "NWAKA",
+     "Room": null,
+     "Packs": 1,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "38": {
+     "Customer": "VICTOR ADE",
+     "Room": null,
+     "Packs": 1,
+     "Order details": null,
+     "Payment": "Paid"
+    },
+    "39": {
+     "Customer": "SAMMY",
+     "Room": null,
+     "Packs": 2,
+     "Order details": null,
+     "Payment": "Unpaid"
+    },
+    "41": {
+     "Customer": "me",
+     "Room": null,
+     "Packs": 2,
+     "Order details": null,
+     "Payment": "Paid"
+    }
+   },
+   "text": [
+    "Order details"
+   ]
+  }
+ },
+ "review": {
+  "must": [
+   {
+    "kind": "possible_duplicate",
+    "table": "Customers",
+    "field": "Name",
+    "message": "'Iyin' and 'iyinnnnnnn girl'",
+    "choice": "keep",
+    "why": "A fair question on a hand-kept list: they may be one person."
+   }
+  ]
+ },
+ "totals": [
+  {
+   "table": "Preorders",
+   "field": "Packs",
+   "value": 88,
+   "agg": "sum"
+  }
+ ],
+ "reports": {},
+ "no_reports": [
+  "stock_levels",
+  "sales_summary",
+  "top_products",
+  "who_owes"
+ ]
+}

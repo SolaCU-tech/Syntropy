@@ -3196,6 +3196,11 @@ export interface components {
             icon: string | null;
             /** Fields */
             fields: components["schemas"]["FieldDef"][];
+            /**
+             * Starters
+             * @default null
+             */
+            starters: ("sales_summary" | "top_products" | "who_owes" | "stock_levels" | "expenses")[] | null;
         };
         TableSummary: {
             table_id: string;

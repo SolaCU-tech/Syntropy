@@ -177,6 +177,33 @@ class _Mapper:
 
     def rows_of(self, key: SheetKey, sheet: SheetData) -> list[DataRow]:
         rows = list(sheet.rows)
+        # Rows the design set aside as not records (checked against the file when it was
+        # built): shown under "What we assumed", and back in with one undo.
+        skip = {}
+        for p in self.plan.values():
+            if (p.get("source_file"), p.get("source_sheet")) == key:
+                skip.update(p.get("skip_rows") or {})
+        for row in [r for r in rows if str(r.number) in skip]:
+            fp = f"skipped_row|{key[0]}|{key[1]}|{row.number}"
+            if (self.decision(fp) or {}).get("choice") == "undo":
+                continue
+            rows.remove(row)
+            self.add(
+                Item(
+                    fingerprint=fp,
+                    kind="skipped_row",
+                    severity=ASSUMED,
+                    message=f"Row {row.number} of {key[1]} isn't a record "
+                    f"({skip[str(row.number)]}), so we didn't import it.",
+                    group_key=f"{key[0]}|{key[1]}",
+                    source_file=key[0],
+                    source_sheet=key[1],
+                    source_row=row.number,
+                    choices=["undo"],
+                    undoable=True,
+                    payload={"cells": row.cells[:12]},
+                )
+            )
         for row in sheet.totals_rows:
             fp = f"totals_row|{key[0]}|{key[1]}|{row.number}"
             undone = (self.decision(fp) or {}).get("choice") == "undo"
@@ -803,10 +830,12 @@ class _Mapper:
         source_total = Decimal(0)  # the file's readable values, for rows being imported
         all_rows_total = Decimal(0)  # every data row, to compare with the file's totals row
         corrections = 0
+        row_values: dict[int, Decimal] = {}
         for row in self.rows_of(key, sheet):
             parsed = cells.parse_number(row.get(idx), scale=f.scale, money=True)
             value = Decimal(parsed.value) if parsed.value is not None else Decimal(0)
             all_rows_total += value
+            row_values[row.number] = value
             if row.number not in kept_rows:
                 continue
             decided = self.decision(f"value|{f.id}|{key[0]}|{key[1]}|{row.number}") or {}
@@ -842,9 +871,41 @@ class _Mapper:
             undone = (self.decision(fp) or {}).get("choice") == "undo"
             parsed = cells.parse_number(row.get(idx), scale=f.scale, money=True)
             if not undone and parsed.value is not None:
-                file_totals.append((row.number, Decimal(parsed.value)))
+                file_totals.append((row.number, Decimal(parsed.value), row.covers))
+        for row_number, stated, covers in file_totals:
+            # A subtotal is checked against the rows it covers.
+            if covers is None:
+                continue
+            covered = sum(
+                (v for n, v in row_values.items() if covers[0] <= n <= covers[1]), Decimal(0)
+            )
+            if stated != covered:
+                self.add(
+                    Item(
+                        fingerprint=f"recon_file_total|{f.id}|{row_number}",
+                        kind="reconciliation_mismatch",
+                        severity=MUST,
+                        message=f"Row {row_number} of {key[1]} adds up rows {covers[0]} to "
+                        f"{covers[1]} as {show_money(stated, f.currency)} for '{column}', but "
+                        f"those rows add up to {show_money(covered, f.currency)}.",
+                        group_key="totals",
+                        table_id=table.id,
+                        field_id=f.id,
+                        source_file=key[0],
+                        source_sheet=key[1],
+                        source_row=row_number,
+                        choices=["accept"],
+                        payload={
+                            "stated": money_text(stated),
+                            "computed": money_text(covered),
+                            "difference": money_text(covered - stated),
+                            "currency": f.currency,
+                        },
+                    )
+                )
+        file_totals = [t for t in file_totals if t[2] is None]
         if file_totals:
-            row_number, stated = file_totals[-1]
+            row_number, stated, _covers = file_totals[-1]
             entry["file_total"] = money_text(stated)
             entry["file_total_row"] = row_number
             entry["file_total_matches"] = stated == all_rows_total

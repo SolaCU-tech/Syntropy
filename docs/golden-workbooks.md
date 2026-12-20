@@ -21,6 +21,7 @@ nothing.
 | `logistics` | Haulage | No saved results, waybills with a leading 0, INDEX/MATCH, ROUND |
 | `salon` | Hair salon (CSV only) | No formulas: the AI's own rules, `₦` amounts, `1k`, `10%`, name variants |
 | `shop` | Provisions shop (one CSV) | Receipts with many items split out of one sales log, walk-in sales |
+| `preorder` | Plantain chips preorders (Sola's file) | A hand-kept list: unlabelled =SUM rows (one a subtotal), a headerless side list in I-J, `p`/`un` codes shown as Paid/Unpaid, record numbers as names, no stock report from orders. The design is hand-written to the prompt's rules, then replayed |
 | `apexhaul` | Haulage (Sola's workbook) | Values only: AI rules checked on rows, cancelled waybills as a rule's exception, questions across tables (clients who never used credit, matched by name; client branches repeat a name) |
 
 Each case checks:

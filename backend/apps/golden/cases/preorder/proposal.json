@@ -1,0 +1,95 @@
+{
+ "abstain": false,
+ "business_summary": "A small plantain chips business taking preorders: who ordered, their room, how many packs, ripe or unripe (or a jar), and whether they paid.",
+ "confidence": 0.9,
+ "assumptions": [],
+ "tables": [
+  {
+   "label": "Customers",
+   "source_file": "PREORDER.xlsx",
+   "source_sheet": "Sheet1",
+   "one_record_per": "distinct_title",
+   "icon": "users",
+   "starter_reports": [],
+   "fields": [
+    {
+     "label": "Name",
+     "kind": "text",
+     "source_column": "NAME",
+     "required": true,
+     "unique": false,
+     "role": "title"
+    }
+   ]
+  },
+  {
+   "label": "Preorders",
+   "source_file": "PREORDER.xlsx",
+   "source_sheet": "Sheet1",
+   "one_record_per": "row",
+   "icon": "shopping-bag",
+   "starter_reports": [],
+   "fields": [
+    {
+     "label": "Customer",
+     "kind": "link",
+     "source_column": "NAME",
+     "required": true,
+     "unique": false,
+     "role": null,
+     "links_to": "Customers",
+     "link_sentence": "Each preorder is from one customer"
+    },
+    {
+     "label": "Room",
+     "kind": "text",
+     "source_column": "ROOM",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Packs",
+     "kind": "integer",
+     "source_column": "NUMBER",
+     "required": false,
+     "unique": false,
+     "role": "quantity"
+    },
+    {
+     "label": "Order details",
+     "kind": "text",
+     "source_column": "ORDER",
+     "required": false,
+     "unique": false,
+     "role": null
+    },
+    {
+     "label": "Payment",
+     "kind": "enum",
+     "source_column": "Column 5",
+     "required": false,
+     "unique": false,
+     "role": "status",
+     "options": [
+      "p",
+      "un"
+     ],
+     "option_labels": [
+      {
+       "value": "p",
+       "label": "Paid"
+      },
+      {
+       "value": "un",
+       "label": "Unpaid"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "left_out_sheets": [
+  "Sheet1 (columns I-J): a short side list of names and counts with no header; it isn't clear what it tracks."
+ ]
+}

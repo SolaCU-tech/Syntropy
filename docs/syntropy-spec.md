@@ -242,6 +242,8 @@ The LLM proposes structure and mappings as validated JSON; deterministic Python 
 - Entity resolution: "Mr Ade", "Ade O." and "Adebayo" may be one customer; propose merges, never merge silently.
 - Denormalized sheets: one sales sheet holding customer, product and sale columns must be split into Customers, Products and Sales with links.
 - Headers not on row 1, merged cells, totals rows inside data, blank spacer rows.
+- Hand-kept sheets (20 Dec 2026, from a preorder list Sola tested): an unlabelled row that only adds up rows above it (=SUM(C2:C17), or numbers alone equal to the sum of three or more rows directly above, with no words on it) is a totals row, never a record and never the column's formula, and a subtotal is checked against the rows it covers. A block of columns set apart by empty columns, with no header of its own or rows that don't line up with the main table's, is read as a separate list ("Sheet1 (columns I-J)") that the design makes into a table or leaves out with a reason; it is never extra columns of the main table.
+- The design has a say where code alone can't tell, and code checks each choice against the file (ADR-06): `skip_rows` for other rows that aren't records (kept unless the row leaves empty a column 90% of rows fill, or holds at most half a usual row's cells; at most a tenth of the rows; undoable at review); `option_labels` for coded choices (p shown as Paid; each code must be a choice from the file, still reads in, and no two choices share a label); a title that names records (a title whose values mostly repeat is dropped; then a text column filled on 80% of rows with mostly different values, else the record number, names each record); and `starter_reports` per table, kept as `starters` in the SSD (s.8). Old designs without these keep the structure rules.
 
 **Investigate and reconcile** (ADR-34, Agreed 11 Dec 2026). Patching one workbook pattern at a time doesn't scale, so the pipeline gains two general mechanisms instead, built in seven phases with one pull request each:
 
@@ -262,6 +264,8 @@ Each phase's exit gate: silent wrong values go down, and no case gets more revie
 ## 8. Syntropy Schema Definition (SSD)
 
 The SSD is the canonical, versioned JSON description of a workspace's structure, validated server-side with Pydantic and independent of how records are physically stored.
+
+A table may carry `starters`: the ready-made reports the design chose for it (20 Dec 2026). When set, only those are made for it, and no other part of Syntropy takes it for a sales, stock or expenses table; when absent, the structure rules decide (`docs/ssd.md`).
 
 **Required concepts** (SRS §6.1)
 
