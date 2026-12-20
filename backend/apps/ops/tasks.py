@@ -69,6 +69,28 @@ def refresh_workspace_insights(workspace: Workspace) -> dict[str, object]:
     return {"workspace_id": str(workspace.id), "insights": len(cards)}
 
 
+@shared_task(name="syntropy.changes.suggest_all")
+def suggest_all() -> int:
+    """Nightly: queue one data check per active workspace (Suggestions, spec section 19)."""
+    ids = list(
+        Workspace.objects.filter(status=Workspace.Status.ACTIVE).values_list("id", flat=True)
+    )
+    for workspace_id in ids:
+        suggest_workspace.delay(str(workspace_id))
+    return len(ids)
+
+
+@workspace_job("syntropy.changes.suggest_workspace")
+def suggest_workspace(workspace: Workspace) -> dict[str, object]:
+    """Check one workspace's data and add the fixes it finds to its Suggestions feed."""
+    from apps.changes.engine import wake_later
+    from apps.changes.quality import suggest
+
+    woke = wake_later(workspace)
+    made = suggest(workspace)
+    return {"workspace_id": str(workspace.id), "suggestions": len(made), "back": woke}
+
+
 @shared_task(
     name="syntropy.ops.backup", autoretry_for=(Exception,), retry_backoff=300, max_retries=3
 )

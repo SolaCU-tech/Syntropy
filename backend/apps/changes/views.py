@@ -9,6 +9,7 @@ from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_sche
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.core.exceptions import ErrorSerializer
 from apps.tenancy.api import WorkspaceScopedAPIView
@@ -17,7 +18,7 @@ from apps.tenancy.permissions import Action
 from . import engine
 from .models import ChangeProposal
 from .operations import ChangeError
-from .serializers import ChangeProposalSerializer
+from .serializers import ChangeProposalSerializer, QualitySerializer, ScanResultSerializer
 
 _ERROR = OpenApiResponse(ErrorSerializer)
 STATUS_GROUPS = {
@@ -67,6 +68,34 @@ class ChangeListView(_Base):
         if request.query_params.get("kind"):
             qs = qs.filter(kind=request.query_params["kind"])
         return Response(ChangeProposalSerializer(qs[:200], many=True).data)
+
+
+class ChangeScanView(_Base):
+    """Check the data now and add any fixes to the feed (also runs every night)."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "query"
+
+    @extend_schema(
+        operation_id="changes_scan",
+        request=None,
+        responses={200: ScanResultSerializer},
+    )
+    def post(self, request: Request, workspace_id: str) -> Response:
+        from .quality import suggest
+
+        made = suggest(self.workspace_context.workspace)
+        return Response({"created": len(made)})
+
+
+class QualityView(_Base):
+    """The data-quality panel (FR-23): each table's findings, worked out now."""
+
+    @extend_schema(operation_id="quality_retrieve", responses={200: QualitySerializer})
+    def get(self, request: Request, workspace_id: str) -> Response:
+        from .quality import scan
+
+        return Response(scan(self.workspace_context.workspace))
 
 
 class ChangeDetailView(_Base):

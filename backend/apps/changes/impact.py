@@ -10,9 +10,9 @@ from __future__ import annotations
 from typing import Any
 
 from apps.reports.models import Report
-from apps.storage.models import BusinessRecord
+from apps.storage.models import BusinessRecord, RecordRelationship
 
-from .operations import AddChoice, AddField, AddLink, AddTable, SetValues, dump
+from .operations import AddChoice, AddField, AddLink, AddTable, MergeRecords, SetValues, dump
 
 MAX_EXAMPLES = 10
 
@@ -53,6 +53,8 @@ def preview(workspace, before: dict[str, Any], after: dict[str, Any], ops: list[
     touched: dict[str, None] = {}
     writes: dict[str, set[str]] = {}  # table -> record IDs the change writes to
     examples: list[dict[str, Any]] = []
+    merges: list[tuple[MergeRecords, int]] = []
+    wanted_names: set[str] = set()
     pending_examples: list[tuple[str, str, str, Any, Any]] = []  # table, record, field, b, a
 
     for op in ops:
@@ -103,13 +105,44 @@ def preview(workspace, before: dict[str, Any], after: dict[str, Any], ops: list[
             writes.setdefault(op.table, set()).update(records)
             for c in op.changes[:MAX_EXAMPLES]:
                 pending_examples.append((op.table, c.record, c.field, c.before, c.after))
+        elif isinstance(op, MergeRecords):
+            table = tables_after[op.table]
+            touched[op.table] = None
+            incoming = [r["id"] for r in after["relationships"] if r["to_table"] == op.table]
+            moved = RecordRelationship.objects.filter(
+                workspace=workspace, relationship_id__in=incoming, to_record_id__in=op.merge
+            ).count()
+            merges.append((op, moved))
+            writes.setdefault(op.table, set()).update([op.keep, *op.merge])
+            wanted_names.update([op.keep, *op.merge])
 
     # Names of the records in the examples, and of records they link to.
-    wanted: set[str] = set()
+    wanted: set[str] = set(wanted_names)
     for _t, rid, _f, b, a in pending_examples:
         wanted.add(rid)
         wanted.update(str(v) for v in (b, a) if isinstance(v, str))
     names = _names(workspace, tables_after, wanted)
+    for op, moved in merges:
+        table = tables_after[op.table]
+        others = ", ".join(names.get(m, "(a record)") for m in op.merge)
+        lines.append(
+            f"Keeps {names.get(op.keep, '(a record)')} in {table['label']} and removes "
+            f"{others}, which look like the same {_one(table['label'])} entered again."
+        )
+        if moved:
+            lines.append(f"{moved:,} linked records move to {names.get(op.keep, 'it')}.")
+        fields = {f["id"]: f for f in table["fields"]}
+        for fid, value in op.values.items():
+            examples.append(
+                {
+                    "table": table["label"],
+                    "record_id": op.keep,
+                    "record": names.get(op.keep, "(a record)"),
+                    "field": fields.get(fid, {}).get("label", fid),
+                    "before": "(empty)",
+                    "after": _shown(fields.get(fid), value, names),
+                }
+            )
     for table_id, rid, field_id, b, a in pending_examples[:MAX_EXAMPLES]:
         table = tables_after[table_id]
         field = next((f for f in table["fields"] if f["id"] == field_id), None)

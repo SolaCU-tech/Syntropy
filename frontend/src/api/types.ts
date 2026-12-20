@@ -463,6 +463,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/changes/scan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Check the data now and add any fixes to the feed (also runs every night). */
+        post: operations["changes_scan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/generation-jobs/": {
         parameters: {
             query?: never;
@@ -870,6 +887,23 @@ export interface paths {
         head?: never;
         /** @description Onboarding steps 3 to 5: the description, the no-files choice and AI consent. */
         patch: operations["onboarding_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/quality/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The data-quality panel (FR-23): each table's findings, worked out now. */
+        get: operations["quality_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/workspaces/{workspace_id}/query/": {
@@ -1532,10 +1566,10 @@ export interface components {
             readonly source: string;
             readonly title: string;
             readonly explanation: string;
-            readonly evidence: unknown;
+            readonly evidence: string[];
             readonly risk: components["schemas"]["RiskEnum"];
             readonly status: components["schemas"]["ChangeProposalStatusEnum"];
-            readonly impact: unknown;
+            readonly impact: components["schemas"]["Impact"];
             readonly error: string;
             /** Format: date-time */
             readonly later_until: string | null;
@@ -1778,6 +1812,43 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok" | "degraded";
+        Impact: {
+            lines: string[];
+            forms: string[];
+            /** @description Reports on the tables it touches. */
+            reports: components["schemas"]["ImpactReport"][];
+            records: components["schemas"]["ImpactRecords"];
+            /** @description Each table's fields before and after. */
+            tables: components["schemas"]["ImpactTable"][];
+            examples: components["schemas"]["ImpactExample"][];
+            /** @description The raw change operations (technical view). */
+            operations: {
+                [key: string]: unknown;
+            }[];
+        };
+        ImpactExample: {
+            table: string;
+            record_id: string;
+            record: string;
+            field: string;
+            before: string;
+            after: string;
+        };
+        ImpactRecords: {
+            changed: number;
+            unchanged: number;
+        };
+        ImpactReport: {
+            id: string;
+            title: string;
+        };
+        ImpactTable: {
+            id: string;
+            label: string;
+            new: boolean;
+            before: string[];
+            after: string[];
+        };
         ImportColumn: {
             header: string;
             field_id: string;
@@ -2247,6 +2318,45 @@ export interface components {
         };
         /** @enum {string} */
         ProvenanceOriginEnum: "manual" | "ai" | "import";
+        Quality: {
+            tables: components["schemas"]["QualityTable"][];
+        };
+        QualityFinding: {
+            kind: components["schemas"]["QualityFindingKindEnum"];
+            text: string;
+            count: number;
+            field_id?: string;
+            field?: string;
+            /** @description A record-list filter to see them. */
+            filter?: unknown;
+            records?: components["schemas"]["QualityRecord"][];
+            needs_check?: boolean;
+            /** @description Suggested fixes. */
+            proposals: string[];
+        };
+        /**
+         * @description * `missing` - missing
+         *     * `duplicates` - duplicates
+         *     * `repeated_names` - repeated_names
+         *     * `spellings` - spellings
+         *     * `odd_values` - odd_values
+         *     * `needs_check` - needs_check
+         * @enum {string}
+         */
+        QualityFindingKindEnum: "missing" | "duplicates" | "repeated_names" | "spellings" | "odd_values" | "needs_check";
+        QualityRecord: {
+            id: string;
+            title: string;
+        };
+        QualityTable: {
+            id: string;
+            key: string;
+            label: string;
+            records: number;
+            /** @description Records looked at (the first 20,000). */
+            checked: number;
+            findings: components["schemas"]["QualityFinding"][];
+        };
         QueryColumn: {
             /** @description g0.. for groups, m0.. for measures, s0.. fields, r0.. related columns. */
             key: string;
@@ -2740,6 +2850,10 @@ export interface components {
         };
         /** @enum {string} */
         SSDStatusEnum: "draft" | "published" | "superseded";
+        ScanResult: {
+            /** @description New suggestions added to the feed. */
+            created: number;
+        };
         /**
          * @description * `ok` - ok
          *     * `unavailable` - unavailable
@@ -3692,6 +3806,27 @@ export interface operations {
             };
         };
     };
+    changes_scan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanResult"];
+                };
+            };
+        };
+    };
     generation_jobs_latest: {
         parameters: {
             query?: never;
@@ -4216,6 +4351,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BusinessProfile"];
+                };
+            };
+        };
+    };
+    quality_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quality"];
                 };
             };
         };
