@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.query",
     "apps.reports",
     "apps.exports",
+    "apps.changes",
     "apps.insights",
     "apps.golden",
     "apps.audit",
