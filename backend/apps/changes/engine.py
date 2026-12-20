@@ -37,6 +37,7 @@ from .operations import (
     AddLink,
     AddTable,
     ChangeError,
+    MergeRecords,
     SetValues,
     added_ids,
     apply_structure,
@@ -76,6 +77,11 @@ def _check(workspace, doc: dict[str, Any], ops: list[Any]) -> dict[str, Any]:
         raise ChangeError(f"This change would leave the structure invalid: {message}") from None
     tables = {t["id"]: t for t in after["tables"]}
     for op in ops:
+        if isinstance(op, MergeRecords):
+            if op.table not in tables:
+                raise ChangeError("A table this change needs no longer exists.")
+            if op.keep in op.merge:
+                raise ChangeError("A record can't be merged into itself.")
         if isinstance(op, SetValues):
             table = tables.get(op.table)
             if table is None:
@@ -255,6 +261,7 @@ def _apply(proposal: ChangeProposal, user) -> dict[str, Any]:
     store = get_record_store(workspace)  # sees the new version
     filled: dict[str, list[str]] = {}
     replaced: list[dict[str, Any]] = []
+    merged: list[dict[str, Any]] = []
     for op in ops:
         if isinstance(op, AddField | AddLink) and op.fill:
             field_id = op.field.field_id if isinstance(op, AddField) else op.field_id
@@ -273,7 +280,78 @@ def _apply(proposal: ChangeProposal, user) -> dict[str, Any]:
                             "after": c.after,
                         }
                     )
-    return {"filled": filled, "replaced": replaced}
+        elif isinstance(op, MergeRecords):
+            merged.append(_merge(store, op, user))
+    return {"filled": filled, "replaced": replaced, "merged": merged}
+
+
+def _merge(store, op: MergeRecords, user) -> dict[str, Any]:
+    from apps.storage.errors import RecordNotFound
+
+    try:
+        store.get(op.table, op.keep)
+    except RecordNotFound:
+        raise ChangeError("The record to keep was deleted since this was suggested.") from None
+    schema = store.schema
+    incoming = {r.id: r for r in schema.ssd.relationships if r.to_table == op.table}
+    gone = set(op.merge)
+    snapshots: list[dict[str, Any]] = []
+    moved: list[dict[str, Any]] = []
+    for mid in op.merge:
+        row = store.queryset(op.table).filter(id=mid).first()
+        if row is None:
+            continue
+        outgoing = {
+            schema.relationships_by_id[link.relationship_id].from_field: str(link.to_record_id)
+            for link in RecordRelationship.objects.filter(
+                workspace=store.workspace, from_record_id=row.id
+            )
+            if link.relationship_id in schema.relationships_by_id
+        }
+        links_in = RecordRelationship.objects.filter(
+            workspace=store.workspace, to_record_id=row.id, relationship_id__in=list(incoming)
+        ).exclude(from_record_id__in=[row.id, *gone])
+        for link in list(links_in):
+            rel = incoming[link.relationship_id]
+            source = store.get(rel.from_table, link.from_record_id)
+            store.update(
+                rel.from_table,
+                link.from_record_id,
+                {rel.from_field: op.keep},
+                expected_version=source.version,
+                actor=user,
+            )
+            moved.append(
+                {
+                    "table": rel.from_table,
+                    "record": str(link.from_record_id),
+                    "field": rel.from_field,
+                    "from": str(row.id),
+                }
+            )
+        snapshots.append(
+            {
+                "id": str(row.id),
+                "data": row.data,
+                "links": outgoing,
+                "created_by": row.created_by_id,
+                "created_at": row.created_at.isoformat(),
+            }
+        )
+        store.delete(op.table, row.id, actor=user)
+    filled = {}
+    for fid, value in op.values.items():
+        if _write(store, op.table, op.keep, fid, None, value, user):
+            filled[fid] = value
+    if not snapshots:
+        raise ChangeError("The records to merge were deleted since this was suggested.")
+    return {
+        "table": op.table,
+        "keep": op.keep,
+        "records": snapshots,
+        "moved": moved,
+        "filled": filled,
+    }
 
 
 def _write(store, table_id: str, record_id: str, field_id: str, expect, value, user) -> bool:
@@ -369,6 +447,9 @@ def blockers(proposal: ChangeProposal) -> list[str]:
             ).count()
             if used:
                 reasons.append(f"{used:,} records use the choice {op.label}.")
+    for item in (proposal.undo or {}).get("merged", []):
+        if not store.queryset(item["table"]).filter(id=item["keep"]).exists():
+            reasons.append("The record that was kept has been deleted since.")
     return list(dict.fromkeys(reasons))
 
 
@@ -403,6 +484,8 @@ def undo(proposal: ChangeProposal, user) -> ChangeProposal:
                 user,
             ):
                 kept += 1
+        for item in reversed((proposal.undo or {}).get("merged", [])):
+            kept += _unmerge(store, item, user)
         structure = [op for op in ops if isinstance(op, STRUCTURE_OPS)]
         if structure:
             _version, doc = _document(workspace)
@@ -425,6 +508,29 @@ def undo(proposal: ChangeProposal, user) -> ChangeProposal:
             data={"proposal": str(proposal.id), "kept": kept},
         )
     return proposal
+
+
+def _unmerge(store, item: dict[str, Any], user) -> int:
+    """Put merged records back and move their links back. Returns values kept as edited."""
+    kept = 0
+    for fid, value in item.get("filled", {}).items():
+        if not _write(store, item["table"], item["keep"], fid, value, None, user):
+            kept += 1
+    for snap in item["records"]:
+        store.restore(
+            item["table"],
+            snap["id"],
+            snap["data"],
+            snap["links"],
+            created_by_id=snap.get("created_by"),
+            actor=user,
+        )
+    for link in item["moved"]:
+        if not _write(
+            store, link["table"], link["record"], link["field"], item["keep"], link["from"], user
+        ):
+            kept += 1
+    return kept
 
 
 def _strip_values(workspace, ops: list[Any]) -> None:

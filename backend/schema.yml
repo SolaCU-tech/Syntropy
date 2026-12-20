@@ -761,6 +761,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/workspaces/{workspace_id}/changes/scan/:
+    post:
+      operationId: changes_scan
+      description: Check the data now and add any fixes to the feed (also runs every
+        night).
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResult'
+          description: ''
   /api/workspaces/{workspace_id}/generation-jobs/:
     get:
       operationId: generation_jobs_latest
@@ -1484,6 +1507,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BusinessProfile'
+          description: ''
+  /api/workspaces/{workspace_id}/quality/:
+    get:
+      operationId: quality_retrieve
+      description: 'The data-quality panel (FR-23): each table''s findings, worked
+        out now.'
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quality'
           description: ''
   /api/workspaces/{workspace_id}/query/:
     post:
@@ -3224,6 +3270,9 @@ components:
           type: string
           readOnly: true
         evidence:
+          type: array
+          items:
+            type: string
           readOnly: true
         risk:
           allOf:
@@ -3234,6 +3283,8 @@ components:
           - $ref: '#/components/schemas/ChangeProposalStatusEnum'
           readOnly: true
         impact:
+          allOf:
+          - $ref: '#/components/schemas/Impact'
           readOnly: true
         error:
           type: string
@@ -3716,6 +3767,112 @@ components:
       description: |-
         * `ok` - ok
         * `degraded` - degraded
+    Impact:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: string
+        forms:
+          type: array
+          items:
+            type: string
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImpactReport'
+          description: Reports on the tables it touches.
+        records:
+          $ref: '#/components/schemas/ImpactRecords'
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImpactTable'
+          description: Each table's fields before and after.
+        examples:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImpactExample'
+        operations:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: The raw change operations (technical view).
+      required:
+      - examples
+      - forms
+      - lines
+      - operations
+      - records
+      - reports
+      - tables
+    ImpactExample:
+      type: object
+      properties:
+        table:
+          type: string
+        record_id:
+          type: string
+        record:
+          type: string
+        field:
+          type: string
+        before:
+          type: string
+        after:
+          type: string
+      required:
+      - after
+      - before
+      - field
+      - record
+      - record_id
+      - table
+    ImpactRecords:
+      type: object
+      properties:
+        changed:
+          type: integer
+        unchanged:
+          type: integer
+      required:
+      - changed
+      - unchanged
+    ImpactReport:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - title
+    ImpactTable:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        new:
+          type: boolean
+        before:
+          type: array
+          items:
+            type: string
+        after:
+          type: array
+          items:
+            type: string
+      required:
+      - after
+      - before
+      - id
+      - label
+      - new
     ImportColumn:
       type: object
       properties:
@@ -4863,6 +5020,97 @@ components:
       - ai
       - import
       type: string
+    Quality:
+      type: object
+      properties:
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualityTable'
+      required:
+      - tables
+    QualityFinding:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/QualityFindingKindEnum'
+        text:
+          type: string
+        count:
+          type: integer
+        field_id:
+          type: string
+        field:
+          type: string
+        filter:
+          description: A record-list filter to see them.
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualityRecord'
+        needs_check:
+          type: boolean
+        proposals:
+          type: array
+          items:
+            type: string
+          description: Suggested fixes.
+      required:
+      - count
+      - kind
+      - proposals
+      - text
+    QualityFindingKindEnum:
+      enum:
+      - missing
+      - duplicates
+      - repeated_names
+      - spellings
+      - odd_values
+      - needs_check
+      type: string
+      description: |-
+        * `missing` - missing
+        * `duplicates` - duplicates
+        * `repeated_names` - repeated_names
+        * `spellings` - spellings
+        * `odd_values` - odd_values
+        * `needs_check` - needs_check
+    QualityRecord:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - title
+    QualityTable:
+      type: object
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+        records:
+          type: integer
+        checked:
+          type: integer
+          description: Records looked at (the first 20,000).
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualityFinding'
+      required:
+      - checked
+      - findings
+      - id
+      - key
+      - label
+      - records
     QueryColumn:
       type: object
       properties:
@@ -5914,6 +6162,14 @@ components:
       - published
       - superseded
       type: string
+    ScanResult:
+      type: object
+      properties:
+        created:
+          type: integer
+          description: New suggestions added to the feed.
+      required:
+      - created
     ServiceStatusEnum:
       enum:
       - ok

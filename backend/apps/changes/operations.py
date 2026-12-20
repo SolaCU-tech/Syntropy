@@ -93,8 +93,21 @@ class SetValues(_Op):
     changes: list[ValueChange] = Field(min_length=1, max_length=MAX_SET)
 
 
+class MergeRecords(_Op):
+    """The same thing entered more than once: keep one record, move everything that links to
+    the others onto it, fill its empty values from them, and delete the others."""
+
+    op: Literal["merge_records"] = "merge_records"
+    table: str
+    keep: str
+    merge: list[str] = Field(min_length=1, max_length=20)
+    # {field ID: value} for fields the kept record has empty.
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
 Operation = Annotated[
-    AddField | AddChoice | AddTable | AddLink | SetValues, Field(discriminator="op")
+    AddField | AddChoice | AddTable | AddLink | SetValues | MergeRecords,
+    Field(discriminator="op"),
 ]
 
 

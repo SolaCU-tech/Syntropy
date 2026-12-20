@@ -33,6 +33,11 @@ STANDARD_SCHEDULES = [
         "crontab": {"minute": "0", "hour": "1"},
     },
     {
+        "name": "Nightly suggestions",
+        "task": "syntropy.changes.suggest_all",
+        "crontab": {"minute": "15", "hour": "1"},
+    },
+    {
         "name": "Nightly clean-up",
         "task": "syntropy.ops.cleanup",
         "crontab": {"minute": "30", "hour": "1"},

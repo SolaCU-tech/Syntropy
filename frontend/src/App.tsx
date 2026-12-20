@@ -11,7 +11,6 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { Home } from '@/features/home/Home'
 import { SetupCard } from '@/features/setup/SetupCard'
-import { ComingLater } from '@/features/shell/ComingLater'
 import { ImportPage } from '@/features/imports/ImportPage'
 import { ImportsPage } from '@/features/imports/ImportsPage'
 import { NotCachedError } from '@/features/sync/cache'
@@ -40,6 +39,7 @@ const ReportPage = lazy(() => import('@/features/reports/ReportPage').then((m) =
 const NewReportPage = lazy(() => import('@/features/reports/ReportBuilder').then((m) => ({ default: m.NewReportPage })))
 const EditReportPage = lazy(() => import('@/features/reports/ReportBuilder').then((m) => ({ default: m.EditReportPage })))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const SuggestionsPage = lazy(() => import('@/features/suggestions/SuggestionsPage').then((m) => ({ default: m.SuggestionsPage })))
 const ActivityPage = lazy(() => import('@/features/activity/ActivityPage').then((m) => ({ default: m.ActivityPage })))
 const InvitePage = lazy(() => import('@/features/settings/InvitePage').then((m) => ({ default: m.InvitePage })))
 const ProviderCallbackPage = lazy(() => import('@/features/auth/AccountPages').then((m) => ({ default: m.ProviderCallbackPage })))
@@ -97,7 +97,6 @@ function Imports() {
   return <ImportsPage />
 }
 
-const later = (title: string, phase: number, what: string) => <ComingLater title={title} phase={phase} what={what} />
 
 const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -170,7 +169,14 @@ const routes: RouteObject[] = [
               { path: 'reports/:reportId/edit', element: <EditReportPage /> },
             ],
           },
-          { path: 'suggestions', element: later('Suggestions', 6, 'Improvements to your structure suggested by Syntropy, for you to approve.') },
+          {
+            path: 'suggestions',
+            element: (
+              <Suspense fallback={null}>
+                <SuggestionsPage />
+              </Suspense>
+            ),
+          },
           { path: 'imports', element: <Imports /> },
           { path: 'imports/:importId', element: <ImportPage /> },
           {
