@@ -332,10 +332,36 @@ class Workspace:
         # Last: adding records changes the numbers the checks above compare.
         self.check_new_records()
 
+    def entries_of(self, table):
+        """The table holding one record per row of ``table``'s sheet when the rows sharing a
+        name were split off (ADR-35), and its link to ``table``; (None, None) otherwise."""
+        from apps.ingestion.models import GenerationJob
+
+        plan = GenerationJob.objects.filter(workspace_id=self.run.ws).latest("created_at").plan
+        mine = plan.get(table.id) or {}
+        for rel in self.ssd.relationships:
+            other = plan.get(rel.from_table) or {}
+            if (
+                rel.to_table == table.id
+                and other.get("one_record_per") == "row"
+                and mine.get("one_record_per") == "distinct_title"
+                and other.get("source_sheet") == mine.get("source_sheet")
+                and other.get("source_file") == mine.get("source_file")
+            ):
+                return self.ssd.table_by_id(rel.from_table), rel
+        return None, None
+
     def check_table(self, table, spec: dict[str, Any]) -> None:
         r = self.r
         expected = spec["records"]
         records = self.records(table)
+        entries, link = self.entries_of(table)
+        if entries is not None and len(records) != len(expected):
+            # One record per name plus one per row (ADR-35): the file's rows are the
+            # entries, and what the rows of a name share is read through their link.
+            self.expected_name.setdefault(entries.id, self.expected_name.get(table.id, ""))
+            self.check_split(table, entries, link, spec)
+            return
         r.check(
             len(records) == len(expected),
             f"{table.label}: {len(records)} records, expected {len(expected)}",
@@ -384,7 +410,83 @@ class Workspace:
                 continue
             self.check_field(table, f, {k: v.get(label) for k, v in expected.items()}, by_key)
 
-    def check_field(self, table, f, expected: dict[str, Any], by_key: dict[str, Any]) -> None:
+    def check_split(self, parent, entries, link, spec: dict[str, Any]) -> None:
+        """A table split by name (ADR-35), checked row by row: each expected row is an entry,
+        and fields the entries don't hold are compared on the record they link to."""
+        r = self.r
+        expected = spec["records"]
+        records = self.records(entries)
+        r.check(
+            len(records) == len(expected),
+            f"{entries.label}: {len(records)} records, expected {len(expected)}",
+        )
+        parents = {str(p.id): p for p in self.records(parent)}
+        by_key: dict[str, Any] = {}
+        if spec["key"] == "#row":
+            origins = {
+                str(o.record_id): o.source_rows
+                for o in RecordOrigin.objects.filter(workspace=self.workspace, table_id=entries.id)
+            }
+            for rec in records:
+                for n in origins.get(str(rec.id), [])[:1]:
+                    by_key[_text(n)] = rec
+        else:
+            key_field = self.field(entries, spec["key"]) or self.field(parent, spec["key"])
+            if not r.check(key_field is not None, f"{entries.label}: key {spec['key']!r} missing"):
+                return
+            for rec in records:
+                holder = rec
+                if key_field.id not in {f.id for f in entries.fields}:
+                    holder = parents.get(str(rec.values.get(link.from_field)))
+                if holder is not None:
+                    by_key[_text(self.display(key_field, holder.values.get(key_field.id)))] = rec
+        missing = [k for k in expected if _text(k) not in by_key]
+        r.check(
+            not missing,
+            f"{entries.label}: {len(missing)} records not found by {spec['key']}, "
+            f"e.g. {missing[:3]}",
+        )
+        renamed = spec.get("renamed", {})
+        for label in spec.get("text", []):
+            name = renamed.get(label, label)
+            f = self.field(entries, name) or self.field(parent, name)
+            if f is not None:
+                r.check(
+                    self.kind(f) == "text" or f.id in self.rel_by_field,
+                    f"{entries.label}.{f.label} names things (codes, numbers, phones) but is "
+                    f"{self.kind(f)}, not text",
+                )
+        for label in next(iter(expected.values()), {}):
+            name = renamed.get(label, label)
+            f = self.field(entries, name)
+            if f is not None and f.id != link.from_field:
+                self.check_field(entries, f, {k: v.get(label) for k, v in expected.items()}, by_key)
+                continue
+            f = self.field(parent, name)
+            if not r.check(f is not None, f"{parent.label}: field {label!r} is missing"):
+                continue
+            through = {
+                k: parents.get(str(rec.values.get(link.from_field))) for k, rec in by_key.items()
+            }
+            # Every row of a name holds the same value there, so the file's repeats of a
+            # unique name aren't a problem: compare each row's value with its name's.
+            self.check_field(
+                parent,
+                f,
+                {k: v.get(label) for k, v in expected.items()},
+                {k: p for k, p in through.items() if p is not None},
+                repeats_ok=True,
+            )
+
+    def check_field(
+        self,
+        table,
+        f,
+        expected: dict[str, Any],
+        by_key: dict[str, Any],
+        *,
+        repeats_ok: bool = False,
+    ) -> None:
         r = self.r
         kind = self.kind(f)
         where = f"{table.label}.{f.label}"
@@ -402,7 +504,7 @@ class Workspace:
                 f"{where}: choices leave out {len(outside)} values in the file, e.g. {outside[:3]}",
             )
         # Unique: the file never repeats a unique field's value.
-        if f.unique:
+        if f.unique and not repeats_ok:
             repeats = [v for v, n in Counter(_text(v) for v in values).items() if n > 1]
             r.check(not repeats, f"{where} is unique but the file repeats {repeats[:3]}")
 

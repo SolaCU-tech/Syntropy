@@ -313,8 +313,14 @@ class _Builder:
         """A sheet read only by tables of one record per distinct name loses the rows that
         differ: two branches of one company with different cities or brokers would become
         one record holding the first branch's values. When the rows sharing a name differ in
-        any column the table reads, each row stays a record (nothing in the file is lost),
-        listed under "What we assumed". Nothing here knows any business words."""
+        any column the table reads, the table is split in two (ADR-35): one record per name
+        holding the columns every row of that name agrees on (what other sheets link to by
+        name), and one record per row ("<name> entries") holding the columns that differ,
+        each linked to its name. Nothing in the file is lost, and a sale that names only the
+        client links to the client, not to one of its rows. Listed under "What we assumed";
+        nothing here knows any business words. The design prompt asks the AI to make this
+        split itself, in the business's own words; this is the backstop when it doesn't
+        (ADR-06: the backend validates)."""
         by_sheet: dict[int, list[int]] = {}
         sources = []
         for n, ptable in enumerate(self.proposal.tables):
@@ -323,25 +329,32 @@ class _Builder:
             if source is not None:
                 by_sheet.setdefault(id(source), []).append(n)
         tables = list(self.proposal.tables)
+        added: list[ProposedTable] = []
+        labels = {_norm(t.label) for t in tables}
         for indexes in by_sheet.values():
             if any(tables[n].one_record_per == "row" for n in indexes):
                 continue  # another table keeps every row (a sales sheet's Sales)
             for n in indexes:
                 ptable, source = tables[n], sources[n]
-                differing = _differs_within_name(ptable, source)
-                if differing is None:
+                split = _split_by_name(ptable, source, labels)
+                if split is None:
                     continue
-                tables[n] = ptable.model_copy(update={"one_record_per": "row"})
+                parent, entries, differing = split
+                tables[n] = parent
+                added.append(entries)
+                labels.add(_norm(entries.label))
                 self.assumptions.append(
                     {
-                        "kind": "type_choice",
-                        "table": ptable.label,
-                        "message": f"Each row of {source.sheet} stays one of your "
-                        f"{ptable.label.lower()}: rows with the same name hold different "
-                        f"{differing}, so joining them would lose some of your file.",
+                        "kind": "split_by_name",
+                        "table": entries.label,
+                        "message": f"Rows of {source.sheet} with the same name hold different "
+                        f"{differing}, so each name is one of your {ptable.label.lower()} and "
+                        f"each row is one of its {entries.label.lower()}. What every row of a "
+                        f"name shares stays on {ptable.label}; what differs is on "
+                        f"{entries.label}.",
                     }
                 )
-        self.proposal = self.proposal.model_copy(update={"tables": tables})
+        self.proposal = self.proposal.model_copy(update={"tables": tables + added})
 
     def _find_source_quietly(self, table: ProposedTable) -> SourceSheet | None:
         flags = list(self.flags)
@@ -794,15 +807,59 @@ _KIND_WORDS = {
 }
 
 
-def _differs_within_name(ptable: ProposedTable, source: SourceSheet | None) -> str | None:
-    """The first column (other than the name) whose values differ between rows sharing a
-    name, a blank counting as a value; None when every name's rows agree."""
-    if source is None or ptable.one_record_per != "distinct_title" or not source.rows:
+def _split_by_name(
+    ptable: ProposedTable, source: SourceSheet | None, labels: set[str]
+) -> tuple[ProposedTable, ProposedTable, str] | None:
+    """The table of one record per name, and a table of one record per row linked to it,
+    when rows sharing a name differ (ADR-35); None when every name's rows agree."""
+    differing = _differing_fields(ptable, source)
+    if not differing:
         return None
+    title = next(f for f in ptable.fields if f.role == "title" and f.source_column)
+    name = singular(ptable.label)
+    label = f"{name} entries"
+    n = 2
+    while _norm(label) in labels:
+        label = f"{name} entries {n}"
+        n += 1
+    keep = [f for f in ptable.fields if f.label not in differing]
+    link = ProposedField(
+        label=name,
+        kind="link",
+        source_column=title.source_column,
+        required=True,
+        links_to=ptable.label,
+        link_sentence=f"Each of these rows belongs to one {name.lower()}.",
+    )
+    moved = [
+        f.model_copy(update={"role": None if f.role == "title" else f.role})
+        for f in ptable.fields
+        if f.label in differing
+    ]
+    entries = ProposedTable(
+        label=label,
+        description=f"The rows of {source.sheet} for each {name.lower()}, with what "
+        "differs between them.",
+        icon=ptable.icon,
+        source_file=ptable.source_file,
+        source_sheet=ptable.source_sheet,
+        one_record_per="row",
+        fields=[link, *moved],
+    )
+    parent = ptable.model_copy(update={"fields": keep})
+    return parent, entries, differing[0]
+
+
+def _differing_fields(ptable: ProposedTable, source: SourceSheet | None) -> list[str]:
+    """The fields (other than the name) whose values differ between rows sharing a name, a
+    blank counting as a value. Empty when every name's rows agree."""
+    if source is None or ptable.one_record_per != "distinct_title" or not source.rows:
+        return []
     title = next((f for f in ptable.fields if f.role == "title" and f.source_column), None)
     if title is None or title.source_column not in source.headers:
-        return None
+        return []
     t = source.headers.index(title.source_column)
+    out = []
     for f in ptable.fields:
         if f is title or not f.source_column or f.source_column not in source.headers:
             continue
@@ -814,8 +871,9 @@ def _differs_within_name(ptable: ProposedTable, source: SourceSheet | None) -> s
                 continue
             value = cells.clean_text(row[i] if i < len(row) else "").casefold()
             if seen.setdefault(name, value) != value:
-                return f.label
-    return None
+                out.append(f.label)
+                break
+    return out
 
 
 def missed_sheets(proposal: Proposal, sources: list[SourceSheet]) -> list[SourceSheet]:
