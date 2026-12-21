@@ -14,6 +14,8 @@ import {
   useRemoveMember,
   useRevokeInvitation,
   useDeleteWorkspace,
+  useMySettings,
+  useUpdateMySettings,
   useUpdateWorkspace,
   type Invitation,
   type InviteRequest,
@@ -61,6 +63,7 @@ export function SettingsPage() {
       {manager ? (
         <>
           <MembersSection ssd={ssd} />
+          <EmailSection />
           <UsageSection />
           {workspace.role === 'owner' && <DeleteSection />}
         </>
@@ -528,6 +531,36 @@ function DeleteSection() {
             </Button>
           </div>
         )}
+      </Card>
+    </Section>
+  )
+}
+
+/** The Monday email with last week's numbers (owners and admins). */
+function EmailSection() {
+  const { workspace } = useWorkspace()
+  const mine = useMySettings(workspace.id)
+  const update = useUpdateMySettings(workspace.id)
+  if (!mine.data?.digest_available) return null
+  return (
+    <Section title="Email">
+      <Card className="p-4">
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 size-4"
+            checked={mine.data.weekly_digest}
+            disabled={update.isPending}
+            onChange={(e) => update.mutate({ weekly_digest: e.target.checked })}
+          />
+          <span>
+            <span className="font-medium">Weekly digest</span>
+            <span className="block text-sm text-text-secondary">
+              Every Monday morning: last week's sales against the week before, unusual days, who owes you, what's running low and
+              suggestions waiting for you.
+            </span>
+          </span>
+        </label>
       </Card>
     </Section>
   )

@@ -1,0 +1,20 @@
+{% autoescape off %}Hello{% if first_name %} {{ first_name }}{% endif %},
+
+Here is {{ workspace_name }}'s week, {{ week }}.
+{% for t in totals %}
+{{ t.label }}: {{ t.total }} from {{ t.count }} record{{ t.count|pluralize }}{% if t.change %}, {{ t.change }} the week before ({{ t.previous }}){% endif %}.{% endfor %}
+{% if unusual %}
+Unusual days:{% for sentence in unusual %}
+- {{ sentence }}{% endfor %}
+{% endif %}{% if owed %}
+Owed to you: {{ owed.total }} from {{ owed.people }} {{ owed.people|pluralize:"person,people" }}.{% for b in owed.biggest %}
+- {{ b.name }}: {{ b.amount }}{% endfor %}
+{% endif %}{% if low %}
+Running low: {{ low.count }} {{ low.label }}, including {{ low.items|join:", " }}.
+{% endif %}{% if waiting %}
+{{ waiting }} suggestion{{ waiting|pluralize }} waiting for your approval: {{ suggestions_url }}
+{% endif %}
+Open {{ workspace_name }}: {{ workspace_url }}
+
+You get this every Monday. Turn it off in Settings: {{ settings_url }}
+{% endautoescape %}

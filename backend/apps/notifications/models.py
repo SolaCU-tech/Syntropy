@@ -68,3 +68,19 @@ class Notification(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class DigestLog(models.Model):
+    """One weekly digest sent to one member, so a week is never sent twice."""
+
+    membership = models.ForeignKey("tenancy.Membership", on_delete=models.CASCADE, related_name="+")
+    week = models.DateField(help_text="The Monday the digest's week starts on.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["membership", "week"], name="digest_once_a_week")
+        ]
+
+    def __str__(self) -> str:
+        return f"Digest for week of {self.week}"

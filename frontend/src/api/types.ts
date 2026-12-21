@@ -879,6 +879,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed-in member's own settings in this workspace, such as the weekly digest. */
+        get: operations["workspaces_my_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description The signed-in member's own settings in this workspace, such as the weekly digest. */
+        patch: operations["workspaces_my_settings_update"];
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/members/": {
         parameters: {
             query?: never;
@@ -2352,6 +2370,12 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        MySettings: {
+            /** @description Get last week's numbers by email every Monday morning. */
+            weekly_digest: boolean;
+            /** @description Only owners and admins get the weekly digest. */
+            readonly digest_available: boolean;
+        };
         Notification: {
             readonly id: number;
             kind: string;
@@ -2406,6 +2430,10 @@ export interface components {
         PatchedMemberUpdateRequest: {
             role?: components["schemas"]["InviteRoleEnum"];
             table_access?: string[] | null;
+        };
+        PatchedMySettingsRequest: {
+            /** @description Get last week's numbers by email every Monday morning. */
+            weekly_digest?: boolean;
         };
         PatchedRecordUpdateRequest: {
             /** @description The version you last read. A stale version returns 409. */
@@ -4571,6 +4599,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Kpi"][];
+                };
+            };
+        };
+    };
+    workspaces_my_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySettings"];
+                };
+            };
+        };
+    };
+    workspaces_my_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMySettingsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMySettingsRequest"];
+                "multipart/form-data": components["schemas"]["PatchedMySettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySettings"];
                 };
             };
         };
