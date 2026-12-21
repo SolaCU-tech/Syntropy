@@ -25,7 +25,9 @@ Syntropy is the controller. The privacy notice names the Nigeria Data Protection
 What goes to the AI provider (Gemini): column profiles and up to a few sample rows during setup;
 only the structure (table and field names) for Ask; and, at most once a week for the
 Suggestions feed, the structure plus the phrases that recur in notes fields with their counts
-(never whole records; off with `ARRANGE_AI=false`). Use a paid Gemini key before real customer
+(never whole records; off with `ARRANGE_AI=false`); and, for unusual days, the table, field
+and choice labels with ratios and shares (never names or amounts; off with `ANOMALY_AI=false`).
+Use a paid Gemini key before real customer
 data, because free-tier prompts are used by Google.
 
 ## Deleting

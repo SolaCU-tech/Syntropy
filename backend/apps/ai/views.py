@@ -23,6 +23,7 @@ LABELS = {
     "qa": "Checking the design",
     "ask": "Ask",
     "insight_phrasing": "Insight wording",
+    "anomaly_review": "Unusual days",
 }
 
 

@@ -4794,6 +4794,7 @@ components:
       - debtors
       - low_stock
       - concentration
+      - unusual_day
       type: string
       description: |-
         * `period_change` - Change on last period
@@ -4801,6 +4802,7 @@ components:
         * `debtors` - Who owes you
         * `low_stock` - Low stock
         * `concentration` - Sales concentration
+        * `unusual_day` - Unusual day
     InsightLink:
       type: object
       properties:

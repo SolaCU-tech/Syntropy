@@ -458,6 +458,9 @@ QUERY_DB_ROLE = env("QUERY_DB_ROLE", default="syntropy_query")
 # Insight cards (spec section 10): an AI model may rephrase a card's sentence, checked to keep
 # the computed numbers. Off by default: the template sentences read fine on their own.
 INSIGHT_PHRASING = env.bool("INSIGHT_PHRASING", default=False)
+# Unusual days: the AI judges each candidate day and says why (apps/insights/anomalies.py).
+# Off: every candidate is shown with a plain sentence.
+ANOMALY_AI = env.bool("ANOMALY_AI", default=True)
 # Nightly arrangement suggestions (apps/changes/arrange.py): the AI may suggest fields for
 # phrases that recur in notes, at most once a week per workspace. It sees table and field
 # names and the recurring phrases with their counts, never whole records.

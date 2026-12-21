@@ -37,7 +37,7 @@ __all__ = [
 def _model(purpose: str) -> str:
     if purpose in ("qa", "qa_investigate"):
         return settings.AI_QA_MODEL
-    if purpose in ("ask", "insight_phrasing"):
+    if purpose in ("ask", "insight_phrasing", "anomaly_review"):
         return settings.AI_ASK_MODEL
     return settings.AI_PROPOSAL_MODEL
 

@@ -350,7 +350,7 @@ All four engines run on SSD field IDs and deterministic backend code; the LLM on
 - Top movers (products or customers rising or falling most).
 - Thresholds: low stock (compares the worked-out "In stock" field with the reorder level, ADR-29), overdue or large debts.
 - Concentration ("60% of revenue from 3 customers").
-- Simple anomalies on daily totals (for example, more than 3 standard deviations from a rolling mean). Next phase.
+- Unusual days (Phase 7, built 21 Dec 2026): each of the last 7 finished days of sales or expenses against the same weekday over 12 weeks (median and median absolute deviation); code finds the candidates, the numbers and what was different about the day, and the AI judges whether the owner should look and writes the reason with placeholders, seeing no names or amounts (`docs/insights.md`).
 
 Each finding stores its numbers, the query AST that produced it, and a link to the matching records. An LLM may turn it into one sentence; a check confirms the sentence contains exactly the computed numbers, otherwise a template sentence is used.
 
@@ -722,7 +722,7 @@ Insights are a first-class area: Ask, starter reports and insight cards ship in 
 **Insight cards** (MVP basic set, FR-21)
 
 - MVP detectors: period-over-period change, top movers, debtors (who owes, how long), low stock, revenue concentration.
-- Next: anomalies on daily totals, weekly email digest.
+- Phase 7: unusual days (built), weekly email digest.
 - Each card: one sentence, the key number, a small sparkline or bar when useful, **Why am I seeing this?**, and a link to the records behind it. Owners can dismiss or snooze a card.
 - Numbers always come from the backend (ADR-23).
 
