@@ -801,7 +801,7 @@ The MVP is Phases 0–5, with offline entry built into Phase 3, operations (sche
 | 3.5 Operations | Scheduling, email, monitoring | Scheduled job, email and error tracking verified |
 | 4 AI generation | Profile, propose, QA | Eval set scored |
 | 5 Business MVP | Ask, reports, insights | Demo target passes (**MVP complete**) |
-| 6 AI adaptation | Suggestions, approvals; exports, dashboards | After the MVP |
+| 6 AI adaptation | Suggestions, approvals; exports, dashboards | A suggestion approved on a live workspace leaves records, forms and reports working (**passed 21 Dec 2026**) |
 | 7 Expanded inputs | Handwritten ledgers; anomalies, digests | After the MVP |
 
 *Roadmap · 8 phases, MVP after Phase 5. (Diagram redrawn as a table from the Claude Doc for the repo copy.)*
@@ -821,7 +821,7 @@ Work runs left to right and then down to the next row; nothing in a phase starts
   - **Exit gate:** a scheduled job runs and logs; a verification email arrives in Mailpit and through the real provider in a test; a deliberate error appears in error tracking with its workspace tag.
 - **Phase 4 — AI generation:** onboarding flow; upload and profiling; provider interface; schema proposal and independent QA; mapping, reconciliation and review items; the generation and review screens; the evaluation set and its scores.
 - **Phase 5 — Business MVP:** activation and transactional import; starter reports and Home dashboard; insight detectors and cards; Ask with the interpretation strip and query builder; saved reports; roles; quotas and cost tracking; deployment hardening. Exit gate: the demo target in section 21.
-- **Phase 6 — AI adaptation:** suggestions feed, impact previews, approvals, additive migrations, versioning and audit; CSV/PDF exports; custom dashboards; data-quality panel.
+- **Phase 6 — AI adaptation:** suggestions feed, impact previews, approvals, additive migrations, versioning and audit; CSV/PDF exports; custom dashboards; data-quality panel. Built 20 Dec 2026 in six steps (PRs 54 to 59): exports (owner and admin only); the approval engine (typed changes, impact preview, a new structure version, undo, Activity audit); inconsistencies and the data-quality panel; nightly arrangement suggestions as data grows (choices, links, fields from notes, counts written in text, weekly AI ideas); report and Ask ideas; custom dashboards. Exit gate passed 21 Dec 2026 on Sola's PC: one suggestion approved on a live workspace, with records, forms and reports still working.
 - **Phase 7 — Expanded inputs and intelligence:** handwritten ledgers, anomaly detection and weekly digests, advanced reports, schema restructuring.
 
 ## 23. Open decisions and risks
