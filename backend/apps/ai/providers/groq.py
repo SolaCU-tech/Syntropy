@@ -75,6 +75,8 @@ class GroqProvider:
         return body
 
     def generate_json(self, request: JsonRequest) -> JsonResponse:
+        if request.images:
+            raise ProviderError("The Groq test provider can't read pictures; use Gemini.")
         started = time.monotonic()
         try:
             response = self._client.post(

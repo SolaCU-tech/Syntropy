@@ -18,6 +18,7 @@ urlpatterns = [
     path("api/", include("apps.exports.urls")),
     path("api/", include("apps.changes.urls")),
     path("api/", include("apps.insights.urls")),
+    path("api/", include("apps.ledgers.urls")),
     path("api/", include("apps.audit.urls")),
     path("api/", include("apps.ai.urls")),
     # django-allauth headless API: sign-up, email verification, password reset.

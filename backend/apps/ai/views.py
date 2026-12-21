@@ -24,6 +24,8 @@ LABELS = {
     "ask": "Ask",
     "insight_phrasing": "Insight wording",
     "anomaly_review": "Unusual days",
+    "ledger_read": "Reading ledger pages",
+    "ledger_check": "Second reading of ledger pages",
 }
 
 

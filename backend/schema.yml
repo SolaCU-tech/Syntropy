@@ -1533,6 +1533,162 @@ paths:
                 items:
                   $ref: '#/components/schemas/Kpi'
           description: ''
+  /api/workspaces/{workspace_id}/ledgers/:
+    get:
+      operationId: ledgers_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LedgerPage'
+          description: ''
+    post:
+      operationId: ledgers_create
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LedgerUploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPage'
+          description: ''
+  /api/workspaces/{workspace_id}/ledgers/{page_id}/:
+    get:
+      operationId: ledgers_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: page_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPage'
+          description: ''
+    delete:
+      operationId: ledgers_destroy
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: page_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/workspaces/{workspace_id}/ledgers/{page_id}/image/:
+    get:
+      operationId: ledgers_image
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: page_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/workspaces/{workspace_id}/me/:
     get:
       operationId: workspaces_my_settings
@@ -5025,6 +5181,88 @@ components:
       - link
       - previous
       - value
+    LedgerPage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LedgerPageStatusEnum'
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        table_id:
+          type: string
+          readOnly: true
+        width:
+          type: integer
+          readOnly: true
+        height:
+          type: integer
+          readOnly: true
+        reading:
+          oneOf:
+          - {}
+          - type: 'null'
+          readOnly: true
+          description: Columns, rows of cells (text, value, box, flags) and written
+            totals.
+        saved_count:
+          type: integer
+          readOnly: true
+        saved_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - error
+      - height
+      - id
+      - name
+      - reading
+      - saved_at
+      - saved_count
+      - status
+      - table_id
+      - width
+    LedgerPageStatusEnum:
+      enum:
+      - reading
+      - ready
+      - failed
+      - saved
+      type: string
+      description: |-
+        * `reading` - Being read
+        * `ready` - Ready to check
+        * `failed` - Couldn't be read
+        * `saved` - Saved
+    LedgerUploadRequest:
+      type: object
+      properties:
+        image:
+          type: string
+          format: binary
+          description: A photo of one ledger page (JPEG, PNG or WebP).
+        table:
+          type: string
+          description: The table the rows are for, if known.
+      required:
+      - image
     LogicalType:
       enum:
       - text

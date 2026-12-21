@@ -1,0 +1,51 @@
+# Handwritten ledgers (Phase 7, steps 3 and 4)
+
+Spec section 7 "Handwriting" and FR-18: keep the source image, link every value to the spot it
+came from, flag what can't be read, reconcile totals, and never invent a value.
+
+## Reading a page (step 3)
+
+`backend/apps/ledgers/`. `POST /api/workspaces/<id>/ledgers/` takes a photo (JPEG, PNG or
+WebP, up to `LEDGER_UPLOAD_MAX_BYTES`, 15 MB) and, optionally, the table its rows are for.
+
+1. **The photo** is turned upright (from the camera's orientation tag), shrunk to at most
+   `LEDGER_IMAGE_MAX_SIDE` (2400) pixels on its longest side and kept as JPEG. That is the
+   picture the AI reads and the person checks against, so the spots match.
+2. **First reading** (`ledger_read`, the proposal model): the columns, every row's cells as
+   written (`text`) and as meant (`value`), each cell's spot on the photo (`box`, 0–1000),
+   how sure the AI is, which table the rows are for and which field each column fills, and
+   any totals written on the page. The AI sees the photo and the workspace's structure,
+   never its records.
+3. **Second reading** (`ledger_check`, the QA model, `LEDGER_SECOND_READING`): the same
+   page, for the same column headings, read independently.
+4. **Code checks** (`reading.py`):
+   - illegible cell: no value, flagged;
+   - unsure (below 0.8): flagged;
+   - numbers: code reads the number from what's written (45,000 · ₦45,000.00 · 45000/= ·
+     4.5k); a different AI value, or nothing readable as a number, is flagged;
+   - dates: a day (or month) not in what's written is flagged; no year written is noted;
+   - choices: a label becomes its key; something that isn't a choice is flagged;
+   - the two readings: rows are matched up, and every cell they disagree on is flagged with
+     the other reading kept; a row only one reading saw is added and flagged;
+   - totals: each total written on the page is compared with its column's sum; one that
+     doesn't add up (or can't be checked) marks the whole column.
+
+The page then waits for a person to check it (step 4). Nothing is saved as records before.
+
+`GET .../ledgers/` lists pages, `GET .../ledgers/<page>/` gives the reading,
+`GET .../ledgers/<page>/image/` the photo. Editors can add pages; one limited to some tables
+only for those tables. Viewers can't.
+
+## Accuracy check (exit gate)
+
+`python manage.py run_ledger_eval <folder> --save` reads every photo in the folder with the
+live AI and scores it against a CSV with the same name (`page1.jpg` + `page1.csv`). The CSV's
+header is `Heading:kind` per column (kind is `number`, `date` or `text`), then one row per
+ledger row, numbers plain and dates as YYYY-MM-DD, in the page's column order.
+
+Gate: at least 95% of cells right, and no wrong cell left unflagged (a wrong cell must be
+flagged, or sit in a column whose written total doesn't add up). It also counts right cells
+that were flagged anyway, because each one costs the owner a look.
+
+While the Gemini key is on the free tier, use pages written for testing, not real
+customers' ledgers: Google may use free-tier inputs.

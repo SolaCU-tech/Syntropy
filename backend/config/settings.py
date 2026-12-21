@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.exports",
     "apps.changes",
     "apps.insights",
+    "apps.ledgers",
     "apps.golden",
     "apps.audit",
 ]
@@ -463,6 +464,11 @@ INSIGHT_PHRASING = env.bool("INSIGHT_PHRASING", default=False)
 ANOMALY_AI = env.bool("ANOMALY_AI", default=True)
 # The weekly digest goes out on Monday from this hour, in each workspace's time zone.
 DIGEST_HOUR = env.int("DIGEST_HOUR", default=7)
+# Ledger photos (apps/ledgers): the longest side kept and sent to the AI, and the upload limit.
+LEDGER_IMAGE_MAX_SIDE = env.int("LEDGER_IMAGE_MAX_SIDE", default=2400)
+LEDGER_UPLOAD_MAX_BYTES = env.int("LEDGER_UPLOAD_MAX_BYTES", default=15 * 1024 * 1024)
+# Read every page twice, the second time with the QA model, and flag what the two disagree on.
+LEDGER_SECOND_READING = env.bool("LEDGER_SECOND_READING", default=True)
 # Nightly arrangement suggestions (apps/changes/arrange.py): the AI may suggest fields for
 # phrases that recur in notes, at most once a week per workspace. It sees table and field
 # names and the recurring phrases with their counts, never whole records.

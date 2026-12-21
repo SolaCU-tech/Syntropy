@@ -68,6 +68,14 @@ class Truncated(BadOutput):
 
 
 @dataclass(frozen=True)
+class ImagePart:
+    """A picture sent with the prompt, such as a photo of a ledger page (Phase 7)."""
+
+    mime: str  # image/jpeg, image/png or image/webp
+    data: bytes
+
+
+@dataclass(frozen=True)
 class JsonRequest:
     purpose: str  # "proposal", "qa", ... (recorded with the usage)
     system: str
@@ -75,6 +83,7 @@ class JsonRequest:
     schema: dict[str, Any]
     max_output_tokens: int = 8192
     temperature: float = 0.2
+    images: tuple[ImagePart, ...] = ()
 
 
 @dataclass(frozen=True)
