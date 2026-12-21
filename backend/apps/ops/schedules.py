@@ -38,6 +38,12 @@ STANDARD_SCHEDULES = [
         "crontab": {"minute": "15", "hour": "1"},
     },
     {
+        # Hourly, because Monday morning comes at a different hour in each time zone.
+        "name": "Weekly digest (hourly check)",
+        "task": "syntropy.digest.send_due",
+        "crontab": {"minute": "5", "hour": "*"},
+    },
+    {
         "name": "Nightly clean-up",
         "task": "syntropy.ops.cleanup",
         "crontab": {"minute": "30", "hour": "1"},

@@ -461,6 +461,8 @@ INSIGHT_PHRASING = env.bool("INSIGHT_PHRASING", default=False)
 # Unusual days: the AI judges each candidate day and says why (apps/insights/anomalies.py).
 # Off: every candidate is shown with a plain sentence.
 ANOMALY_AI = env.bool("ANOMALY_AI", default=True)
+# The weekly digest goes out on Monday from this hour, in each workspace's time zone.
+DIGEST_HOUR = env.int("DIGEST_HOUR", default=7)
 # Nightly arrangement suggestions (apps/changes/arrange.py): the AI may suggest fields for
 # phrases that recur in notes, at most once a week per workspace. It sees table and field
 # names and the recurring phrases with their counts, never whole records.

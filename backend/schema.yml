@@ -1533,6 +1533,62 @@ paths:
                 items:
                   $ref: '#/components/schemas/Kpi'
           description: ''
+  /api/workspaces/{workspace_id}/me/:
+    get:
+      operationId: workspaces_my_settings
+      description: The signed-in member's own settings in this workspace, such as
+        the weekly digest.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MySettings'
+          description: ''
+    patch:
+      operationId: workspaces_my_settings_update
+      description: The signed-in member's own settings in this workspace, such as
+        the weekly digest.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMySettingsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMySettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMySettingsRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MySettings'
+          description: ''
   /api/workspaces/{workspace_id}/members/:
     get:
       operationId: members_list
@@ -5104,6 +5160,19 @@ components:
       - amount
       title: Movement
       type: object
+    MySettings:
+      type: object
+      properties:
+        weekly_digest:
+          type: boolean
+          description: Get last week's numbers by email every Monday morning.
+        digest_available:
+          type: boolean
+          readOnly: true
+          description: Only owners and admins get the weekly digest.
+      required:
+      - digest_available
+      - weekly_digest
     Notification:
       type: object
       properties:
@@ -5247,6 +5316,12 @@ components:
           items:
             type: string
             minLength: 1
+    PatchedMySettingsRequest:
+      type: object
+      properties:
+        weekly_digest:
+          type: boolean
+          description: Get last week's numbers by email every Monday morning.
     PatchedRecordUpdateRequest:
       type: object
       properties:

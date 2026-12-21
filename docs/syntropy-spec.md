@@ -722,7 +722,7 @@ Insights are a first-class area: Ask, starter reports and insight cards ship in 
 **Insight cards** (MVP basic set, FR-21)
 
 - MVP detectors: period-over-period change, top movers, debtors (who owes, how long), low stock, revenue concentration.
-- Phase 7: unusual days (built), weekly email digest.
+- Phase 7: unusual days and the weekly email digest (built; `docs/insights.md`).
 - Each card: one sentence, the key number, a small sparkline or bar when useful, **Why am I seeing this?**, and a link to the records behind it. Owners can dismiss or snooze a card.
 - Numbers always come from the backend (ADR-23).
 

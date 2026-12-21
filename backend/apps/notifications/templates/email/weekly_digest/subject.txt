@@ -1,0 +1,2 @@
+{% autoescape off %}{{ workspace_name }}: your week, {{ week }}
+{% endautoescape %}

@@ -20,6 +20,7 @@ export type AuditEvent = Schemas['AuditEvent']
 export type AuditPage = Schemas['AuditPage']
 export type AIUsage = Schemas['AIUsage']
 export type DeletedWorkspace = Schemas['DeletedWorkspace']
+export type MySettings = Schemas['MySettings']
 
 const ws = (id: string) => `/api/workspaces/${id}`
 
@@ -35,6 +36,7 @@ export const teamPaths = {
   deleteWorkspace: (id: string) => `${ws(id)}/delete/`,
   restoreWorkspace: (id: string) => `${ws(id)}/restore/`,
   deletedWorkspaces: '/api/workspaces/deleted/',
+  mySettings: (id: string) => `${ws(id)}/me/`,
 }
 
 export const teamKeys = {
@@ -42,6 +44,7 @@ export const teamKeys = {
   activity: (id: string, params: string) => ['activity', id, params] as const,
   aiUsage: (id: string) => ['ai-usage', id] as const,
   deleted: ['workspaces', 'deleted'] as const,
+  mySettings: (id: string) => ['my-settings', id] as const,
 }
 
 export function useMembers(id: string, enabled = true) {
@@ -86,6 +89,19 @@ export function useUpdateWorkspace(id: string) {
     onSuccess: (workspace) => {
       client.setQueryData<Workspace[]>(keys.workspaces, (list) => list?.map((w) => (w.id === workspace.id ? workspace : w)))
     },
+  })
+}
+
+/** Your own settings in this workspace, such as the weekly digest email. */
+export function useMySettings(id: string) {
+  return useQuery({ queryKey: teamKeys.mySettings(id), queryFn: () => api<MySettings>(teamPaths.mySettings(id)) })
+}
+
+export function useUpdateMySettings(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (change: { weekly_digest: boolean }) => api<MySettings>(teamPaths.mySettings(id), { method: 'PATCH', body: change }),
+    onSuccess: (settings) => client.setQueryData(teamKeys.mySettings(id), settings),
   })
 }
 

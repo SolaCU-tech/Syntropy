@@ -131,6 +131,26 @@ describe('Settings', () => {
     await waitFor(() => expect(sent).toEqual({ confirm_name: "ade's provisions" }))
   })
 
+  it('turns the weekly digest off', async () => {
+    const user = userEvent.setup()
+    let sent: unknown
+    mockApi({
+      [`GET ${base}/members/`]: () => members,
+      [`GET ${base}/ai-usage/`]: () => usage,
+      [`GET ${base}/me/`]: () => ({ weekly_digest: true, digest_available: true }),
+      [`PATCH ${base}/me/`]: (init) => {
+        sent = JSON.parse(String(init?.body))
+        return { weekly_digest: false, digest_available: true }
+      },
+    })
+    renderWith(<SettingsPage />)
+    const box = await screen.findByRole('checkbox', { name: /Weekly digest/ })
+    expect(box).toBeChecked()
+    await user.click(box)
+    await waitFor(() => expect(sent).toEqual({ weekly_digest: false }))
+    await waitFor(() => expect(box).not.toBeChecked())
+  })
+
   it('hides deleting from admins', () => {
     mockApi({ [`GET ${base}/members/`]: () => members, [`GET ${base}/ai-usage/`]: () => usage })
     renderWith(<SettingsPage />, { role: 'admin' })

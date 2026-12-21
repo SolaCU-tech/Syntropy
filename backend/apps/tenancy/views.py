@@ -11,10 +11,11 @@ from apps.audit.log import record
 
 from .api import WorkspaceScopedAPIView
 from .deletion import delete_workspace, deleted_for, purge_after, restore_workspace
-from .models import Workspace
+from .models import Role, Workspace
 from .permissions import Action
 from .serializers import (
     DeletedWorkspaceSerializer,
+    MySettingsSerializer,
     WorkspaceCreateSerializer,
     WorkspaceDeleteSerializer,
     WorkspaceSerializer,
@@ -97,6 +98,37 @@ class WorkspaceDetailView(WorkspaceScopedAPIView):
                 actor=request.user,
                 data={"changed": changed},
             )
+        return Response(self.body())
+
+
+class MySettingsView(WorkspaceScopedAPIView):
+    """The signed-in member's own settings in this workspace, such as the weekly digest."""
+
+    def body(self) -> dict:
+        membership = self.workspace_context.membership
+        return MySettingsSerializer(
+            {
+                "weekly_digest": membership.weekly_digest,
+                "digest_available": membership.role in (Role.OWNER, Role.ADMIN),
+            }
+        ).data
+
+    @extend_schema(operation_id="workspaces_my_settings", responses=MySettingsSerializer)
+    def get(self, request: Request, workspace_id: str) -> Response:
+        return Response(self.body())
+
+    @extend_schema(
+        operation_id="workspaces_my_settings_update",
+        request=MySettingsSerializer,
+        responses=MySettingsSerializer,
+    )
+    def patch(self, request: Request, workspace_id: str) -> Response:
+        body = MySettingsSerializer(data=request.data, partial=True)
+        body.is_valid(raise_exception=True)
+        membership = self.workspace_context.membership
+        if "weekly_digest" in body.validated_data:
+            membership.weekly_digest = body.validated_data["weekly_digest"]
+            membership.save(update_fields=["weekly_digest"])
         return Response(self.body())
 
 

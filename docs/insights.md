@@ -48,6 +48,22 @@ judges them and says why.
 Each card stores its numbers, the query AST behind the headline number, a link to the
 matching records, a small chart and a "Why am I seeing this?" explanation.
 
+## Weekly digest (Phase 7, step 2)
+
+`backend/apps/notifications/digest.py`. On Monday from 07:00 in the workspace's time zone
+(`DIGEST_HOUR`), an hourly check (`syntropy.digest.send_due`) emails last week (Monday to
+Sunday) to each owner and admin who hasn't turned it off in **Settings > Email**:
+
+- sales (and expenses, when there are any) against the week before, with how many records;
+- unusual days from that week that haven't been dismissed;
+- who owes you, with the three biggest debts;
+- what's running low, naming up to three;
+- how many suggestions are waiting for approval.
+
+Every number comes from the same queries as Home; no AI is involved. A week with nothing to
+say sends nothing, and `DigestLog` makes sure a week is sent once. To see it now:
+`python manage.py send_digest "<business name>"` (it arrives in Mailpit locally).
+
 ## Refresh, dismiss, snooze
 
 - Nightly: the existing Celery Beat slot `syntropy.insights.refresh_all` queues

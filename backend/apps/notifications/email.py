@@ -18,7 +18,7 @@ from .models import EmailLog
 
 logger = logging.getLogger("syntropy.email")
 
-TEMPLATES = {"verify_email", "password_reset", "member_invite", "workspace_ready"}
+TEMPLATES = {"verify_email", "password_reset", "member_invite", "workspace_ready", "weekly_digest"}
 
 
 @dataclass(frozen=True)

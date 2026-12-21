@@ -96,6 +96,9 @@ class Membership(models.Model):
     # Table access (spec section 5): null means every table; otherwise the table IDs an
     # editor or viewer may see. Owners and admins always see every table.
     table_access = models.JSONField(null=True, blank=True)
+    # The Monday email with last week's numbers (apps/notifications/digest.py). Only owners
+    # and admins get it; each can turn it off in Settings.
+    weekly_digest = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

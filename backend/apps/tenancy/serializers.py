@@ -52,6 +52,15 @@ class WorkspaceUpdateSerializer(serializers.Serializer):
         return value
 
 
+class MySettingsSerializer(serializers.Serializer):
+    weekly_digest = serializers.BooleanField(
+        help_text="Get last week's numbers by email every Monday morning."
+    )
+    digest_available = serializers.BooleanField(
+        read_only=True, help_text="Only owners and admins get the weekly digest."
+    )
+
+
 class WorkspaceDeleteSerializer(serializers.Serializer):
     confirm_name = serializers.CharField(
         max_length=120, help_text="The workspace's name, typed by the owner to confirm."

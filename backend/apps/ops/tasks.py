@@ -111,3 +111,23 @@ def backup() -> str:
     from .backups import make_backup
 
     return make_backup().name
+
+
+@shared_task(name="syntropy.digest.send_due")
+def send_due_digests() -> int:
+    """Hourly: queue the weekly digest for every workspace where it's now Monday morning."""
+    from apps.notifications.digest import due
+
+    queued = 0
+    for workspace in Workspace.objects.filter(status=Workspace.Status.ACTIVE):
+        if due(workspace):
+            send_workspace_digest.delay(str(workspace.id))
+            queued += 1
+    return queued
+
+
+@workspace_job("syntropy.digest.send_workspace")
+def send_workspace_digest(workspace: Workspace) -> dict[str, object]:
+    from apps.notifications.digest import send_digest
+
+    return {"workspace_id": str(workspace.id), "sent": send_digest(workspace)}
