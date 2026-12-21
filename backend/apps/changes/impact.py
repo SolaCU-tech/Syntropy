@@ -59,6 +59,10 @@ def _shown(field: dict[str, Any] | None, value: Any, names: dict[str, str]) -> s
 def preview(workspace, before: dict[str, Any], after: dict[str, Any], ops: list[Any]) -> dict:
     tables_before = {t["id"]: t for t in before["tables"]}
     tables_after = {t["id"]: t for t in after["tables"]}
+    from .operations import RESTRUCTURE_OPS
+
+    if len(ops) == 1 and isinstance(ops[0], RESTRUCTURE_OPS):
+        return _restructure_preview(workspace, before, after, ops[0])
     lines: list[str] = []
     forms: list[str] = []
     touched: dict[str, None] = {}
@@ -263,6 +267,46 @@ def preview(workspace, before: dict[str, Any], after: dict[str, Any], ops: list[
     }
 
 
+def _restructure_preview(workspace, before, after, op) -> dict[str, Any]:
+    from . import restructure
+
+    tables_before = {t["id"]: t for t in before["tables"]}
+    tables_after = {t["id"]: t for t in after["tables"]}
+    plan = restructure.plan(workspace, before, op)  # refuses what the data won't allow
+    touched = list(dict.fromkeys(plan.touched + ([op.table_id] if op.op == "split_table" else [])))
+    total = BusinessRecord.objects.filter(workspace=workspace, table_id__in=touched).count()
+    unchanged = max(total - plan.changed, 0)
+    lines = list(plan.lines)
+    if unchanged and plan.changed:
+        lines.append(f"The other {unchanged:,} records keep their values.")
+    lines.append("You can undo this until something comes to depend on it.")
+    reports = [
+        {"id": str(r.id), "title": r.title}
+        for r in Report.objects.filter(workspace=workspace)
+        if str((r.query or {}).get("table")) in touched
+    ]
+    return {
+        "lines": lines,
+        "forms": plan.forms,
+        "reports": reports,
+        "records": {"changed": plan.changed, "unchanged": unchanged},
+        "tables": [
+            {
+                "id": tid,
+                "label": tables_after[tid]["label"],
+                "new": tid not in tables_before,
+                "before": _labels(tables_before[tid]) if tid in tables_before else [],
+                "after": _labels(tables_after[tid]),
+            }
+            for tid in touched
+            if tid in tables_after
+        ],
+        "examples": plan.examples,
+        "operations": dump([op]),
+        "restructure": True,
+    }
+
+
 def _norm(text: Any) -> str:
     from .quality import norm
 
@@ -302,6 +346,9 @@ def _names(workspace, tables: dict[str, dict[str, Any]], ids: set[str]) -> dict[
 
 def risk(preview_: dict[str, Any]) -> str:
     changed = preview_["records"]["changed"]
+    ops = preview_.get("operations") or [{}]
+    if preview_.get("restructure") and ops[0].get("op") != "rename":
+        return "medium" if changed <= 50 else "high"
     if changed == 0:
         return "low"
     return "medium" if changed <= 50 else "high"

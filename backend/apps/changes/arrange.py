@@ -7,7 +7,9 @@ suggests a tidier structure, as change proposals the owner approves or declines:
 * a text field holding the names of another table's records becomes a link to them;
 * "Label: value" written again and again in a notes field becomes a field of its own;
 * counts written in words ("5 ripe 5 unripe", "2 large, 1 small") become number fields, one
-  for each word that keeps coming back.
+  for each word that keeps coming back;
+* a text or choice field that is the same on every record linking to the same record (a
+  customer's area typed on each sale) moves to that record (Phase 7 restructuring).
 
 These work from the structure and the values alone, never from words of one kind of
 business. What fixed rules miss in notes is left to the AI (``ai_ideas``), which sees only
@@ -173,6 +175,95 @@ def _link_ideas(t: _Table, others: list[_Table], linked: set[str], used: set[str
             }
         )
         used.add(f.id)
+    return out
+
+
+# --- Fields that describe the linked record -> move there --------------------------------------
+
+MOVE_MIN_GROUPS = 3  # linked records with two or more records each, all agreeing
+
+
+def _move_ideas(t: _Table, tables: dict[str, _Table], used: set[str]):
+    out = []
+    rels = [
+        r
+        for r in t.schema.ssd.relationships
+        if r.from_table == t.table.id and (r.cardinality or "many_to_one") == "many_to_one"
+    ]
+    for rel in rels:
+        target = tables.get(rel.to_table)
+        if target is None:
+            continue
+        taken = {g.label.strip().lower() for g in target.table.fields}
+        fields = []
+        evidence = []
+        for f in t.table.fields:
+            if (
+                f.id in used
+                or f.type not in (LogicalType.TEXT, LogicalType.ENUM)
+                or f.display_role == "title"
+                or f.unique
+                or f.computed
+                or f.label.strip().lower() in taken
+            ):
+                continue
+            groups: dict[str, set[str]] = defaultdict(set)
+            sizes: Counter = Counter()
+            unlinked = 0
+            for rid, data in t.rows:
+                value = data.get(f.id)
+                if _empty(value):
+                    continue
+                to = t.links.get(rid, {}).get(rel.from_field)
+                if to is None:
+                    unlinked += 1
+                    continue
+                groups[to].add(norm(value))
+                sizes[to] += 1
+            filled = sum(sizes.values())
+            if unlinked or filled < MIN_FILLED // 2:
+                continue
+            if any(len(v) > 1 for v in groups.values()):
+                continue
+            shared = sum(1 for k, n in sizes.items() if n >= 2)
+            distinct = {next(iter(v)) for v in groups.values()}
+            if shared < MOVE_MIN_GROUPS or len(distinct) < 2:
+                continue
+            fields.append(f)
+            evidence.append(
+                f"{f.label} is the same on every {t.table.label} record of the same "
+                f"{_plural_one(target.table.label)} ({len(groups)} "
+                f"{target.table.label.lower()}, {filled} records)."
+            )
+        if not fields:
+            continue
+        names = ", ".join(f.label for f in fields)
+        one = _plural_one(target.table.label)
+        out.append(
+            {
+                "kind": "structure",
+                "source": "detector:move",
+                "title": f"Move {names} from {t.table.label} to {target.table.label}",
+                "explanation": (
+                    f"{names} describe{'s' if len(fields) == 1 else ''} the {one}, not each "
+                    f"{_plural_one(t.table.label)}: it never differs between records of the "
+                    f"same {one}. Kept on {target.table.label}, it is typed once and can't "
+                    "drift apart."
+                ),
+                "evidence": evidence,
+                "operations": [
+                    {
+                        "op": "move_fields",
+                        "table": t.table.id,
+                        "fields": [f.id for f in fields],
+                        "via": rel.from_field,
+                    }
+                ],
+                "dedupe_key": f"move:{t.table.id}:{rel.from_field}:"
+                + ":".join(sorted(f.id for f in fields)),
+            }
+        )
+        used.update(f.id for f in fields)
     return out
 
 
@@ -615,10 +706,12 @@ def ideas(workspace, *, ai: bool = False) -> list[dict[str, Any]]:
     linked: dict[str, set[str]] = defaultdict(set)
     for rel in schema.ssd.relationships:
         linked[rel.from_table].add(rel.to_table)
+    by_id = {t.table.id: t for t in tables}
     out: list[dict[str, Any]] = []
     for t in tables:
         used: set[str] = set()
         out += _link_ideas(t, tables, linked[t.table.id], used)
+        out += _move_ideas(t, by_id, used)
         out += _choice_ideas(t, used)
         out += _notes_ideas(t)
         out += _count_ideas(t)

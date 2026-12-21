@@ -5,7 +5,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, ArrowUpDown, Calculator, ChevronLeft, ChevronRight, CircleAlert, CloudOff, Plus, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Calculator, ChevronLeft, ChevronRight, CircleAlert, CloudOff, Plus, Search, Shapes, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
@@ -216,6 +216,13 @@ function TableViewInner() {
               <Button asChild variant="outline">
                 <Link to={`${base}/rules`}>
                   <Calculator /> Worked-out values
+                </Link>
+              </Button>
+            )}
+            {canManageMembers(workspace.role) && (
+              <Button asChild variant="outline">
+                <Link to={`${base}/structure`}>
+                  <Shapes /> Change structure
                 </Link>
               </Button>
             )}

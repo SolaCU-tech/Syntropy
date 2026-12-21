@@ -18,7 +18,12 @@ from apps.tenancy.permissions import Action
 from . import engine
 from .models import ChangeProposal
 from .operations import ChangeError
-from .serializers import ChangeProposalSerializer, QualitySerializer, ScanResultSerializer
+from .serializers import (
+    ChangeProposalSerializer,
+    QualitySerializer,
+    RestructureRequestSerializer,
+    ScanResultSerializer,
+)
 
 _ERROR = OpenApiResponse(ErrorSerializer)
 STATUS_GROUPS = {
@@ -68,6 +73,37 @@ class ChangeListView(_Base):
         if request.query_params.get("kind"):
             qs = qs.filter(kind=request.query_params["kind"])
         return Response(ChangeProposalSerializer(qs[:200], many=True).data)
+
+    @extend_schema(
+        operation_id="changes_restructure",
+        request=RestructureRequestSerializer,
+        responses={201: ChangeProposalSerializer, 400: _ERROR},
+        description="Propose a restructuring change (Phase 7). It waits for the owner's "
+        "approval like any suggestion; the data is checked now and the change refused, with "
+        "the reason, if the records don't allow it.",
+    )
+    def post(self, request: Request, workspace_id: str) -> Response:
+        from .operations import RESTRUCTURE_OPS, parse
+        from .restructure import title_for
+
+        body = RestructureRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        workspace = self.workspace_context.workspace
+        try:
+            ops = parse([body.validated_data["operation"]])
+            if not isinstance(ops[0], RESTRUCTURE_OPS):
+                raise ChangeError("Only a rename, retire, type change, move or split goes here.")
+            _version, doc = engine._document(workspace)
+            proposal = engine.propose(
+                workspace,
+                kind=ChangeProposal.Kind.STRUCTURE,
+                title=title_for(doc, ops[0]),
+                operations=[body.validated_data["operation"]],
+                source="manual",
+            )
+        except ChangeError as exc:
+            return _problem("change_refused", exc)
+        return Response(ChangeProposalSerializer(proposal).data, status=status.HTTP_201_CREATED)
 
 
 class ChangeScanView(_Base):

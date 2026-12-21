@@ -731,6 +731,7 @@ Insights are a first-class area: Ask, starter reports and insight cards ship in 
 - A feed of cards. Each has a title, plain explanation, **evidence** ("42 sales notes mention a delivery fee"), **impact preview** (new field, affected forms and reports, "existing records stay unchanged"), risk level, and Approve, Decline or Later.
 - Approve opens a before/after view; status moves Pending → Applying → Applied or Failed, all logged in Activity.
 - Additive changes only at first; owner approval only; technical mode shows the raw change operations.
+- Phase 7 restructuring (built 21 Dec 2026): rename a table or field, retire a field, change a type, move fields to a linked table, split fields into a new table. Each is checked against every record first and refused with examples when the data doesn't allow it (nothing rounded, guessed or dropped), keeps the values it takes out or replaces, needs the owner's approval, and can be undone. A nightly check suggests moving a field that is the same on every record of the same linked record (`docs/suggestions.md`).
 - The same feed carries data-quality fixes and report ideas, filterable by type.
 
 **Data-quality panel** (Next, FR-23): missing values, duplicates, orphaned links and flagged records per table, each with a fix action.

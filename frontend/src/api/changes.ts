@@ -70,3 +70,23 @@ export function useProposalAction(ws: string) {
 export function staleProposal(error: unknown): Proposal | undefined {
   return error instanceof ApiError && error.code === 'structure_changed' ? (error.body.proposal as Proposal) : undefined
 }
+
+/** A restructuring change (Phase 7): rename, retire, change a type, move or split fields. */
+export type Restructure =
+  | { op: 'rename'; table: string; field?: string; label: string }
+  | { op: 'retire_field'; table: string; field: string }
+  | { op: 'change_type'; table: string; field: string; to: ChangeTo }
+  | { op: 'move_fields'; table: string; fields: string[]; via: string }
+  | { op: 'split_table'; table: string; fields: string[]; title: string; label: string; link_label?: string }
+
+export type ChangeTo = 'text' | 'integer' | 'decimal' | 'money' | 'date' | 'boolean'
+
+/** Propose a restructuring. The data is checked now; a refusal says why, in plain words. */
+export function useRestructure(ws: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (operation: Restructure) =>
+      api<Proposal>(`/api/workspaces/${ws}/changes/`, { method: 'POST', body: { operation } }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: changeKeys.all(ws) }),
+  })
+}

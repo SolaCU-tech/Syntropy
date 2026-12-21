@@ -341,7 +341,8 @@ export interface paths {
          */
         get: operations["changes_list"];
         put?: never;
-        post?: never;
+        /** @description Propose a restructuring change (Phase 7). It waits for the owner's approval like any suggestion; the data is checked now and the change refused, with the reason, if the records don't allow it. */
+        post: operations["changes_restructure"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2976,6 +2977,12 @@ export interface components {
         ResolveRequest: {
             decisions: components["schemas"]["DecisionRequest"][];
         };
+        RestructureRequestRequest: {
+            /** @description One restructuring change: rename, retire_field, change_type, move_fields or split_table (apps/changes/operations.py). */
+            operation: {
+                [key: string]: unknown;
+            };
+        };
         Review: {
             job: components["schemas"]["GenerationJob"];
             summary: string;
@@ -4015,6 +4022,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangeProposal"][];
+                };
+            };
+        };
+    };
+    changes_restructure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestructureRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RestructureRequestRequest"];
+                "multipart/form-data": components["schemas"]["RestructureRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeProposal"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
