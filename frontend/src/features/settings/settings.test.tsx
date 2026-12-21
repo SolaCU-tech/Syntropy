@@ -12,6 +12,7 @@ import { visibleTables } from '@/lib/access'
 import { workspace } from '@/test/render'
 import { retailSSD } from '@/test/retail'
 
+import { RecentlyDeleted } from './RecentlyDeleted'
 import { SettingsPage } from './SettingsPage'
 
 const base = `/api/workspaces/${workspace.id}`
@@ -109,10 +110,57 @@ describe('Settings', () => {
     expect((sent as { table_access: string[] }).table_access).toContain('tbl_sales')
   })
 
+  it('lets the owner delete the business once its name is typed', async () => {
+    const user = userEvent.setup()
+    let sent: unknown
+    mockApi({
+      [`GET ${base}/members/`]: () => members,
+      [`GET ${base}/ai-usage/`]: () => usage,
+      [`POST ${base}/delete/`]: (init) => {
+        sent = JSON.parse(String(init?.body))
+        return { id: workspace.id, name: workspace.name, deleted_at: '2026-12-21T10:00:00Z', purge_after: '2027-01-20T10:00:00Z' }
+      },
+    })
+    renderWith(<SettingsPage />)
+    await user.click(screen.getByRole('button', { name: /Delete business/ }))
+    const confirm = screen.getByRole('button', { name: /Delete business/ })
+    expect(confirm).toBeDisabled()
+    await user.type(screen.getByLabelText('Type the business name to confirm'), "ade's provisions")
+    expect(confirm).toBeEnabled()
+    await user.click(confirm)
+    await waitFor(() => expect(sent).toEqual({ confirm_name: "ade's provisions" }))
+  })
+
+  it('hides deleting from admins', () => {
+    mockApi({ [`GET ${base}/members/`]: () => members, [`GET ${base}/ai-usage/`]: () => usage })
+    renderWith(<SettingsPage />, { role: 'admin' })
+    expect(screen.queryByRole('button', { name: /Delete business/ })).not.toBeInTheDocument()
+  })
+
   it('shows an editor their own access instead of the members list', () => {
     renderWith(<SettingsPage />, { role: 'editor', table_access: ['tbl_sales'] })
     expect(screen.getByText(/You can see Sales\./)).toBeInTheDocument()
     expect(screen.queryByText('Members and roles')).not.toBeInTheDocument()
+  })
+})
+
+describe('Recently deleted', () => {
+  it('lists deleted businesses and restores one', async () => {
+    const user = userEvent.setup()
+    let restored = false
+    mockApi({
+      'GET /api/workspaces/deleted/': () =>
+        restored ? [] : [{ id: 'w-2', name: 'Old shop', deleted_at: '2026-12-21T10:00:00Z', purge_after: '2027-01-20T10:00:00Z' }],
+      'POST /api/workspaces/w-2/restore/': () => {
+        restored = true
+        return { ...workspace, id: 'w-2', name: 'Old shop', slug: 'old-shop' }
+      },
+    })
+    renderWith(<RecentlyDeleted />)
+    expect(await screen.findByText('Old shop')).toBeInTheDocument()
+    expect(screen.getByText('Removed for good on 20 Jan 2027')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Restore/ }))
+    await waitFor(() => expect(restored).toBe(true))
   })
 })
 

@@ -52,6 +52,19 @@ class WorkspaceUpdateSerializer(serializers.Serializer):
         return value
 
 
+class WorkspaceDeleteSerializer(serializers.Serializer):
+    confirm_name = serializers.CharField(
+        max_length=120, help_text="The workspace's name, typed by the owner to confirm."
+    )
+
+
+class DeletedWorkspaceSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    deleted_at = serializers.DateTimeField()
+    purge_after = serializers.DateTimeField(help_text="When it is removed for good.")
+
+
 class WorkspaceCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120)
     organization_name = serializers.CharField(max_length=120, required=False)

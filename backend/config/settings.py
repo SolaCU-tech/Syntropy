@@ -266,6 +266,9 @@ STORAGES = {
 # bucket when BACKUP_BUCKET is set, kept for BACKUP_KEEP_DAYS days.
 BACKUP_BUCKET = env("BACKUP_BUCKET", default="")
 BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=14)
+# A deleted workspace can be restored for this many days, then the nightly clean-up purges it
+# (docs/data-governance.md).
+WORKSPACE_PURGE_DAYS = env.int("WORKSPACE_PURGE_DAYS", default=30)
 # Folder holding pg_dump/pg_restore when the ones on PATH are a different major version from
 # the server (optional; see apps/ops/backups.py).
 PG_BIN_DIR = env.str("PG_BIN_DIR", default="")

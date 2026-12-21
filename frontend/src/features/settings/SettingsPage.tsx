@@ -1,6 +1,7 @@
 import { Loader2, Mail, Trash2, UserPlus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 
 import { ApiError, isNetworkError } from '@/api/client'
 import {
@@ -12,6 +13,7 @@ import {
   useMembers,
   useRemoveMember,
   useRevokeInvitation,
+  useDeleteWorkspace,
   useUpdateWorkspace,
   type Invitation,
   type InviteRequest,
@@ -60,6 +62,7 @@ export function SettingsPage() {
         <>
           <MembersSection ssd={ssd} />
           <UsageSection />
+          {workspace.role === 'owner' && <DeleteSection />}
         </>
       ) : (
         <Section title="Your access">
@@ -467,6 +470,65 @@ function UsageSection() {
           )}
         </Card>
       )}
+    </Section>
+  )
+}
+
+/** The owner deletes the business: hidden at once, restorable for 30 days, then removed. */
+function DeleteSection() {
+  const { workspace } = useWorkspace()
+  const remove = useDeleteWorkspace(workspace.id)
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState('')
+  const matches = typed.trim().replace(/\s+/g, ' ').toLowerCase() === workspace.name.trim().replace(/\s+/g, ' ').toLowerCase()
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    remove.mutate(typed, {
+      onSuccess: () => {
+        toast(`${workspace.name} deleted. You can restore it for 30 days.`)
+        void navigate('/', { replace: true })
+      },
+    })
+  }
+
+  return (
+    <Section title="Delete business" description="Only the owner can do this.">
+      <Card className="border-danger/40 p-4">
+        <p className="text-sm">
+          Deleting <strong>{workspace.name}</strong> hides it from everyone at once. For 30 days you can restore it from the list of your
+          businesses. After that its records, files, reports and Activity are removed for good.
+        </p>
+        {open ? (
+          <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="delete-confirm">Type the business name to confirm</Label>
+              <Input id="delete-confirm" value={typed} autoComplete="off" placeholder={workspace.name} onChange={(e) => setTyped(e.target.value)} />
+            </div>
+            {problem(remove.error) && (
+              <p role="alert" className="text-sm text-danger">
+                {problem(remove.error)}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="destructive" disabled={!matches || remove.isPending}>
+                {remove.isPending && <Loader2 className="animate-spin" />} Delete business
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <div className="mt-4 flex justify-end">
+            <Button type="button" variant="outline" className="text-danger" onClick={() => setOpen(true)}>
+              <Trash2 aria-hidden="true" /> Delete business
+            </Button>
+          </div>
+        )}
+      </Card>
     </Section>
   )
 }

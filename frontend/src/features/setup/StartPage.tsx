@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { errorMessage, useStartOnboarding, type OnboardingStart } from '@/api/setup'
 import { Button } from '@/components/ui/button'
 import { Card, Input, Label, Select } from '@/components/ui/field'
+import { RecentlyDeleted } from '@/features/settings/RecentlyDeleted'
 
 import { BUSINESS_TYPES, CURRENCIES, SIZES } from './labels'
 import { Chip, SetupProgress } from './Progress'
@@ -87,6 +88,7 @@ export function StartPage() {
             </Button>
           </form>
         </Card>
+        <RecentlyDeleted className="mt-6" />
       </div>
     </div>
   )

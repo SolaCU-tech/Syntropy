@@ -35,7 +35,10 @@ data, because free-tier prompts are used by Google.
 - **A member leaving:** access ends at once. Records they made stay with the workspace.
 - **A workspace (owner only):** archived at once, so nobody can open it. Purged 30 days later,
   including uploads and Activity. Backups that still hold it age out within 14 days after that.
-  The 30 days let an owner undo a mistake.
+  The 30 days let an owner undo a mistake. Built: Settings > Delete business (the owner types
+  the name to confirm); "Recently deleted" in the business switcher and on the new-business page
+  restores it; the nightly clean-up purges it (`apps/tenancy/deletion.py`,
+  `WORKSPACE_PURGE_DAYS`).
 - **An account:** the person can delete it. Workspaces they own must be handed over or deleted
   first.
 

@@ -16,13 +16,22 @@ from .member_views import (
     MemberDetailView,
     MemberListView,
 )
-from .views import WorkspaceDetailView, WorkspaceListView
+from .views import (
+    DeletedWorkspaceListView,
+    WorkspaceDeleteView,
+    WorkspaceDetailView,
+    WorkspaceListView,
+    WorkspaceRestoreView,
+)
 
 ws = "workspaces/<uuid:workspace_id>/"
 
 urlpatterns = [
     path("workspaces/", WorkspaceListView.as_view(), name="workspace-list"),
+    path("workspaces/deleted/", DeletedWorkspaceListView.as_view(), name="workspace-deleted"),
     path("workspaces/<uuid:workspace_id>/", WorkspaceDetailView.as_view(), name="workspace-detail"),
+    path(f"{ws}delete/", WorkspaceDeleteView.as_view(), name="workspace-delete"),
+    path(f"{ws}restore/", WorkspaceRestoreView.as_view(), name="workspace-restore"),
     path(
         "workspaces/<uuid:workspace_id>/schema/",
         ActiveSchemaView.as_view(),

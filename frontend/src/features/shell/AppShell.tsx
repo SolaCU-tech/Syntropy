@@ -22,6 +22,7 @@ import { useProposals } from '@/api/changes'
 import { useWorkspaces } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
+import { RecentlyDeleted } from '@/features/settings/RecentlyDeleted'
 import { SyncPill } from '@/features/sync/SyncPill'
 import { useWorkspace } from '@/features/workspace/context'
 import { canManageMembers } from '@/lib/roles'
@@ -157,6 +158,7 @@ export function WorkspaceSwitcher({ current, name, onNavigate }: { current: stri
               {w.status === 'setup' && <span className="text-xs text-text-muted">Setting up</span>}
             </Link>
           ))}
+          <RecentlyDeleted className="mt-1 border-t pt-1" onRestored={close} />
           <Link role="menuitem" to="/start" onClick={close} className="mt-1 flex items-center gap-2 rounded border-t px-2 py-1.5 text-primary hover:bg-accent">
             <Plus className="size-4" aria-hidden="true" /> New business
           </Link>
