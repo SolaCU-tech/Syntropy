@@ -18,16 +18,18 @@ import {
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 
+import { useProposals } from '@/api/changes'
 import { useWorkspaces } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { SyncPill } from '@/features/sync/SyncPill'
 import { useWorkspace } from '@/features/workspace/context'
+import { canManageMembers } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 
 import { Notifications } from './Notifications'
 
-type NavItem = { to: string; label: string; icon: LucideIcon }
+type NavItem = { to: string; label: string; icon: LucideIcon; managers?: boolean }
 
 // ADR-16: Home, Tables, Forms, Ask, Reports, Suggestions, Imports, Activity, Settings.
 const groups: { title?: string; items: NavItem[] }[] = [
@@ -46,7 +48,7 @@ const groups: { title?: string; items: NavItem[] }[] = [
       { to: 'reports', label: 'Reports', icon: ChartColumn },
     ],
   },
-  { title: 'Improve', items: [{ to: 'suggestions', label: 'Suggestions', icon: Sparkles }] },
+  { title: 'Improve', items: [{ to: 'suggestions', label: 'Suggestions', icon: Sparkles, managers: true }] },
 ]
 const bottomItems: NavItem[] = [
   { to: 'imports', label: 'Imports', icon: Upload },
@@ -54,7 +56,7 @@ const bottomItems: NavItem[] = [
   { to: 'settings', label: 'Settings', icon: Settings },
 ]
 
-function SideLink({ item, base, onClick }: { item: NavItem; base: string; onClick?: () => void }) {
+function SideLink({ item, base, onClick, badge }: { item: NavItem; base: string; onClick?: () => void; badge?: number }) {
   return (
     <NavLink
       to={`${base}/${item.to}`}
@@ -68,12 +70,20 @@ function SideLink({ item, base, onClick }: { item: NavItem; base: string; onClic
     >
       <item.icon className="size-4" aria-hidden="true" />
       {item.label}
+      {!!badge && (
+        <span className="ml-auto rounded-full bg-gold px-1.5 text-xs font-medium text-brand tabular" aria-label={`${badge} waiting`}>
+          {badge}
+        </span>
+      )}
     </NavLink>
   )
 }
 
 function Sidebar({ base, onNavigate }: { base: string; onNavigate?: () => void }) {
   const { workspace } = useWorkspace()
+  const manager = canManageMembers(workspace.role)
+  // Suggestions waiting for a decision: the nav badge (spec section 16).
+  const waiting = useProposals(workspace.id, 'pending', manager && !!workspace.id).data?.length ?? 0
   return (
     <div className="flex h-full flex-col gap-4 bg-brand px-3 py-4 text-on-brand">
       <div className="px-3">
@@ -81,16 +91,25 @@ function Sidebar({ base, onNavigate }: { base: string; onNavigate?: () => void }
         <WorkspaceSwitcher current={workspace.slug} name={workspace.name} onNavigate={onNavigate} />
       </div>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto">
-        {groups.map((group, i) => (
-          <div key={i} className="flex flex-col gap-0.5">
-            {group.title && (
-              <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-on-brand/55 uppercase">{group.title}</p>
-            )}
-            {group.items.map((item) => (
-              <SideLink key={item.to} item={item} base={base} onClick={onNavigate} />
-            ))}
-          </div>
-        ))}
+        {groups
+          .map((group) => ({ ...group, items: group.items.filter((item) => !item.managers || manager) }))
+          .filter((group) => group.items.length > 0)
+          .map((group, i) => (
+            <div key={i} className="flex flex-col gap-0.5">
+              {group.title && (
+                <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-on-brand/55 uppercase">{group.title}</p>
+              )}
+              {group.items.map((item) => (
+                <SideLink
+                  key={item.to}
+                  item={item}
+                  base={base}
+                  onClick={onNavigate}
+                  badge={item.to === 'suggestions' ? waiting : undefined}
+                />
+              ))}
+            </div>
+          ))}
         <div className="mt-auto flex flex-col gap-0.5">
           {bottomItems.map((item) => (
             <SideLink key={item.to} item={item} base={base} onClick={onNavigate} />

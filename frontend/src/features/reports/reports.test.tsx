@@ -62,12 +62,12 @@ function mockApi(routes: Record<string, (init?: RequestInit) => unknown>) {
   })
 }
 
-function renderAt(path: string) {
+function renderAt(path: string, role: typeof workspace.role = 'owner') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
-        <WorkspaceContext.Provider value={{ workspace, ssd: retailSSD, schemaVersion: 1, offline: false, tables: retailSSD.tables }}>
+        <WorkspaceContext.Provider value={{ workspace: { ...workspace, role }, ssd: retailSSD, schemaVersion: 1, offline: false, tables: retailSSD.tables }}>
           <Routes>
             <Route path="/w/:slug/reports" element={<ReportsIndex />} />
             <Route path="/w/:slug/reports/:reportId" element={<ReportPage />} />
@@ -113,5 +113,37 @@ describe('Reports', () => {
     await waitFor(() =>
       expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST' && String(init.body).includes('last_year'))).toBe(true),
     )
+  })
+
+  it('exports the report for the chosen range, for owners and admins only', async () => {
+    const fetch = mockApi({
+      [`GET ${base}/reports/r-1/`]: () => report,
+      [`POST ${base}/reports/r-1/run/`]: () => run,
+    })
+    const exportUrl = `${base}/reports/r-1/export/pdf/?period=this_month`
+    const original = fetch.getMockImplementation()!
+    fetch.mockImplementation(async (input, init) =>
+      String(input) === exportUrl
+        ? new Response('%PDF-1.4', { status: 200, headers: { 'Content-Disposition': 'attachment; filename="who-owes-you.pdf"' } })
+        : original(input, init),
+    )
+    URL.createObjectURL = vi.fn(() => 'blob:report')
+    URL.revokeObjectURL = vi.fn()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    renderAt('/w/ades-provisions/reports/r-1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Export this report to PDF' }))
+    await waitFor(() => expect(click).toHaveBeenCalled())
+    expect(fetch.mock.calls.some(([input]) => String(input) === exportUrl)).toBe(true)
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('who-owes-you.pdf')
+  })
+
+  it('shows editors no export buttons', async () => {
+    mockApi({
+      [`GET ${base}/reports/r-1/`]: () => report,
+      [`POST ${base}/reports/r-1/run/`]: () => run,
+    })
+    renderAt('/w/ades-provisions/reports/r-1', 'editor')
+    expect(await screen.findByText(/up 50%/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /export/i })).not.toBeInTheDocument()
   })
 })

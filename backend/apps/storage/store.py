@@ -231,6 +231,49 @@ class JsonbRecordStore:
         computed = computed_values(self.schema.ssd, self.workspace.pk, table, [row.id])
         return self._stored(table, row, links, self.schema.version.number, computed.get(row.id))
 
+    def restore(
+        self,
+        table_id: str,
+        record_id: UUID | str,
+        data: dict[str, Any],
+        links: dict[str, str],
+        *,
+        created_by_id: int | None = None,
+        actor=None,
+    ) -> None:
+        """Put back a record exactly as it was (undoing a merge, spec section 19).
+
+        Unlike ``create``, nothing is filled in or numbered again: the values, record number
+        and links come back as they were (its creation time is now: the database never lets a
+        creation time be set). Unique values are claimed again, so a value taken since makes
+        the restore fail rather than repeat. Fields the structure no longer has are left
+        out."""
+        table = self.schema.table(table_id)
+        known = {f.id for f in table.fields}
+        data = {k: v for k, v in data.items() if k in known}
+        try:
+            with transaction.atomic():
+                row = BusinessRecord(
+                    id=UUID(str(record_id)),
+                    workspace=self.workspace,
+                    table_id=table_id,
+                    schema_version=self.schema.version,
+                    data=data,
+                    created_by_id=created_by_id,
+                    updated_by=actor,
+                )
+                row.save(force_insert=True)
+                self._claim_unique_values(table_id, unique_fields(table), [(row.id, data)])
+                usable = {
+                    f: UUID(str(t))
+                    for f, t in links.items()
+                    if t and f in self.schema.relationship_by_field and f in known
+                }
+                self._write_links(table, row.id, usable)
+                self._audit("record_created", "Restored", table, row, actor)
+        except IntegrityError as exc:
+            raise DuplicateValue(details={"record": [DuplicateValue.message]}) from exc
+
     @staticmethod
     def _check_filled(table: Table, filled: fills.FillResult, values: dict[str, Any]) -> None:
         errors = dict(filled.errors)

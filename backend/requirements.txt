@@ -14,6 +14,8 @@ sentry-sdk==3.0.1
 django-storages[s3]==1.14.6
 boto3==1.44.18
 openpyxl==3.1.5
+# Report PDFs (apps/exports).
+fpdf2==2.9.0
 httpx==0.28.1
 whitenoise==6.12.0
 gunicorn==27.0.1

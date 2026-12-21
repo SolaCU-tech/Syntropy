@@ -54,3 +54,29 @@ class Report(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class Dashboard(models.Model):
+    """A custom dashboard (FR-24, spec section 10): saved reports pinned on a grid, with one
+    date range for all of them. Home stays the default dashboard."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="dashboards")
+    title = models.CharField(max_length=120)
+    description = models.CharField(max_length=300, blank=True)
+    # The date range every dated report on it uses ("this_month", ... or "all").
+    period = models.CharField(max_length=20, default="this_month")
+    # [{"report": "<report ID>", "x": 0, "y": 0, "w": 6, "h": 4}] on a 12-column grid.
+    tiles = models.JSONField(default=list, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "dashboards"
+        ordering = ["created_at"]
+
+    def __str__(self) -> str:
+        return self.title

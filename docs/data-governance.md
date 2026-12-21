@@ -16,13 +16,16 @@ Syntropy is the controller. The privacy notice names the Nigeria Data Protection
 | Onboarding drafts never activated | 30 days after the last change | Deleted with their uploads |
 | Activity (audit events) | 2 years | Deleted, oldest first |
 | Email delivery logs | 90 days (built) | Deleted |
+| Ask questions (for report ideas) | 90 days (built) | Deleted |
 | Sign-in sessions | Until they expire (built) | Deleted |
 | AI usage rows (tokens, cost) | 2 years, for billing questions | Deleted |
 | Database backups | 14 days (`BACKUP_KEEP_DAYS`, built) | Deleted, newest always kept |
 | Error reports (Sentry) | Sentry's plan default (30 to 90 days) | Deleted by Sentry |
 
 What goes to the AI provider (Gemini): column profiles and up to a few sample rows during setup;
-only the structure (table and field names) for Ask. Use a paid Gemini key before real customer
+only the structure (table and field names) for Ask; and, at most once a week for the
+Suggestions feed, the structure plus the phrases that recur in notes fields with their counts
+(never whole records; off with `ARRANGE_AI=false`). Use a paid Gemini key before real customer
 data, because free-tier prompts are used by Google.
 
 ## Deleting

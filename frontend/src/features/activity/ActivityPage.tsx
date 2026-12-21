@@ -17,6 +17,7 @@ const GROUPS: { value: string; label: string; managers?: boolean }[] = [
   { value: 'structure', label: 'Structure' },
   { value: 'sync', label: 'Sync conflicts' },
   { value: 'reports', label: 'Reports' },
+  { value: 'exports', label: 'Exports', managers: true },
   { value: 'members', label: 'Members', managers: true },
   { value: 'settings', label: 'Settings', managers: true },
 ]

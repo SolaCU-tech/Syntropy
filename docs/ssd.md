@@ -45,6 +45,11 @@ Phase 1 implements it. The spec stays the source of truth for *what*; this is th
 - **Display roles** tell the UI, reports and insights how to treat a field: `title` (text,
   one per table), `money`, `quantity`, `status` (enum) and `date`. `date` is an addition to
   the spec's examples, for the date that places a record in time.
+- **Starters** (optional, per table): the ready-made reports the design chose for the table
+  (`sales_summary`, `top_products`, `who_owes`, `stock_levels`, `expenses`). When set, only
+  those are made for it, and the table is never taken for a sales, stock or expenses table it
+  wasn't chosen for (reports, insights, Ask examples, "In stock"). When absent, the structure
+  rules decide, as before.
 - **Relationships** start from a `reference` field. Every reference field has exactly one
   relationship, `optional` must match the field's `required`, `one_to_one` needs a unique
   field, and `set_null` needs an optional link. Deletes are `restrict` by default.

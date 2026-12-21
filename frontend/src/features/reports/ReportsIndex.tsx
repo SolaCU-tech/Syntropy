@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { useReports, useUpdateReport, type Report } from '@/api/reports'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/field'
+import { Dashboards } from '@/features/dashboards/Dashboards'
 import { useWorkspace } from '@/features/workspace/context'
 import { canSaveReports } from '@/lib/roles'
 
@@ -45,6 +46,7 @@ export function ReportsIndex() {
           )
         }
       />
+      <Dashboards />
       {reports.isPending ? (
         <p className="text-text-secondary">Loading reports…</p>
       ) : reports.error ? (

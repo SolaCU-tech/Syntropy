@@ -1,0 +1,15 @@
+{
+ "title": "OtessChips preorders (hand-kept list, =SUM rows, side list, p/un codes)",
+ "notes": "",
+ "business": {
+  "name": "OtessChips",
+  "business_type": "restaurant",
+  "description": "I sell plantain chips to students on campus by preorder. People order ripe or unripe chips (or a mix), some buy a jar. I note their room, how many packs, and p for paid or un for unpaid.",
+  "quick_facts": [],
+  "currency": "NGN"
+ },
+ "files": [
+  "PREORDER.xlsx"
+ ],
+ "today": "2026-12-20"
+}

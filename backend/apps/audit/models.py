@@ -29,6 +29,11 @@ class AuditEvent(models.Model):
         REPORT_SAVED = "report_saved", "Report saved"
         REPORT_DELETED = "report_deleted", "Report deleted"
         SETTINGS_CHANGED = "settings_changed", "Settings changed"
+        EXPORTED = "exported", "Data exported"
+        CHANGE_APPLIED = "change_applied", "Change approved"
+        CHANGE_FAILED = "change_failed", "Change failed"
+        CHANGE_DECLINED = "change_declined", "Suggestion declined"
+        CHANGE_UNDONE = "change_undone", "Change undone"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="audit_events")

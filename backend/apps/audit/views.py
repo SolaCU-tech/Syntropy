@@ -16,7 +16,13 @@ from .serializers import AuditEventSerializer, AuditPageSerializer
 GROUPS = {
     "records": ["record_created", "record_updated", "record_deleted"],
     "imports": ["import", "activated"],
-    "structure": ["schema_published"],
+    "structure": [
+        "schema_published",
+        "change_applied",
+        "change_failed",
+        "change_declined",
+        "change_undone",
+    ],
     "sync": ["sync_conflict"],
     "members": [
         "member_invited",
@@ -26,6 +32,7 @@ GROUPS = {
         "invite_revoked",
     ],
     "reports": ["report_saved", "report_deleted"],
+    "exports": ["exported"],
     "settings": ["settings_changed"],
 }
 

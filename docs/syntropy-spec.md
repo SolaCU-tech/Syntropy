@@ -242,6 +242,8 @@ The LLM proposes structure and mappings as validated JSON; deterministic Python 
 - Entity resolution: "Mr Ade", "Ade O." and "Adebayo" may be one customer; propose merges, never merge silently.
 - Denormalized sheets: one sales sheet holding customer, product and sale columns must be split into Customers, Products and Sales with links.
 - Headers not on row 1, merged cells, totals rows inside data, blank spacer rows.
+- Hand-kept sheets (20 Dec 2026, from a preorder list Sola tested): an unlabelled row that only adds up rows above it (=SUM(C2:C17), or numbers alone equal to the sum of three or more rows directly above, with no words on it) is a totals row, never a record and never the column's formula, and a subtotal is checked against the rows it covers. A block of columns set apart by empty columns, with no header of its own or rows that don't line up with the main table's, is read as a separate list ("Sheet1 (columns I-J)") that the design makes into a table or leaves out with a reason; it is never extra columns of the main table.
+- The design has a say where code alone can't tell, and code checks each choice against the file (ADR-06): `skip_rows` for other rows that aren't records (kept unless the row leaves empty a column 90% of rows fill, or holds at most half a usual row's cells; at most a tenth of the rows; undoable at review); `option_labels` for coded choices (p shown as Paid; each code must be a choice from the file, still reads in, and no two choices share a label); a title that names records (a title whose values mostly repeat is dropped; then a text column filled on 80% of rows with mostly different values, else the record number, names each record); and `starter_reports` per table, kept as `starters` in the SSD (s.8). Old designs without these keep the structure rules.
 
 **Investigate and reconcile** (ADR-34, Agreed 11 Dec 2026). Patching one workbook pattern at a time doesn't scale, so the pipeline gains two general mechanisms instead, built in seven phases with one pull request each:
 
@@ -262,6 +264,8 @@ Each phase's exit gate: silent wrong values go down, and no case gets more revie
 ## 8. Syntropy Schema Definition (SSD)
 
 The SSD is the canonical, versioned JSON description of a workspace's structure, validated server-side with Pydantic and independent of how records are physically stored.
+
+A table may carry `starters`: the ready-made reports the design chose for it (20 Dec 2026). When set, only those are made for it, and no other part of Syntropy takes it for a sales, stock or expenses table; when absent, the structure rules decide (`docs/ssd.md`).
 
 **Required concepts** (SRS §6.1)
 
@@ -797,7 +801,7 @@ The MVP is Phases 0–5, with offline entry built into Phase 3, operations (sche
 | 3.5 Operations | Scheduling, email, monitoring | Scheduled job, email and error tracking verified |
 | 4 AI generation | Profile, propose, QA | Eval set scored |
 | 5 Business MVP | Ask, reports, insights | Demo target passes (**MVP complete**) |
-| 6 AI adaptation | Suggestions, approvals; exports, dashboards | After the MVP |
+| 6 AI adaptation | Suggestions, approvals; exports, dashboards | A suggestion approved on a live workspace leaves records, forms and reports working (**passed 21 Dec 2026**) |
 | 7 Expanded inputs | Handwritten ledgers; anomalies, digests | After the MVP |
 
 *Roadmap · 8 phases, MVP after Phase 5. (Diagram redrawn as a table from the Claude Doc for the repo copy.)*
@@ -817,7 +821,7 @@ Work runs left to right and then down to the next row; nothing in a phase starts
   - **Exit gate:** a scheduled job runs and logs; a verification email arrives in Mailpit and through the real provider in a test; a deliberate error appears in error tracking with its workspace tag.
 - **Phase 4 — AI generation:** onboarding flow; upload and profiling; provider interface; schema proposal and independent QA; mapping, reconciliation and review items; the generation and review screens; the evaluation set and its scores.
 - **Phase 5 — Business MVP:** activation and transactional import; starter reports and Home dashboard; insight detectors and cards; Ask with the interpretation strip and query builder; saved reports; roles; quotas and cost tracking; deployment hardening. Exit gate: the demo target in section 21.
-- **Phase 6 — AI adaptation:** suggestions feed, impact previews, approvals, additive migrations, versioning and audit; CSV/PDF exports; custom dashboards; data-quality panel.
+- **Phase 6 — AI adaptation:** suggestions feed, impact previews, approvals, additive migrations, versioning and audit; CSV/PDF exports; custom dashboards; data-quality panel. Built 20 Dec 2026 in six steps (PRs 54 to 59): exports (owner and admin only); the approval engine (typed changes, impact preview, a new structure version, undo, Activity audit); inconsistencies and the data-quality panel; nightly arrangement suggestions as data grows (choices, links, fields from notes, counts written in text, weekly AI ideas); report and Ask ideas; custom dashboards. Exit gate passed 21 Dec 2026 on Sola's PC: one suggestion approved on a live workspace, with records, forms and reports still working.
 - **Phase 7 — Expanded inputs and intelligence:** handwritten ledgers, anomaly detection and weekly digests, advanced reports, schema restructuring.
 
 ## 23. Open decisions and risks

@@ -497,6 +497,12 @@ class Table(_Model):
     description: Description | None = None
     icon: IconName | None = None  # a Lucide icon name, e.g. "users"
     fields: Annotated[list[FieldDef], Field(min_length=1, max_length=MAX_FIELDS_PER_TABLE)]
+    # The ready-made reports the design chose for this table (sales_summary, top_products,
+    # who_owes, stock_levels, expenses). None: worked out from the structure alone.
+    starters: (
+        list[Literal["sales_summary", "top_products", "who_owes", "stock_levels", "expenses"]]
+        | None
+    ) = None
 
     @model_validator(mode="after")
     def _check_fields(self) -> "Table":

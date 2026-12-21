@@ -128,6 +128,8 @@ def add_stock_tracking(doc: dict[str, Any]) -> list[dict[str, Any]]:
     for table in doc.get("tables", []):
         if any(f.get("balance") for f in table["fields"]):
             continue
+        if table.get("starters") is not None and "stock_levels" not in table["starters"]:
+            continue  # the design said this table doesn't hold stock
         words = _words(table)
         if not _PRODUCT.search(words) or _SUBTRACT.search(words) or _ADD.search(words):
             continue

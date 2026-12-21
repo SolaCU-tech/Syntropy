@@ -362,6 +362,7 @@ paths:
         schema:
           type: string
           enum:
+          - exports
           - imports
           - members
           - records
@@ -500,6 +501,472 @@ paths:
               schema:
                 $ref: '#/components/schemas/AskExamples'
           description: ''
+  /api/workspaces/{workspace_id}/changes/:
+    get:
+      operationId: changes_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - data_fix
+          - report
+          - structure
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - done
+          - later
+          - open
+          - pending
+        description: Default open.
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/:
+    get:
+      operationId: changes_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/approve/:
+    post:
+      operationId: changes_approve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/decline/:
+    post:
+      operationId: changes_decline
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/later/:
+    post:
+      operationId: changes_later
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/{proposal_id}/undo/:
+    post:
+      operationId: changes_undo
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/changes/scan/:
+    post:
+      operationId: changes_scan
+      description: Check the data now and add any fixes to the feed (also runs every
+        night).
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResult'
+          description: ''
+  /api/workspaces/{workspace_id}/dashboards/:
+    get:
+      operationId: dashboards_list
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dashboard'
+          description: ''
+    post:
+      operationId: dashboards_create
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DashboardRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DashboardRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DashboardRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/workspaces/{workspace_id}/dashboards/{dashboard_id}/:
+    get:
+      operationId: dashboards_retrieve
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: dashboard_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+    patch:
+      operationId: dashboards_partial_update
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: dashboard_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDashboardRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDashboardRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDashboardRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    delete:
+      operationId: dashboards_destroy
+      description: |-
+        Base view for any endpoint under ``/api/workspaces/<workspace_id>/``.
+
+        After authentication it runs the workspace resolver and checks ``required_action``, so a
+        subclass can't forget either. The trusted context is on ``self.workspace_context`` (and
+        ``request.workspace_context``); handlers never look the workspace up themselves.
+      parameters:
+      - in: path
+        name: dashboard_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/workspaces/{workspace_id}/generation-jobs/:
     get:
       operationId: generation_jobs_latest
@@ -1224,6 +1691,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/BusinessProfile'
           description: ''
+  /api/workspaces/{workspace_id}/quality/:
+    get:
+      operationId: quality_retrieve
+      description: 'The data-quality panel (FR-23): each table''s findings, worked
+        out now.'
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quality'
+          description: ''
   /api/workspaces/{workspace_id}/query/:
     post:
       operationId: query_run
@@ -1452,6 +1942,77 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/workspaces/{workspace_id}/reports/{report_id}/export/{kind}/:
+    get:
+      operationId: reports_export
+      description: A report for a period as CSV (its rows) or PDF (totals, chart and
+        rows).
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: For period=custom.
+      - in: path
+        name: kind
+        schema:
+          type: string
+          enum:
+          - csv
+          - pdf
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+        description: As for running the report.
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: For period=custom.
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/workspaces/{workspace_id}/reports/{report_id}/run/:
     post:
       operationId: reports_run
@@ -1835,6 +2396,67 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TableSummary'
+          description: ''
+  /api/workspaces/{workspace_id}/tables/{table_id}/export/:
+    get:
+      operationId: tables_export
+      description: A table's records as CSV, filtered, searched and sorted like the
+        table screen.
+      parameters:
+      - in: query
+        name: filter
+        schema:
+          type: string
+        description: The same filter as the record list.
+      - in: query
+        name: needs_check
+        schema:
+          type: boolean
+        description: Only records flagged Needs check.
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: As in the record list.
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Text to find in the text fields.
+      - in: path
+        name: table_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
           description: ''
   /api/workspaces/{workspace_id}/tables/{table_id}/lookup/:
     get:
@@ -2668,6 +3290,11 @@ components:
       - report_saved
       - report_deleted
       - settings_changed
+      - exported
+      - change_applied
+      - change_failed
+      - change_declined
+      - change_undone
       type: string
       description: |-
         * `record_created` - Record added
@@ -2685,6 +3312,11 @@ components:
         * `report_saved` - Report saved
         * `report_deleted` - Report deleted
         * `settings_changed` - Settings changed
+        * `exported` - Data exported
+        * `change_applied` - Change approved
+        * `change_failed` - Change failed
+        * `change_declined` - Suggestion declined
+        * `change_undone` - Change undone
     AuditPage:
       type: object
       properties:
@@ -2800,6 +3432,137 @@ components:
       - one_to_one
       title: Cardinality
       type: string
+    ChangeProposal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ChangeProposalKindEnum'
+          readOnly: true
+        source:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        explanation:
+          type: string
+          readOnly: true
+        evidence:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        risk:
+          allOf:
+          - $ref: '#/components/schemas/RiskEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ChangeProposalStatusEnum'
+          readOnly: true
+        impact:
+          allOf:
+          - $ref: '#/components/schemas/Impact'
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        later_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        decided_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        applied_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        undone_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        can_undo:
+          type: boolean
+          readOnly: true
+          description: Applied and nothing depends on it.
+        undo_blockers:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Why it can't be undone now, in plain words.
+        report_id:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+          description: The report an applied report idea saved.
+      required:
+      - applied_at
+      - can_undo
+      - created_at
+      - decided_at
+      - error
+      - evidence
+      - explanation
+      - id
+      - impact
+      - kind
+      - later_until
+      - report_id
+      - risk
+      - source
+      - status
+      - title
+      - undo_blockers
+      - undone_at
+    ChangeProposalKindEnum:
+      enum:
+      - structure
+      - data_fix
+      - report
+      type: string
+      description: |-
+        * `structure` - Structure change
+        * `data_fix` - Data fix
+        * `report` - Report idea
+    ChangeProposalStatusEnum:
+      enum:
+      - pending
+      - later
+      - declined
+      - applying
+      - applied
+      - failed
+      - undone
+      type: string
+      description: |-
+        * `pending` - Waiting for approval
+        * `later` - Set aside for later
+        * `declined` - Declined
+        * `applying` - Being applied
+        * `applied` - Applied
+        * `failed` - Failed
+        * `undone` - Undone
     ChartEnum:
       enum:
       - auto
@@ -2852,6 +3615,94 @@ components:
         * `USD` - USD
         * `GBP` - GBP
         * `EUR` - EUR
+    Dashboard:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        period:
+          $ref: '#/components/schemas/DashboardPeriodEnum'
+        tiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tile'
+        created_by:
+          type:
+          - integer
+          - 'null'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - id
+      - title
+      - updated_at
+    DashboardPeriodEnum:
+      enum:
+      - all
+      - today
+      - this_week
+      - last_week
+      - this_month
+      - last_month
+      - this_quarter
+      - last_quarter
+      - this_year
+      - last_year
+      - last_7_days
+      - last_30_days
+      - last_90_days
+      - last_365_days
+      type: string
+      description: |-
+        * `all` - all
+        * `today` - today
+        * `this_week` - this_week
+        * `last_week` - last_week
+        * `this_month` - this_month
+        * `last_month` - last_month
+        * `this_quarter` - this_quarter
+        * `last_quarter` - last_quarter
+        * `this_year` - this_year
+        * `last_year` - last_year
+        * `last_7_days` - last_7_days
+        * `last_30_days` - last_30_days
+        * `last_90_days` - last_90_days
+        * `last_365_days` - last_365_days
+    DashboardRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        period:
+          $ref: '#/components/schemas/DashboardPeriodEnum'
+        tiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TileRequest'
+      required:
+      - title
     DaysEnum:
       enum:
       - 1
@@ -3194,6 +4045,112 @@ components:
       description: |-
         * `ok` - ok
         * `degraded` - degraded
+    Impact:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: string
+        forms:
+          type: array
+          items:
+            type: string
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImpactReport'
+          description: Reports on the tables it touches.
+        records:
+          $ref: '#/components/schemas/ImpactRecords'
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImpactTable'
+          description: Each table's fields before and after.
+        examples:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImpactExample'
+        operations:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: The raw change operations (technical view).
+      required:
+      - examples
+      - forms
+      - lines
+      - operations
+      - records
+      - reports
+      - tables
+    ImpactExample:
+      type: object
+      properties:
+        table:
+          type: string
+        record_id:
+          type: string
+        record:
+          type: string
+        field:
+          type: string
+        before:
+          type: string
+        after:
+          type: string
+      required:
+      - after
+      - before
+      - field
+      - record
+      - record_id
+      - table
+    ImpactRecords:
+      type: object
+      properties:
+        changed:
+          type: integer
+        unchanged:
+          type: integer
+      required:
+      - changed
+      - unchanged
+    ImpactReport:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - title
+    ImpactTable:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        new:
+          type: boolean
+        before:
+          type: array
+          items:
+            type: string
+        after:
+          type: array
+          items:
+            type: string
+      required:
+      - after
+      - before
+      - id
+      - label
+      - new
     ImportColumn:
       type: object
       properties:
@@ -4146,6 +5103,22 @@ components:
         consent:
           type: boolean
           writeOnly: true
+    PatchedDashboardRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        period:
+          $ref: '#/components/schemas/DashboardPeriodEnum'
+        tiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TileRequest'
     PatchedImportUpdateRequest:
       type: object
       properties:
@@ -4341,6 +5314,97 @@ components:
       - ai
       - import
       type: string
+    Quality:
+      type: object
+      properties:
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualityTable'
+      required:
+      - tables
+    QualityFinding:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/QualityFindingKindEnum'
+        text:
+          type: string
+        count:
+          type: integer
+        field_id:
+          type: string
+        field:
+          type: string
+        filter:
+          description: A record-list filter to see them.
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualityRecord'
+        needs_check:
+          type: boolean
+        proposals:
+          type: array
+          items:
+            type: string
+          description: Suggested fixes.
+      required:
+      - count
+      - kind
+      - proposals
+      - text
+    QualityFindingKindEnum:
+      enum:
+      - missing
+      - duplicates
+      - repeated_names
+      - spellings
+      - odd_values
+      - needs_check
+      type: string
+      description: |-
+        * `missing` - missing
+        * `duplicates` - duplicates
+        * `repeated_names` - repeated_names
+        * `spellings` - spellings
+        * `odd_values` - odd_values
+        * `needs_check` - needs_check
+    QualityRecord:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - title
+    QualityTable:
+      type: object
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+        records:
+          type: integer
+        checked:
+          type: integer
+          description: Records looked at (the first 20,000).
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualityFinding'
+      required:
+      - checked
+      - findings
+      - id
+      - key
+      - label
+      - records
     QueryColumn:
       type: object
       properties:
@@ -5178,6 +6242,16 @@ components:
       - label
       - records
       - sentence
+    RiskEnum:
+      enum:
+      - low
+      - medium
+      - high
+      type: string
+      description: |-
+        * `low` - Low
+        * `medium` - Medium
+        * `high` - High
     RoleEnum:
       enum:
       - owner
@@ -5382,6 +6456,14 @@ components:
       - published
       - superseded
       type: string
+    ScanResult:
+      type: object
+      properties:
+        created:
+          type: integer
+          description: New suggestions added to the feed.
+      required:
+      - created
     ServiceStatusEnum:
       enum:
       - ok
@@ -5859,6 +6941,20 @@ components:
           minItems: 1
           title: Fields
           type: array
+        starters:
+          anyOf:
+          - items:
+              enum:
+              - sales_summary
+              - top_products
+              - who_owes
+              - stock_levels
+              - expenses
+              type: string
+            type: array
+          - type: 'null'
+          default: null
+          title: Starters
       required:
       - id
       - key
@@ -5886,6 +6982,62 @@ components:
       - needs_check_count
       - record_count
       - table_id
+    Tile:
+      type: object
+      properties:
+        report:
+          type: string
+          format: uuid
+        x:
+          type: integer
+          maximum: 11
+          minimum: 0
+        y:
+          type: integer
+          maximum: 1000
+          minimum: 0
+        w:
+          type: integer
+          maximum: 12
+          minimum: 2
+        h:
+          type: integer
+          maximum: 12
+          minimum: 2
+      required:
+      - h
+      - report
+      - w
+      - x
+      - y
+    TileRequest:
+      type: object
+      properties:
+        report:
+          type: string
+          format: uuid
+        x:
+          type: integer
+          maximum: 11
+          minimum: 0
+        y:
+          type: integer
+          maximum: 1000
+          minimum: 0
+        w:
+          type: integer
+          maximum: 12
+          minimum: 2
+        h:
+          type: integer
+          maximum: 12
+          minimum: 2
+      required:
+      - h
+      - report
+      - w
+      - x
+      - y
     Transform:
       description: Deterministic transforms applied to a source value during import
         (Phase 4).
