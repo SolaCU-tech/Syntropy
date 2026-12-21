@@ -4,6 +4,8 @@
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { db, hasDB } from '@/features/sync/db'
+
 import { api, paths, type Schemas, type Workspace } from './client'
 import { keys } from './hooks'
 
@@ -17,6 +19,7 @@ export type WorkspaceChange = Schemas['PatchedWorkspaceUpdateRequest']
 export type AuditEvent = Schemas['AuditEvent']
 export type AuditPage = Schemas['AuditPage']
 export type AIUsage = Schemas['AIUsage']
+export type DeletedWorkspace = Schemas['DeletedWorkspace']
 
 const ws = (id: string) => `/api/workspaces/${id}`
 
@@ -29,12 +32,16 @@ export const teamPaths = {
   accept: '/api/invitations/accept/',
   activity: (id: string) => `${ws(id)}/activity/`,
   aiUsage: (id: string) => `${ws(id)}/ai-usage/`,
+  deleteWorkspace: (id: string) => `${ws(id)}/delete/`,
+  restoreWorkspace: (id: string) => `${ws(id)}/restore/`,
+  deletedWorkspaces: '/api/workspaces/deleted/',
 }
 
 export const teamKeys = {
   members: (id: string) => ['members', id] as const,
   activity: (id: string, params: string) => ['activity', id, params] as const,
   aiUsage: (id: string) => ['ai-usage', id] as const,
+  deleted: ['workspaces', 'deleted'] as const,
 }
 
 export function useMembers(id: string, enabled = true) {
@@ -78,6 +85,36 @@ export function useUpdateWorkspace(id: string) {
     mutationFn: (change: WorkspaceChange) => api<Workspace>(paths.workspace(id), { method: 'PATCH', body: change }),
     onSuccess: (workspace) => {
       client.setQueryData<Workspace[]>(keys.workspaces, (list) => list?.map((w) => (w.id === workspace.id ? workspace : w)))
+    },
+  })
+}
+
+/** The owner deletes the business (docs/data-governance.md): hidden now, purged after 30 days. */
+export function useDeleteWorkspace(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (confirmName: string) =>
+      api<DeletedWorkspace>(teamPaths.deleteWorkspace(id), { method: 'POST', body: { confirm_name: confirmName } }),
+    onSuccess: async () => {
+      // Its records shouldn't stay readable offline on this device.
+      if (hasDB()) await db().cache.where('workspace_id').equals(id).delete()
+      client.setQueryData<Workspace[]>(keys.workspaces, (list) => list?.filter((w) => w.id !== id))
+      void client.invalidateQueries({ queryKey: teamKeys.deleted })
+    },
+  })
+}
+
+/** Businesses you own that were deleted and can still be restored. */
+export function useDeletedWorkspaces(enabled = true) {
+  return useQuery({ queryKey: teamKeys.deleted, enabled, queryFn: () => api<DeletedWorkspace[]>(teamPaths.deletedWorkspaces) })
+}
+
+export function useRestoreWorkspace() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api<Workspace>(teamPaths.restoreWorkspace(id), { method: 'POST' }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.workspaces })
     },
   })
 }

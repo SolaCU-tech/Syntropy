@@ -2,6 +2,7 @@ from django.db import transaction
 from django.db.models import F
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -9,9 +10,16 @@ from rest_framework.views import APIView
 from apps.audit.log import record
 
 from .api import WorkspaceScopedAPIView
+from .deletion import delete_workspace, deleted_for, purge_after, restore_workspace
 from .models import Workspace
 from .permissions import Action
-from .serializers import WorkspaceCreateSerializer, WorkspaceSerializer, WorkspaceUpdateSerializer
+from .serializers import (
+    DeletedWorkspaceSerializer,
+    WorkspaceCreateSerializer,
+    WorkspaceDeleteSerializer,
+    WorkspaceSerializer,
+    WorkspaceUpdateSerializer,
+)
 from .services import create_workspace
 
 
@@ -90,6 +98,64 @@ class WorkspaceDetailView(WorkspaceScopedAPIView):
                 data={"changed": changed},
             )
         return Response(self.body())
+
+
+class WorkspaceDeleteView(WorkspaceScopedAPIView):
+    """The owner deletes the business: archived now, purged after WORKSPACE_PURGE_DAYS."""
+
+    required_action = Action.DELETE_WORKSPACE
+
+    @extend_schema(
+        operation_id="workspaces_delete",
+        request=WorkspaceDeleteSerializer,
+        responses=DeletedWorkspaceSerializer,
+    )
+    def post(self, request: Request, workspace_id: str) -> Response:
+        body = WorkspaceDeleteSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        workspace = self.workspace_context.workspace
+        if (
+            " ".join(body.validated_data["confirm_name"].split()).casefold()
+            != " ".join(workspace.name.split()).casefold()
+        ):
+            raise ValidationError({"confirm_name": ["Type the business name exactly as shown."]})
+        workspace = delete_workspace(workspace, request.user)
+        return Response(_deleted(workspace))
+
+
+def _deleted(workspace: Workspace) -> dict:
+    return DeletedWorkspaceSerializer(
+        {
+            "id": workspace.id,
+            "name": workspace.name,
+            "deleted_at": workspace.deleted_at,
+            "purge_after": purge_after(workspace),
+        }
+    ).data
+
+
+class DeletedWorkspaceListView(APIView):
+    """Businesses the signed-in user owns that were deleted and can still be restored."""
+
+    @extend_schema(
+        operation_id="workspaces_deleted_list", responses=DeletedWorkspaceSerializer(many=True)
+    )
+    def get(self, request: Request) -> Response:
+        return Response([_deleted(w) for w in deleted_for(request.user)])
+
+
+class WorkspaceRestoreView(APIView):
+    """An owner restores a deleted business before it is purged."""
+
+    @extend_schema(operation_id="workspaces_restore", request=None, responses=WorkspaceSerializer)
+    def post(self, request: Request, workspace_id: str) -> Response:
+        workspace = deleted_for(request.user).filter(pk=workspace_id).first()
+        if workspace is None:
+            raise NotFound("There's no deleted business here that you can restore.")
+        workspace = restore_workspace(workspace, request.user)
+        workspace.role = "owner"
+        workspace.table_access = None
+        return Response(WorkspaceSerializer(workspace).data)
 
 
 def _switch_currency(workspace: Workspace, currency: str, user) -> None:

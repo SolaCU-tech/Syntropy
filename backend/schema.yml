@@ -967,6 +967,40 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/workspaces/{workspace_id}/delete/:
+    post:
+      operationId: workspaces_delete
+      description: 'The owner deletes the business: archived now, purged after WORKSPACE_PURGE_DAYS.'
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceDeleteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WorkspaceDeleteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WorkspaceDeleteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedWorkspace'
+          description: ''
   /api/workspaces/{workspace_id}/generation-jobs/:
     get:
       operationId: generation_jobs_latest
@@ -2059,6 +2093,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/workspaces/{workspace_id}/restore/:
+    post:
+      operationId: workspaces_restore
+      description: An owner restores a deleted business before it is purged.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+          description: ''
   /api/workspaces/{workspace_id}/review/:
     get:
       operationId: review_retrieve
@@ -3075,6 +3131,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/RulePreview'
           description: ''
+  /api/workspaces/deleted/:
+    get:
+      operationId: workspaces_deleted_list
+      description: Businesses the signed-in user owns that were deleted and can still
+        be restored.
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeletedWorkspace'
+          description: ''
 components:
   schemas:
     AIUsage:
@@ -3295,6 +3369,8 @@ components:
       - change_failed
       - change_declined
       - change_undone
+      - workspace_deleted
+      - workspace_restored
       type: string
       description: |-
         * `record_created` - Record added
@@ -3317,6 +3393,8 @@ components:
         * `change_failed` - Change failed
         * `change_declined` - Suggestion declined
         * `change_undone` - Change undone
+        * `workspace_deleted` - Business deleted
+        * `workspace_restored` - Business restored
     AuditPage:
       type: object
       properties:
@@ -3743,6 +3821,26 @@ components:
       - set_null
       title: DeletePolicy
       type: string
+    DeletedWorkspace:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        deleted_at:
+          type: string
+          format: date-time
+        purge_after:
+          type: string
+          format: date-time
+          description: When it is removed for good.
+      required:
+      - deleted_at
+      - id
+      - name
+      - purge_after
     DisplayRole:
       description: How the UI, reports and insights should treat a field.
       enum:
@@ -7174,6 +7272,16 @@ components:
           maxLength: 120
       required:
       - name
+    WorkspaceDeleteRequest:
+      type: object
+      properties:
+        confirm_name:
+          type: string
+          minLength: 1
+          description: The workspace's name, typed by the owner to confirm.
+          maxLength: 120
+      required:
+      - confirm_name
     WorkspaceStatusEnum:
       enum:
       - setup

@@ -43,6 +43,10 @@ def cleanup() -> dict[str, int]:
 
     # Ask questions are kept 90 days, for report ideas (apps/changes/reportideas.py).
     removed["old_ask_questions"] = forget_old()
+    from apps.tenancy.deletion import purge_expired
+
+    # Deleted workspaces are purged once they can no longer be restored.
+    removed["purged_workspaces"] = purge_expired()
     # Phase 4 adds uploads and onboarding drafts; their expiry rules plug in here:
     # expired uploads after 30 days, onboarding drafts untouched for 30 days.
     removed["expired_uploads"] = 0

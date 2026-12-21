@@ -59,6 +59,10 @@ class Workspace(models.Model):
         max_length=32, choices=StorageBackend.choices, default=StorageBackend.SHARED_JSONB
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    # Set when an owner deletes the workspace: it is archived at once and purged
+    # WORKSPACE_PURGE_DAYS later (apps/tenancy/deletion.py). Restoring puts the status back.
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_from_status = models.CharField(max_length=16, blank=True)
 
     class Meta:
         ordering = ["name"]
