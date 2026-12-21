@@ -1,8 +1,9 @@
-import { AlertTriangle, Check, CheckCircle2, FileSpreadsheet, Loader2, Upload } from 'lucide-react'
+import { AlertTriangle, Camera, Check, CheckCircle2, FileSpreadsheet, Loader2, NotebookPen, Upload } from 'lucide-react'
 import { useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { isRunning, useAddImportFile, useImports, type ImportSummary } from '@/api/imports'
+import { useAddLedger, useLedgers, type LedgerPageInfo } from '@/api/ledgers'
 import { errorMessage } from '@/api/setup'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/field'
@@ -61,6 +62,82 @@ export function AddFileButton({ label = 'Add a file' }: { label?: string }) {
   )
 }
 
+/** The button that adds a photo of a handwritten ledger page and opens its check screen. */
+export function AddLedgerButton() {
+  const { workspace } = useWorkspace()
+  const add = useAddLedger(workspace.id)
+  const toast = useToast()
+  const navigate = useNavigate()
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        capture="environment"
+        className="sr-only"
+        aria-label="Choose a photo of a ledger page"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (!file) return
+          add.mutate(
+            { file },
+            {
+              onSuccess: (page) => navigate(`/w/${workspace.slug}/imports/ledgers/${page.id}`),
+              onError: (err) => toast(errorMessage(err)),
+            },
+          )
+        }}
+      />
+      <Button variant="outline" disabled={add.isPending} onClick={() => input.current?.click()}>
+        {add.isPending ? <Loader2 className="animate-spin" /> : <Camera />} {add.isPending ? 'Sending your photo…' : 'Add a ledger photo'}
+      </Button>
+    </>
+  )
+}
+
+const LEDGER_STATUS: Record<LedgerPageInfo['status'], { label: string; tone: 'neutral' | 'primary' | 'success' | 'warning' | 'danger' }> = {
+  reading: { label: 'Being read', tone: 'primary' },
+  ready: { label: 'Ready to check', tone: 'warning' },
+  failed: { label: "Couldn't be read", tone: 'danger' },
+  saved: { label: 'Sent to import', tone: 'success' },
+}
+
+function LedgerList({ pages }: { pages: LedgerPageInfo[] }) {
+  const { workspace } = useWorkspace()
+  if (pages.length === 0) return null
+  return (
+    <Card className="p-0">
+      <h2 className="border-b px-4 py-3 text-sm font-semibold">Ledger photos</h2>
+      <ul className="flex flex-col divide-y">
+        {pages.map((p) => {
+          const s = LEDGER_STATUS[p.status]
+          return (
+            <li key={p.id} className="flex flex-wrap items-center gap-3 p-4">
+              <NotebookPen className="size-5 shrink-0 text-text-secondary" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <Link to={`/w/${workspace.slug}/imports/ledgers/${p.id}`} className="font-medium text-ink hover:text-primary hover:underline">
+                  {p.name || 'Ledger page'}
+                </Link>
+                {p.status === 'failed' && p.error && <p className="text-sm text-text-secondary">{p.error}</p>}
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <Badge tone={s.tone}>
+                  {p.status === 'reading' && <Loader2 className="animate-spin" aria-hidden="true" />}
+                  {s.label}
+                </Badge>
+                <span className="text-xs text-text-secondary">{formatDateTime(p.saved_at ?? p.created_at)}</span>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
+  )
+}
+
 function counts(imp: ImportSummary): string {
   if (imp.report) {
     const parts = [`${imp.report.added.toLocaleString()} added to ${imp.table_label || 'your table'}`]
@@ -79,6 +156,7 @@ export function ImportsPage() {
   const { workspace } = useWorkspace()
   const allowed = canManageMembers(workspace.role)
   const list = useImports(allowed ? workspace.id : '')
+  const ledgers = useLedgers(allowed ? workspace.id : '')
   const base = `/w/${workspace.slug}`
 
   if (!allowed) {
@@ -97,7 +175,12 @@ export function ImportsPage() {
       <PageHeader
         title="Imports"
         description="Add more spreadsheets and bring their rows into your tables. Nothing is saved until you press Import."
-        actions={<AddFileButton />}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <AddLedgerButton />
+            <AddFileButton />
+          </div>
+        }
       />
       {list.isPending ? (
         <p className="text-text-secondary">Loading imports…</p>
@@ -110,6 +193,7 @@ export function ImportsPage() {
               Add a CSV or Excel file, for example this month's sales, and we'll match its columns to your tables.
             </EmptyState>
           )}
+          {ledgers.data && <LedgerList pages={ledgers.data} />}
           {list.data.imports.length > 0 && (
             <Card className="p-0">
               <ul className="flex flex-col divide-y">

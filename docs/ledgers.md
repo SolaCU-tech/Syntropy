@@ -33,8 +33,30 @@ WebP, up to `LEDGER_UPLOAD_MAX_BYTES`, 15 MB) and, optionally, the table its row
 The page then waits for a person to check it (step 4). Nothing is saved as records before.
 
 `GET .../ledgers/` lists pages, `GET .../ledgers/<page>/` gives the reading,
-`GET .../ledgers/<page>/image/` the photo. Editors can add pages; one limited to some tables
-only for those tables. Viewers can't.
+`GET .../ledgers/<page>/image/` the photo. Only owners and admins add and check pages, as
+with spreadsheet imports (spec s.5).
+
+## Checking and saving a page (step 4)
+
+Imports > **Add a ledger photo** (on a phone it opens the camera) uploads the page and opens
+its check screen: the photo on one side, what was read on the other. Picking a cell draws a
+box round the spot on the photo it was read from.
+
+- Flagged cells are highlighted with the reason and the other reading. Typing a new value
+  or pressing **Looks right** marks the cell checked. A value typed is checked like the
+  reading was (a number must be a number, a date a date, a choice one of the choices).
+- Rows can be removed or added; the table and each column's field can be changed (or a
+  column left out). Two columns can't go to the same field.
+- Totals written on the page are shown with whether the rows add up. They are worked out
+  again after every change.
+- **Continue to import** is blocked until no flagged cell is left and a table is chosen.
+  It turns the page into a normal import (a CSV built from the checked values, with choice
+  labels), so the rows go through the same import screen as a spreadsheet: links matched,
+  new linked records, duplicates and missing required values shown, and nothing saved
+  until **Import** is pressed. The page then shows "Sent to import" with a link to it.
+
+`PATCH .../ledgers/<page>/` takes `cells` [{row, column, value}], `remove_rows`, `add_row`,
+`table` and `columns` {column: field}; `POST .../ledgers/<page>/import/` makes the import.
 
 ## Accuracy check (exit gate)
 

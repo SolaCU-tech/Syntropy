@@ -87,9 +87,10 @@ export async function uploadFile(ws: string, file: File): Promise<SourceFile> {
   return postFile<SourceFile>(setupPaths.files(ws), file)
 }
 
-export async function postFile<T>(url: string, file: File): Promise<T> {
+export async function postFile<T>(url: string, file: File, field = 'file', extra: Record<string, string> = {}): Promise<T> {
   const form = new FormData()
-  form.append('file', file)
+  form.append(field, file)
+  for (const [key, value] of Object.entries(extra)) form.append(key, value)
   const headers: Record<string, string> = { Accept: 'application/json' }
   const token = csrfToken()
   if (token) headers['X-CSRFToken'] = token
