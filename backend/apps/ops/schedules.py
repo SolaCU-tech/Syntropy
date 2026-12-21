@@ -44,6 +44,12 @@ STANDARD_SCHEDULES = [
         "crontab": {"minute": "5", "hour": "*"},
     },
     {
+        # Hourly too: a report emailed each morning, Monday or 1st, in local time.
+        "name": "Report emails (hourly check)",
+        "task": "syntropy.reports.send_due",
+        "crontab": {"minute": "10", "hour": "*"},
+    },
+    {
         "name": "Nightly clean-up",
         "task": "syntropy.ops.cleanup",
         "crontab": {"minute": "30", "hour": "1"},

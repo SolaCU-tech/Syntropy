@@ -18,6 +18,7 @@ export const reportPaths = {
   list: (ws: string) => `/api/workspaces/${ws}/reports/`,
   detail: (ws: string, id: string) => `/api/workspaces/${ws}/reports/${id}/`,
   run: (ws: string, id: string) => `/api/workspaces/${ws}/reports/${id}/run/`,
+  schedule: (ws: string, id: string) => `/api/workspaces/${ws}/reports/${id}/schedule/`,
   query: (ws: string) => `/api/workspaces/${ws}/query/`,
 }
 
@@ -25,6 +26,7 @@ export const reportKeys = {
   list: (ws: string) => ['reports', ws] as const,
   detail: (ws: string, id: string) => ['report', ws, id] as const,
   run: (ws: string, id: string, period: string, compare: boolean) => ['report-run', ws, id, period, compare] as const,
+  schedule: (ws: string, id: string) => ['report-schedule', ws, id] as const,
 }
 
 /** Date ranges in owner language, in the order the picker shows them. */
@@ -85,5 +87,31 @@ export function useDeleteReport(ws: string) {
       client.setQueryData<Report[]>(reportKeys.list(ws), (list) => list?.filter((r) => r.id !== id))
       client.removeQueries({ queryKey: reportKeys.detail(ws, id) })
     },
+  })
+}
+
+export type Frequency = 'daily' | 'weekly' | 'monthly'
+
+export const FREQUENCY_LABELS: Record<Frequency, string> = {
+  daily: 'Every morning, for yesterday',
+  weekly: 'Every Monday, for last week',
+  monthly: 'On the 1st, for last month',
+}
+
+/** My own "email me this report" setting (owners and admins). */
+export function useReportSchedule(ws: string, id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: reportKeys.schedule(ws, id),
+    queryFn: () => api<{ frequency: Frequency | null }>(reportPaths.schedule(ws, id)),
+    enabled,
+  })
+}
+
+export function useSetReportSchedule(ws: string, id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (frequency: Frequency | null) =>
+      api<{ frequency: Frequency | null }>(reportPaths.schedule(ws, id), { method: 'PUT', body: { frequency } }),
+    onSuccess: (data) => client.setQueryData(reportKeys.schedule(ws, id), data),
   })
 }

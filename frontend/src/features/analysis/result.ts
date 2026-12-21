@@ -53,6 +53,8 @@ export function formatCell(column: QueryColumn, value: unknown, ssd?: SSD): stri
   switch (column.type) {
     case 'money':
       return formatMoney(String(value), column.currency ?? 'NGN')
+    case 'percent':
+      return formatPercent(String(value), column.scale ?? 4)
     case 'count':
     case 'integer':
       return new Intl.NumberFormat('en-NG').format(Number(value))

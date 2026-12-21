@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from apps.query.compiler import DATED, QueryError, _add_months, period_range
 from apps.query.engine import QueryResult, parse_spec, run_query, workspace_today
-from apps.query.spec import FieldRef, QuerySpec
+from apps.query.spec import MAX_LIMIT, FieldRef, QuerySpec
 from apps.storage.schema import active_schema
 from apps.tenancy.models import Workspace
 
@@ -159,6 +159,7 @@ class ReportRun:
     result: QueryResult
     totals: QueryResult | None
     previous_totals: QueryResult | None
+    margins: tuple[QueryResult, QueryResult] | None = None
 
 
 def run_report(
@@ -178,7 +179,17 @@ def run_report(
     ref = _date_ref(report.date_field) if report.date_field else None
     tz = workspace.timezone
     w = window(period or report.default_period, today, start, end) if ref else window("all", today)
+    pivot = report.chart == Report.Chart.PIVOT and len(spec.group_by) == 2 and spec.measures
+    if pivot:
+        spec = spec.model_copy(update={"limit": MAX_LIMIT})
     result = run(_in_window(spec, ref, w, tz, is_dt) if ref else spec)
+    margins = None
+    if pivot:
+        sides = []
+        for g in spec.group_by:
+            side = spec.model_copy(update={"group_by": [g], "order_by": []})
+            sides.append(run(_in_window(side, ref, w, tz, is_dt) if ref else side))
+        margins = (sides[0], sides[1])
 
     totals = prev_totals = None
     prev = previous(w) if compare and ref else None
@@ -190,4 +201,4 @@ def run_report(
             prev_totals = run(_in_window(flat, ref, prev, tz, is_dt))
     elif spec.measures and prev is not None:
         prev_totals = run(_in_window(spec, ref, prev, tz, is_dt))
-    return ReportRun(w, prev, result, totals, prev_totals)
+    return ReportRun(w, prev, result, totals, prev_totals, margins)

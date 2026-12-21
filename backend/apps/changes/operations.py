@@ -153,7 +153,7 @@ class AddReport(_Op):
     query: dict[str, Any]
     date_field: dict[str, Any] | None = None
     default_period: str = Field(default="all", max_length=20)
-    chart: Literal["auto", "line", "bar", "number", "table"] = "auto"
+    chart: Literal["auto", "line", "bar", "number", "table", "pivot"] = "auto"
     report_id: str | None = None
 
 

@@ -18,6 +18,7 @@ from .models import Dashboard, Report
 from .serializers import (
     DashboardSerializer,
     ReportRunSerializer,
+    ReportScheduleSerializer,
     ReportSerializer,
     RunRequestSerializer,
 )
@@ -214,9 +215,55 @@ class ReportRunView(_Base):
                     "previous_totals": run.previous_totals.as_dict()
                     if run.previous_totals
                     else None,
+                    "margins": {
+                        "rows": run.margins[0].as_dict(),
+                        "columns": run.margins[1].as_dict(),
+                    }
+                    if run.margins
+                    else None,
                 }
             ).data
         )
+
+
+class ReportScheduleView(_Base):
+    """Email me this report (Phase 7): the requesting owner's or admin's own schedule."""
+
+    _actions = {"GET": Action.EXPORT, "PUT": Action.EXPORT}
+
+    def _membership(self):
+        from apps.tenancy.models import Membership
+
+        return Membership.objects.get(
+            workspace=self.workspace_context.workspace, user=self.request.user
+        )
+
+    @extend_schema(operation_id="reports_schedule_retrieve", responses=ReportScheduleSerializer)
+    def get(self, request: Request, workspace_id: str, report_id) -> Response:
+        report = self.report(report_id)
+        schedule = report.schedules.filter(membership=self._membership()).first()
+        return Response({"frequency": schedule.frequency if schedule else None})
+
+    @extend_schema(
+        operation_id="reports_schedule_update",
+        request=ReportScheduleSerializer,
+        responses=ReportScheduleSerializer,
+    )
+    def put(self, request: Request, workspace_id: str, report_id) -> Response:
+        from .models import ReportSchedule
+
+        report = self.report(report_id)
+        body = ReportScheduleSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        frequency = body.validated_data["frequency"]
+        membership = self._membership()
+        if frequency is None:
+            report.schedules.filter(membership=membership).delete()
+        else:
+            ReportSchedule.objects.update_or_create(
+                report=report, membership=membership, defaults={"frequency": frequency}
+            )
+        return Response({"frequency": frequency})
 
 
 # --- Custom dashboards (FR-24) --------------------------------------------------------------------

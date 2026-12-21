@@ -112,7 +112,7 @@ def report_pdf(
         pdf.set_text_color(*SECONDARY)
         pdf.cell(width, 8, "No records in this period.", new_x="LMARGIN", new_y="NEXT")
         return bytes(pdf.output())
-    if chart not in ("table", "number"):
+    if chart not in ("table", "number", "pivot"):
         _bars(pdf, columns, rows, raw_rows)
     _table(pdf, columns, rows)
     if truncated:

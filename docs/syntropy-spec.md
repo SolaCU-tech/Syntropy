@@ -708,6 +708,7 @@ Insights are a first-class area: Ask, starter reports and insight cards ship in 
 - A report page has a date range, compare-to-previous-period toggle, KPI summary, charts and a drill-down table: clicking a bar or point opens the matching records.
 - Exports: CSV and PDF (FR-19, Next).
 - A saved report runs as plain SQL with no new LLM call.
+- Advanced reports (Phase 7, built 21 Dec 2026, `docs/reports.md`): worked-out measures (arithmetic over a summary's own measures, such as profit or share paid, worked out by the database at every grouping and in the totals; dividing by zero gives no value); cross-tables (two groupings, one down and one across, with row and column totals worked out by the database rather than added up on screen, so averages are right); and reports by email (owners and admins ask for a report every morning, Monday or 1st, for the period just ended, with totals, the first 20 rows and every row as a CSV file).
 
 **Dashboards.** Home is the default dashboard in the MVP. Custom dashboards with pinned charts on a drag-and-drop grid come Next (FR-24). A global date range applies across a dashboard.
 

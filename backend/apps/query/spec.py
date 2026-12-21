@@ -198,8 +198,54 @@ class Measure(_Strict):
         return self
 
 
+MAX_CALCS = 4
+MAX_CALC_DEPTH = 3
+CalcNumber = Annotated[str, StringConstraints(pattern=r"^-?\d{1,12}(\.\d{1,6})?$")]
+
+
+class MeasureTerm(_Strict):
+    """A measure of the same query, by its place in ``measures`` (0 is m0)."""
+
+    measure: int = Field(ge=0, lt=MAX_MEASURES)
+
+
+class NumberTerm(_Strict):
+    number: CalcNumber
+
+
+class CalcExpr(_Strict):
+    """Arithmetic over the query's measures: ``left op right``. Dividing by zero gives no
+    value rather than an error."""
+
+    op: Literal["+", "-", "*", "/"]
+    left: MeasureTerm | NumberTerm | CalcExpr
+    right: MeasureTerm | NumberTerm | CalcExpr
+
+
+class Calc(_Strict):
+    """A worked-out measure (Phase 7): profit as total sales minus total costs, margin as
+    profit over sales, average price as total amount over total quantity. Worked out by the
+    database from the summary's own measures, so its totals are right at every level."""
+
+    label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    expr: CalcExpr
+    format: Literal["number", "money", "percent"] = "number"
+
+
+def _calc_terms(expr: CalcExpr, depth: int = 1) -> list[int]:
+    if depth > MAX_CALC_DEPTH:
+        raise ValueError(f"A worked-out measure can nest at most {MAX_CALC_DEPTH} deep.")
+    out: list[int] = []
+    for term in (expr.left, expr.right):
+        if isinstance(term, MeasureTerm):
+            out.append(term.measure)
+        elif isinstance(term, CalcExpr):
+            out += _calc_terms(term, depth + 1)
+    return out
+
+
 class Sort(_Strict):
-    by: Annotated[str, StringConstraints(pattern=r"^(g|m|s|r)\d{1,2}$")]
+    by: Annotated[str, StringConstraints(pattern=r"^(g|m|s|r|c)\d{1,2}$")]
     dir: Literal["asc", "desc"] = "asc"
 
 
@@ -210,6 +256,7 @@ class QuerySpec(_Strict):
     group_by: list[GroupBy] = Field(default_factory=list, max_length=MAX_GROUP_BY)
     measures: list[Measure] = Field(default_factory=list, max_length=MAX_MEASURES)
     related: list[RelatedMeasure] = Field(default_factory=list, max_length=MAX_RELATED)
+    calcs: list[Calc] = Field(default_factory=list, max_length=MAX_CALCS)
     order_by: list[Sort] = Field(default_factory=list, max_length=4)
     limit: int = Field(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT)
 
@@ -221,6 +268,14 @@ class QuerySpec(_Strict):
             raise ValueError("Use select for a list of records, or measures for a summary.")
         if self.measures and self.related:
             raise ValueError("Related columns go in a list of records, not a summary.")
+        if self.calcs and not self.measures:
+            raise ValueError("Worked-out measures are made from the summary's measures.")
+        for calc in self.calcs:
+            used = _calc_terms(calc.expr)
+            if not used:
+                raise ValueError(f"{calc.label} needs at least one measure.")
+            if any(i >= len(self.measures) for i in used):
+                raise ValueError(f"{calc.label} uses a measure the summary doesn't have.")
         related = len(self.related)
         if self.where is not None:
             count = _count(self.where, 1)
@@ -233,6 +288,7 @@ class QuerySpec(_Strict):
         keys |= {f"m{i}" for i in range(len(self.measures))}
         keys |= {f"s{i}" for i in range(len(self.select))}
         keys |= {f"r{i}" for i in range(len(self.related))}
+        keys |= {f"c{i}" for i in range(len(self.calcs))}
         for sort in self.order_by:
             if (self.select or not self.measures) and sort.by[0] not in "sr":
                 raise ValueError(
@@ -275,6 +331,7 @@ def _has_related(where: Where) -> bool:
     return _count_related(where) > 0
 
 
+CalcExpr.model_rebuild()
 Related.model_rebuild()
 RelatedCondition.model_rebuild()
 Where.model_rebuild()

@@ -30,10 +30,13 @@ from apps.storage.schema import ActiveSchema
 from apps.storage.values import _Invalid
 
 from .spec import (
+    Calc,
+    CalcExpr,
     Condition,
     FieldRef,
     GroupBy,
     Measure,
+    MeasureTerm,
     QuerySpec,
     Related,
     RelatedCondition,
@@ -464,8 +467,13 @@ class _Compiler:
         if spec.is_summary:
             for i, g in enumerate(spec.group_by):
                 self.group(g, i, select, select_params, columns, group_positions)
+            measure_sql: list[tuple[str, list[Any]]] = []
             for i, m in enumerate(spec.measures):
+                before = len(select_params)
                 self.measure(m, i, base, select, select_params, columns)
+                measure_sql.append((select[-1].rsplit(" AS ", 1)[0], select_params[before:]))
+            for i, c in enumerate(spec.calcs):
+                self.calc(c, i, measure_sql, columns, select, select_params)
         else:
             refs = spec.select or [FieldRef(field=f.id) for f in base.fields[:DEFAULT_SELECT]]
             select.append('t0.id AS "id"')
@@ -633,6 +641,49 @@ class _Compiler:
                 output=[key],
             )
         )
+
+    def calc(self, c: Calc, i: int, measure_sql, columns: list, select, params) -> None:
+        """A worked-out measure: arithmetic over the measures' own SQL, so it groups and
+        totals like them. Dividing by zero gives no value."""
+        key = f"c{i}"
+        sql, sql_params = self.calc_sql(c.expr, measure_sql)
+        select.append(f'({sql}) AS "{key}"')
+        params += sql_params
+        measures = [col for col in columns if col.role == "measure" and col.key.startswith("m")]
+        currency = next((m.currency for m in measures if m.currency), None)
+        kind = {"money": "money", "percent": "percent"}.get(c.format, "decimal")
+        columns.append(
+            Column(
+                key=key,
+                label=c.label,
+                role="measure",
+                type=kind,
+                currency=currency if kind == "money" else None,
+                scale={"money": 2, "percent": 4}.get(kind, 2),
+                agg="calc",
+                output=[key],
+            )
+        )
+
+    def calc_sql(self, expr: CalcExpr, measure_sql) -> tuple[str, list[Any]]:
+        parts: list[str] = []
+        params: list[Any] = []
+        for term in (expr.left, expr.right):
+            if isinstance(term, MeasureTerm):
+                sql, p = measure_sql[term.measure]
+                parts.append(f"(({sql})::numeric)")
+                params += p
+            elif isinstance(term, CalcExpr):
+                sql, p = self.calc_sql(term, measure_sql)
+                parts.append(f"({sql})")
+                params += p
+            else:
+                parts.append("(%s::numeric)")
+                params.append(Decimal(term.number))
+        left, right = parts
+        if expr.op == "/":
+            return f"{left} / NULLIF({right}, 0)", params
+        return f"{left} {expr.op} {right}", params
 
     def selected(self, ref: FieldRef, i: int, select, params, columns) -> None:
         where = f"select.{i}"

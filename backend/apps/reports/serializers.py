@@ -55,6 +55,11 @@ class PeriodSerializer(serializers.Serializer):
     end = serializers.DateField(allow_null=True, help_text="Inclusive.")
 
 
+class MarginsSerializer(serializers.Serializer):
+    rows = QueryResultSerializer(help_text="Grouped by the first grouping only.")
+    columns = QueryResultSerializer(help_text="Grouped by the second grouping only.")
+
+
 class ReportRunSerializer(serializers.Serializer):
     report = ReportSerializer()
     period = PeriodSerializer()
@@ -64,6 +69,12 @@ class ReportRunSerializer(serializers.Serializer):
         allow_null=True, help_text="The measures over the whole period (the KPI row)."
     )
     previous_totals = QueryResultSerializer(allow_null=True)
+    margins = MarginsSerializer(
+        allow_null=True,
+        required=False,
+        help_text="For a cross-table: the measures by each grouping alone (row and column "
+        "totals), worked out by the database so averages and worked-out measures are right.",
+    )
 
 
 GRID_COLUMNS = 12
@@ -115,3 +126,12 @@ class DashboardSerializer(serializers.ModelSerializer):
         if ids - found:
             raise serializers.ValidationError("A report on this dashboard doesn't exist.")
         return [{**t, "report": str(t["report"])} for t in tiles]
+
+
+class ReportScheduleSerializer(serializers.Serializer):
+    frequency = serializers.ChoiceField(
+        choices=["daily", "weekly", "monthly"],
+        allow_null=True,
+        help_text="daily (each morning, for yesterday), weekly (Mondays, for last week), "
+        "monthly (the 1st, for last month), or null for no email.",
+    )

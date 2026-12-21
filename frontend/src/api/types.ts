@@ -1237,6 +1237,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/reports/{report_id}/schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Email me this report (Phase 7): the requesting owner's or admin's own schedule. */
+        get: operations["reports_schedule_retrieve"];
+        /** @description Email me this report (Phase 7): the requesting owner's or admin's own schedule. */
+        put: operations["reports_schedule_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/restore/": {
         parameters: {
             query?: never;
@@ -1860,9 +1878,10 @@ export interface components {
          *     * `bar` - Bars
          *     * `number` - Numbers
          *     * `table` - Table
+         *     * `pivot` - Cross-table
          * @enum {string}
          */
-        ChartEnum: "auto" | "line" | "bar" | "number" | "table";
+        ChartEnum: "auto" | "line" | "bar" | "number" | "table" | "pivot";
         ColumnProfile: {
             name: string;
             filled: number;
@@ -2052,6 +2071,13 @@ export interface components {
             /** @default null */
             rule: components["schemas"]["Rule"] | null;
         };
+        /**
+         * @description * `daily` - daily
+         *     * `weekly` - weekly
+         *     * `monthly` - monthly
+         * @enum {string}
+         */
+        FrequencyEnum: "daily" | "weekly" | "monthly";
         /**
          * Generated
          * @description A record number the server gives each new record, such as TLR-001 (ADR-30).
@@ -2473,6 +2499,12 @@ export interface components {
             title: string | null;
             version: number;
         };
+        Margins: {
+            /** @description Grouped by the first grouping only. */
+            rows: components["schemas"]["QueryResult"];
+            /** @description Grouped by the second grouping only. */
+            columns: components["schemas"]["QueryResult"];
+        };
         MarkReadRequest: {
             ids?: number[];
         };
@@ -2532,6 +2564,7 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        NullEnum: null;
         OnboardingStartRequest: {
             business_name: string;
             business_type: components["schemas"]["BusinessTypeEnum"];
@@ -2973,6 +3006,28 @@ export interface components {
             /** @description The measures over the whole period (the KPI row). */
             totals: components["schemas"]["QueryResult"] | null;
             previous_totals: components["schemas"]["QueryResult"] | null;
+            /** @description For a cross-table: the measures by each grouping alone (row and column totals), worked out by the database so averages and worked-out measures are right. */
+            margins?: components["schemas"]["Margins"] | null;
+        };
+        ReportSchedule: {
+            /**
+             * @description daily (each morning, for yesterday), weekly (Mondays, for last week), monthly (the 1st, for last month), or null for no email.
+             *
+             *     * `daily` - daily
+             *     * `weekly` - weekly
+             *     * `monthly` - monthly
+             */
+            frequency: components["schemas"]["FrequencyEnum"] | components["schemas"]["NullEnum"];
+        };
+        ReportScheduleRequest: {
+            /**
+             * @description daily (each morning, for yesterday), weekly (Mondays, for last week), monthly (the 1st, for last month), or null for no email.
+             *
+             *     * `daily` - daily
+             *     * `weekly` - weekly
+             *     * `monthly` - monthly
+             */
+            frequency: components["schemas"]["FrequencyEnum"] | components["schemas"]["NullEnum"];
         };
         ResolveRequest: {
             decisions: components["schemas"]["DecisionRequest"][];
@@ -5425,6 +5480,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_schedule_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSchedule"];
+                };
+            };
+        };
+    };
+    reports_schedule_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportScheduleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportScheduleRequest"];
+                "multipart/form-data": components["schemas"]["ReportScheduleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSchedule"];
                 };
             };
         };

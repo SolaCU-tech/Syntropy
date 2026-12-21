@@ -18,7 +18,14 @@ from .models import EmailLog
 
 logger = logging.getLogger("syntropy.email")
 
-TEMPLATES = {"verify_email", "password_reset", "member_invite", "workspace_ready", "weekly_digest"}
+TEMPLATES = {
+    "verify_email",
+    "password_reset",
+    "member_invite",
+    "workspace_ready",
+    "weekly_digest",
+    "report_email",
+}
 
 
 @dataclass(frozen=True)
@@ -55,7 +62,13 @@ def send_email(
 
 
 def send_rendered(
-    template: str, to: str, rendered: RenderedEmail, *, workspace=None, user=None
+    template: str,
+    to: str,
+    rendered: RenderedEmail,
+    *,
+    workspace=None,
+    user=None,
+    attachments: list[tuple[str, str, str]] | None = None,
 ) -> EmailLog:
     from .tasks import MAX_RETRIES, deliver_email
 
@@ -68,7 +81,9 @@ def send_rendered(
         user=user if user is not None and getattr(user, "pk", None) else None,
     )
     logger.info("Email queued", extra={"email_id": log.pk, "template": template})
-    args = (log.pk, rendered.subject, rendered.text, rendered.html)
+    args: tuple = (log.pk, rendered.subject, rendered.text, rendered.html)
+    if attachments:
+        args = (*args, [list(a) for a in attachments])
 
     def enqueue() -> None:
         try:

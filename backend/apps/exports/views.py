@@ -38,7 +38,7 @@ from .tables import TooManyRows, record_ids, rows_csv, table_csv
 
 _ERROR = OpenApiResponse(ErrorSerializer)
 CSV = "text/csv; charset=utf-8"
-NUMBERS = ("money", "count", "integer", "decimal")
+NUMBERS = ("money", "count", "integer", "decimal", "percent")
 
 
 def _attachment(response: HttpResponse, name: str) -> HttpResponse:
