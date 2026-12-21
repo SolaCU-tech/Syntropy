@@ -19,7 +19,7 @@ class LedgerPage(models.Model):
         READING = "reading", "Being read"
         READY = "ready", "Ready to check"
         FAILED = "failed", "Couldn't be read"
-        SAVED = "saved", "Saved"
+        SAVED = "saved", "Sent to import"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="ledger_pages")
@@ -39,7 +39,10 @@ class LedgerPage(models.Model):
     # What was read: columns, rows of cells with their spots on the photo and flags, and
     # the totals written on the page (apps/ledgers/reading.py).
     reading = models.JSONField(null=True, blank=True)
-    saved_count = models.PositiveIntegerField(default=0)
+    # The import a checked page became (step 4): its rows go in like a spreadsheet's.
+    data_import = models.ForeignKey(
+        "ingestion.DataImport", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     saved_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -214,6 +214,24 @@ class Col:
         return "text"
 
 
+def check_cell_value(col: Col, value: str) -> tuple[str | None, str | None]:
+    """A value the person typed: (the value to keep, or a problem to show)."""
+    if not value:
+        return None, None
+    if col.kind == "number":
+        n = number_from(value)
+        return (format(n.normalize(), "f"), None) if n is not None else (None, "Type a number.")
+    if col.kind == "date":
+        d = _as_date(value)
+        return (d.isoformat(), None) if d else (None, "Type a date as YYYY-MM-DD.")
+    if col.kind == "choice" and col.field is not None:
+        for o in col.field.options or []:
+            if value in (o.key, o.label) or value.lower() == o.label.lower():
+                return o.key, None
+        return None, "Pick one of the choices."
+    return value, None
+
+
 def _box(b: list[int]) -> list[int] | None:
     if len(b) != 4 or not all(0 <= v <= 1000 for v in b):
         return None

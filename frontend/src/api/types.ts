@@ -936,7 +936,11 @@ export interface paths {
         delete: operations["ledgers_destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * @description Correct cells, confirm flagged ones, remove or add rows, or change the table and
+         *     which field each column fills.
+         */
+        patch: operations["ledgers_partial_update"];
         trace?: never;
     };
     "/api/workspaces/{workspace_id}/ledgers/{page_id}/image/": {
@@ -956,6 +960,23 @@ export interface paths {
         get: operations["ledgers_image"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/ledgers/{page_id}/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The checked page becomes an import, with the same checks as a spreadsheet's. */
+        post: operations["ledgers_import"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1780,6 +1801,11 @@ export interface components {
          * @enum {string}
          */
         Cardinality: "many_to_one" | "one_to_one";
+        CellEditRequest: {
+            row: number;
+            column: string;
+            value: string | null;
+        };
         ChangeProposal: {
             /** Format: uuid */
             readonly id: string;
@@ -2406,7 +2432,8 @@ export interface components {
             readonly height: number;
             /** @description Columns, rows of cells (text, value, box, flags) and written totals. */
             readonly reading: unknown | null;
-            readonly saved_count: number;
+            /** Format: uuid */
+            readonly data_import: string | null;
             /** Format: date-time */
             readonly saved_at: string | null;
             /** Format: date-time */
@@ -2416,7 +2443,7 @@ export interface components {
          * @description * `reading` - Being read
          *     * `ready` - Ready to check
          *     * `failed` - Couldn't be read
-         *     * `saved` - Saved
+         *     * `saved` - Sent to import
          * @enum {string}
          */
         LedgerPageStatusEnum: "reading" | "ready" | "failed" | "saved";
@@ -2540,6 +2567,18 @@ export interface components {
         PatchedImportUpdateRequest: {
             sheet?: string;
             table_id?: string;
+            columns?: {
+                [key: string]: string;
+            };
+        };
+        PatchedLedgerEditRequest: {
+            /** @description Set a cell's value. Sending the value it already has confirms it as read. */
+            cells?: components["schemas"]["CellEditRequest"][];
+            remove_rows?: number[];
+            /** @description Add an empty row at the end. */
+            add_row?: boolean;
+            table?: string;
+            /** @description Column key to the field it fills (blank: none). */
             columns?: {
                 [key: string]: string;
             };
@@ -4809,6 +4848,34 @@ export interface operations {
             };
         };
     };
+    ledgers_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedLedgerEditRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedLedgerEditRequest"];
+                "multipart/form-data": components["schemas"]["PatchedLedgerEditRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerPage"];
+                };
+            };
+        };
+    };
     ledgers_image: {
         parameters: {
             query?: never;
@@ -4827,6 +4894,28 @@ export interface operations {
                 };
                 content: {
                     "image/jpeg": string;
+                };
+            };
+        };
+    };
+    ledgers_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerPage"];
                 };
             };
         };

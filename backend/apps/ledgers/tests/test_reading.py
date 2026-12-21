@@ -227,16 +227,9 @@ def test_not_a_photo_is_refused(store, owner, client_for):
 
 
 @pytest.mark.django_db
-def test_viewers_cant_add_pages_and_limited_editors_only_for_their_tables(
-    store, client_for, add_member
-):
-    viewer = add_member(Role.VIEWER)
-    assert upload(client_for(viewer), store.workspace).status_code == 403
-    editor = add_member(Role.EDITOR, "ed")
-    from apps.tenancy.models import Membership
-
-    Membership.objects.filter(user=editor).update(table_access=["tbl_customers"])
-    assert upload(client_for(editor), store.workspace, table=SALES).status_code == 400
+def test_only_owners_and_admins_add_pages(store, client_for, add_member):
+    for role in (Role.VIEWER, Role.EDITOR):
+        assert upload(client_for(add_member(role)), store.workspace).status_code == 403
 
 
 # --- The evaluation -----------------------------------------------------------------------------

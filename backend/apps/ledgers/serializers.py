@@ -10,6 +10,28 @@ class LedgerUploadSerializer(serializers.Serializer):
     )
 
 
+class CellEditSerializer(serializers.Serializer):
+    row = serializers.IntegerField(min_value=0)
+    column = serializers.CharField(max_length=10)
+    value = serializers.CharField(allow_blank=True, allow_null=True, max_length=500)
+
+
+class LedgerEditSerializer(serializers.Serializer):
+    cells = CellEditSerializer(
+        many=True,
+        required=False,
+        help_text="Set a cell's value. Sending the value it already has confirms it as read.",
+    )
+    remove_rows = serializers.ListField(child=serializers.IntegerField(min_value=0), required=False)
+    add_row = serializers.BooleanField(required=False, help_text="Add an empty row at the end.")
+    table = serializers.CharField(required=False, allow_blank=True)
+    columns = serializers.DictField(
+        child=serializers.CharField(allow_blank=True),
+        required=False,
+        help_text="Column key to the field it fills (blank: none).",
+    )
+
+
 class LedgerPageSerializer(serializers.ModelSerializer):
     reading = serializers.JSONField(
         read_only=True,
@@ -28,7 +50,7 @@ class LedgerPageSerializer(serializers.ModelSerializer):
             "width",
             "height",
             "reading",
-            "saved_count",
+            "data_import",
             "saved_at",
             "created_at",
         ]

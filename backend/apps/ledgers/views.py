@@ -12,19 +12,16 @@ from apps.tenancy.api import WorkspaceScopedAPIView
 from apps.tenancy.permissions import Action
 
 from .models import LedgerPage
-from .serializers import LedgerPageSerializer, LedgerUploadSerializer
-from .services import add_page
+from .serializers import LedgerEditSerializer, LedgerPageSerializer, LedgerUploadSerializer
+from .services import add_page, edit_page, to_import
 
 
 class _LedgerView(WorkspaceScopedAPIView):
-    required_action = Action.EDIT_RECORDS
+    # Like spreadsheet imports, which a checked page becomes: owners and admins.
+    required_action = Action.IMPORT_DATA
 
     def pages(self):
-        ctx = self.workspace_context
-        pages = LedgerPage.objects.filter(workspace=ctx.workspace)
-        if ctx.allowed_tables is not None:
-            pages = pages.filter(table_id__in=ctx.allowed_tables, uploaded_by=self.request.user)
-        return pages
+        return LedgerPage.objects.filter(workspace=self.workspace_context.workspace)
 
     def page(self, page_id) -> LedgerPage:
         page = self.pages().filter(pk=page_id).first()
@@ -52,16 +49,11 @@ class LedgerListView(_LedgerView):
     def post(self, request: Request, workspace_id: str) -> Response:
         body = LedgerUploadSerializer(data=request.data)
         body.is_valid(raise_exception=True)
-        ctx = self.workspace_context
-        table = body.validated_data.get("table") or ""
-        if ctx.allowed_tables is not None and not table:
-            table = next(iter(sorted(ctx.allowed_tables)), "")
         page = add_page(
-            ctx.workspace,
+            self.workspace_context.workspace,
             request.user,
             body.validated_data["image"],
-            table_id=table,
-            can_see=ctx.can_see_table,
+            table_id=body.validated_data.get("table") or "",
         )
         return Response(LedgerPageSerializer(page).data, status=status.HTTP_201_CREATED)
 
@@ -70,6 +62,19 @@ class LedgerDetailView(_LedgerView):
     @extend_schema(operation_id="ledgers_retrieve", responses=LedgerPageSerializer)
     def get(self, request: Request, workspace_id: str, page_id: str) -> Response:
         return Response(LedgerPageSerializer(self.page(page_id)).data)
+
+    @extend_schema(
+        operation_id="ledgers_partial_update",
+        request=LedgerEditSerializer,
+        responses=LedgerPageSerializer,
+    )
+    def patch(self, request: Request, workspace_id: str, page_id: str) -> Response:
+        """Correct cells, confirm flagged ones, remove or add rows, or change the table and
+        which field each column fills."""
+        body = LedgerEditSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        page = edit_page(self.page(page_id), body.validated_data)
+        return Response(LedgerPageSerializer(page).data)
 
     @extend_schema(operation_id="ledgers_destroy", responses={204: None})
     def delete(self, request: Request, workspace_id: str, page_id: str) -> Response:
@@ -82,6 +87,14 @@ class LedgerDetailView(_LedgerView):
         page.delete()
         transaction.on_commit(lambda: upload_storage().delete(key))
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class LedgerImportView(_LedgerView):
+    @extend_schema(operation_id="ledgers_import", request=None, responses=LedgerPageSerializer)
+    def post(self, request: Request, workspace_id: str, page_id: str) -> Response:
+        """The checked page becomes an import, with the same checks as a spreadsheet's."""
+        page = to_import(self.page(page_id), request.user)
+        return Response(LedgerPageSerializer(page).data)
 
 
 class LedgerImageView(_LedgerView):

@@ -1,1 +1,1 @@
-from apps.storage.tests.conftest import published_ssd, store  # noqa: F401
+from apps.storage.tests.conftest import make_customer, make_product, published_ssd, store  # noqa: F401

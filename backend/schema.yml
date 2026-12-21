@@ -1627,6 +1627,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/LedgerPage'
           description: ''
+    patch:
+      operationId: ledgers_partial_update
+      description: |-
+        Correct cells, confirm flagged ones, remove or add rows, or change the table and
+        which field each column fills.
+      parameters:
+      - in: path
+        name: page_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLedgerEditRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLedgerEditRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLedgerEditRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPage'
+          description: ''
     delete:
       operationId: ledgers_destroy
       description: |-
@@ -1688,6 +1728,34 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/workspaces/{workspace_id}/ledgers/{page_id}/import/:
+    post:
+      operationId: ledgers_import
+      description: The checked page becomes an import, with the same checks as a spreadsheet's.
+      parameters:
+      - in: path
+        name: page_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPage'
           description: ''
   /api/workspaces/{workspace_id}/me/:
     get:
@@ -3722,6 +3790,25 @@ components:
       - one_to_one
       title: Cardinality
       type: string
+    CellEditRequest:
+      type: object
+      properties:
+        row:
+          type: integer
+          minimum: 0
+        column:
+          type: string
+          minLength: 1
+          maxLength: 10
+        value:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+      required:
+      - column
+      - row
+      - value
     ChangeProposal:
       type: object
       properties:
@@ -5214,8 +5301,11 @@ components:
           readOnly: true
           description: Columns, rows of cells (text, value, box, flags) and written
             totals.
-        saved_count:
-          type: integer
+        data_import:
+          type:
+          - string
+          - 'null'
+          format: uuid
           readOnly: true
         saved_at:
           type:
@@ -5229,13 +5319,13 @@ components:
           readOnly: true
       required:
       - created_at
+      - data_import
       - error
       - height
       - id
       - name
       - reading
       - saved_at
-      - saved_count
       - status
       - table_id
       - width
@@ -5250,7 +5340,7 @@ components:
         * `reading` - Being read
         * `ready` - Ready to check
         * `failed` - Couldn't be read
-        * `saved` - Saved
+        * `saved` - Sent to import
     LedgerUploadRequest:
       type: object
       properties:
@@ -5542,6 +5632,30 @@ components:
           additionalProperties:
             type: string
             maxLength: 60
+    PatchedLedgerEditRequest:
+      type: object
+      properties:
+        cells:
+          type: array
+          items:
+            $ref: '#/components/schemas/CellEditRequest'
+          description: Set a cell's value. Sending the value it already has confirms
+            it as read.
+        remove_rows:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+        add_row:
+          type: boolean
+          description: Add an empty row at the end.
+        table:
+          type: string
+        columns:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Column key to the field it fills (blank: none).'
     PatchedMemberUpdateRequest:
       type: object
       properties:
