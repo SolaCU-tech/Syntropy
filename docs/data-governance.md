@@ -26,7 +26,9 @@ What goes to the AI provider (Gemini): column profiles and up to a few sample ro
 only the structure (table and field names) for Ask; and, at most once a week for the
 Suggestions feed, the structure plus the phrases that recur in notes fields with their counts
 (never whole records; off with `ARRANGE_AI=false`); and, for unusual days, the table, field
-and choice labels with ratios and shares (never names or amounts; off with `ANOMALY_AI=false`).
+and choice labels with ratios and shares (never names or amounts; off with `ANOMALY_AI=false`);
+and photos of ledger pages someone adds, with the workspace's structure, read twice
+(`docs/ledgers.md`). The photos are kept like uploaded files and deleted with the workspace.
 Use a paid Gemini key before real customer
 data, because free-tier prompts are used by Google.
 

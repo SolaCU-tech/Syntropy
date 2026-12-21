@@ -8,6 +8,7 @@ Data handling: on Gemini's free tier, prompts are used to improve Google's produ
 paid tier they are not. Real customer data must only go through a paid (billing-linked) key.
 """
 
+import base64
 import json
 import time
 from typing import Any
@@ -57,7 +58,23 @@ class GeminiProvider:
     def build_body(self, request: JsonRequest) -> dict[str, Any]:
         return {
             "systemInstruction": {"parts": [{"text": request.system}]},
-            "contents": [{"role": "user", "parts": [{"text": request.prompt}]}],
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [
+                        *(
+                            {
+                                "inlineData": {
+                                    "mimeType": image.mime,
+                                    "data": base64.b64encode(image.data).decode("ascii"),
+                                }
+                            }
+                            for image in request.images
+                        ),
+                        {"text": request.prompt},
+                    ],
+                }
+            ],
             "generationConfig": {
                 "temperature": request.temperature,
                 "maxOutputTokens": request.max_output_tokens,

@@ -7,6 +7,7 @@ from django.conf import settings
 
 from .base import (
     BadOutput,
+    ImagePart,
     JsonRequest,
     JsonResponse,
     LLMProvider,
@@ -23,6 +24,7 @@ __all__ = [
     "BadOutput",
     "Truncated",
     "FakeProvider",
+    "ImagePart",
     "JsonRequest",
     "JsonResponse",
     "LLMProvider",
@@ -35,7 +37,7 @@ __all__ = [
 
 
 def _model(purpose: str) -> str:
-    if purpose in ("qa", "qa_investigate"):
+    if purpose in ("qa", "qa_investigate", "ledger_check"):
         return settings.AI_QA_MODEL
     if purpose in ("ask", "insight_phrasing", "anomaly_review"):
         return settings.AI_ASK_MODEL
