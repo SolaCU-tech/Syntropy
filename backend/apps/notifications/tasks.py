@@ -12,7 +12,14 @@ MAX_RETRIES = 5
 
 
 @shared_task(name="syntropy.email.deliver", bind=True, max_retries=MAX_RETRIES, acks_late=True)
-def deliver_email(self, log_id: int, subject: str, text: str, html: str) -> str:
+def deliver_email(
+    self,
+    log_id: int,
+    subject: str,
+    text: str,
+    html: str,
+    attachments: list[list[str]] | None = None,
+) -> str:
     """Send one queued email. Retries with exponential back-off (30 s, 1, 2, 4, 8 minutes)
     on any sending error, then marks it failed, which also counts towards job alerts."""
     log = EmailLog.objects.filter(pk=log_id).first()
@@ -31,6 +38,8 @@ def deliver_email(self, log_id: int, subject: str, text: str, html: str) -> str:
     )
     if html:
         message.attach_alternative(html, "text/html")
+    for name, content, mime in attachments or []:
+        message.attach(name, content, mime)
     try:
         message.send()
     except Exception as exc:

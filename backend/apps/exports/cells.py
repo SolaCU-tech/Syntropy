@@ -124,6 +124,8 @@ def result_cell(
         return field_cell(field, value, tz=tz, pretty=pretty)
     if kind == "boolean":
         return "Yes" if value else "No"
+    if kind == "percent":  # a worked-out measure shown as a percent (a fraction stored)
+        return percent_text(value) if pretty else str(value)
     if kind == "datetime":
         return local_time(str(value), tz)
     if kind == "money" and pretty:

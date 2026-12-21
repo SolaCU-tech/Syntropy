@@ -2414,6 +2414,75 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/workspaces/{workspace_id}/reports/{report_id}/schedule/:
+    get:
+      operationId: reports_schedule_retrieve
+      description: 'Email me this report (Phase 7): the requesting owner''s or admin''s
+        own schedule.'
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSchedule'
+          description: ''
+    put:
+      operationId: reports_schedule_update
+      description: 'Email me this report (Phase 7): the requesting owner''s or admin''s
+        own schedule.'
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportScheduleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportScheduleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReportScheduleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSchedule'
+          description: ''
   /api/workspaces/{workspace_id}/restore/:
     post:
       operationId: workspaces_restore
@@ -3988,6 +4057,7 @@ components:
       - bar
       - number
       - table
+      - pivot
       type: string
       description: |-
         * `auto` - Chosen from the data
@@ -3995,6 +4065,7 @@ components:
         * `bar` - Bars
         * `number` - Numbers
         * `table` - Table
+        * `pivot` - Cross-table
     ColumnProfile:
       type: object
       properties:
@@ -4357,6 +4428,16 @@ components:
       - type
       title: FieldDef
       type: object
+    FrequencyEnum:
+      enum:
+      - daily
+      - weekly
+      - monthly
+      type: string
+      description: |-
+        * `daily` - daily
+        * `weekly` - weekly
+        * `monthly` - monthly
     Generated:
       additionalProperties: false
       description: |-
@@ -5437,6 +5518,20 @@ components:
       - id
       - title
       - version
+    Margins:
+      type: object
+      properties:
+        rows:
+          allOf:
+          - $ref: '#/components/schemas/QueryResult'
+          description: Grouped by the first grouping only.
+        columns:
+          allOf:
+          - $ref: '#/components/schemas/QueryResult'
+          description: Grouped by the second grouping only.
+      required:
+      - columns
+      - rows
     MarkReadRequest:
       type: object
       properties:
@@ -5574,6 +5669,8 @@ components:
       - id
       - kind
       - title
+    NullEnum:
+      type: 'null'
     OnboardingStartRequest:
       type: object
       properties:
@@ -6536,6 +6633,13 @@ components:
           oneOf:
           - $ref: '#/components/schemas/QueryResult'
           - type: 'null'
+        margins:
+          oneOf:
+          - $ref: '#/components/schemas/Margins'
+          - type: 'null'
+          description: 'For a cross-table: the measures by each grouping alone (row
+            and column totals), worked out by the database so averages and worked-out
+            measures are right.'
       required:
       - period
       - previous_period
@@ -6543,6 +6647,36 @@ components:
       - report
       - result
       - totals
+    ReportSchedule:
+      type: object
+      properties:
+        frequency:
+          description: |-
+            daily (each morning, for yesterday), weekly (Mondays, for last week), monthly (the 1st, for last month), or null for no email.
+
+            * `daily` - daily
+            * `weekly` - weekly
+            * `monthly` - monthly
+          oneOf:
+          - $ref: '#/components/schemas/FrequencyEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - frequency
+    ReportScheduleRequest:
+      type: object
+      properties:
+        frequency:
+          description: |-
+            daily (each morning, for yesterday), weekly (Mondays, for last week), monthly (the 1st, for last month), or null for no email.
+
+            * `daily` - daily
+            * `weekly` - weekly
+            * `monthly` - monthly
+          oneOf:
+          - $ref: '#/components/schemas/FrequencyEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - frequency
     ResolveRequest:
       type: object
       properties:

@@ -7,12 +7,16 @@ import { useCreateReport, useRunQuery } from '@/api/ask'
 import { useReport, useUpdateReport, type QueryResult, type Report } from '@/api/reports'
 import { Button } from '@/components/ui/button'
 import { Card, EmptyState, Input, Label, PageHeader, Select } from '@/components/ui/field'
+import { CrossTable } from '@/features/analysis/CrossTable'
 import { chartFor } from '@/features/analysis/result'
 import { Kpis, ResultView } from '@/features/analysis/ResultView'
 import { QueryBuilder } from '@/features/ask/QueryBuilder'
-import type { Ast } from '@/features/ask/query'
+import { chips, type Ast } from '@/features/ask/query'
 import { useSSD, useWorkspace } from '@/features/workspace/context'
 import { canSaveReports } from '@/lib/roles'
+
+import { CalcEditor } from './CalcEditor'
+import { validCalcs } from './calcs'
 
 type Chart = NonNullable<Report['chart']>
 
@@ -22,7 +26,15 @@ const CHARTS: [Chart, string][] = [
   ['line', 'Line over time'],
   ['number', 'Just the numbers'],
   ['table', 'Table'],
+  ['pivot', 'Cross-table (two groupings)'],
 ]
+
+/** The query as it is sent: only worked-out measures that fit the measures there are. */
+function cleaned(query: Ast): Ast {
+  const calcs = validCalcs(query.calcs, query.measures?.length ?? 0)
+  const { calcs: _drop, ...rest } = query
+  return calcs.length ? { ...rest, calcs } : rest
+}
 
 function errorText(error: unknown): string {
   if (isNetworkError(error)) return 'Reports need a connection. Try again when you are back online.'
@@ -64,16 +76,23 @@ function Builder({ report }: { report?: Report }) {
     return <EmptyState title="Viewers can't make reports">Ask the owner or an admin if you need a new report.</EmptyState>
   }
 
-  const preview = () => run.mutate(query, { onSuccess: (data) => setResult({ query, data }) })
+  const preview = () => {
+    const sent = cleaned(query)
+    run.mutate(sent, { onSuccess: (data) => setResult({ query: sent, data }) })
+  }
   const save = (pinned: boolean) => {
-    const body = { title: title.trim().slice(0, 120) || 'My report', description: description.trim().slice(0, 300), query, chart }
+    const body = { title: title.trim().slice(0, 120) || 'My report', description: description.trim().slice(0, 300), query: cleaned(query), chart }
     if (report) {
       update.mutate({ id: report.id, change: body }, { onSuccess: () => navigate(`${base}/reports/${report.id}`) })
     } else {
       create.mutate({ ...body, pinned }, { onSuccess: (saved) => navigate(`${base}/reports/${saved.id}`) })
     }
   }
-  const stale = result && JSON.stringify(result.query) !== JSON.stringify(query)
+  const stale = result && JSON.stringify(result.query) !== JSON.stringify(cleaned(query))
+  const measureLabels = chips(ssd, query)
+    .filter((c) => c.kind === 'measure')
+    .map((c) => c.label)
+  const groupings = query.group_by?.length ?? 0
 
   return (
     <div className="flex flex-col gap-5">
@@ -108,6 +127,8 @@ function Builder({ report }: { report?: Report }) {
 
       <section aria-label="What the report shows" className="flex flex-col gap-3">
         <QueryBuilder ssd={ssd} tables={tables} value={query} onChange={setQuery} />
+        <CalcEditor calcs={query.calcs ?? []} measures={measureLabels} onChange={(calcs) => setQuery({ ...query, calcs })} />
+        {chart === 'pivot' && groupings !== 2 && <p className="text-sm text-text-secondary">A cross-table needs exactly two groupings: one goes down, the other across.</p>}
         <Button variant="outline" className="self-start" disabled={run.isPending} onClick={preview}>
           <Play /> {run.isPending ? 'Running…' : result ? 'Update the preview' : 'Preview'}
         </Button>
@@ -117,7 +138,13 @@ function Builder({ report }: { report?: Report }) {
       {result && (
         <section aria-label="Preview" className={`flex flex-col gap-3 ${stale ? 'opacity-60' : ''}`}>
           {stale && <p className="text-sm text-text-secondary">You changed the report. Update the preview to see the new numbers.</p>}
-          {chartFor(result.data, chart) === 'number' ? <Kpis totals={result.data} /> : <ResultView result={result.data} chart={chart} ast={result.query} />}
+          {chart === 'pivot' && result.data.columns.filter((c) => c.role === 'dimension').length === 2 ? (
+            <CrossTable result={result.data} />
+          ) : chartFor(result.data, chart) === 'number' ? (
+            <Kpis totals={result.data} />
+          ) : (
+            <ResultView result={result.data} chart={chart} ast={result.query} />
+          )}
         </section>
       )}
 

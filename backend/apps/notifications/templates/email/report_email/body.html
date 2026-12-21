@@ -1,0 +1,26 @@
+{% extends "email/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1 style="font-size:20px;margin:0 0 4px;color:#0B1A33;">{{ title }}</h1>
+<p style="margin:0 0 16px;color:#667186;">{{ workspace_name }} · {{ period }}</p>
+{% if description %}<p style="margin:0 0 16px;">{{ description }}</p>{% endif %}
+{% if totals %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border:1px solid #E3E6EB;border-radius:8px;">
+<tr>{% for t in totals %}<td style="padding:12px 16px;vertical-align:top;">
+<div style="font-size:13px;color:#667186;">{{ t.label }}</div>
+<div style="font-size:20px;font-weight:600;color:#0B1A33;">{{ t.value }}</div>
+</td>{% endfor %}</tr></table>
+{% endif %}
+{% if rows %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
+<tr>{% for h in headings %}<th align="left" style="padding:6px 8px;border-bottom:2px solid #E3E6EB;color:#667186;">{{ h }}</th>{% endfor %}</tr>
+{% for row in rows %}<tr>{% for cell in row %}<td style="padding:6px 8px;border-bottom:1px solid #E3E6EB;">{{ cell }}</td>{% endfor %}</tr>{% endfor %}
+</table>
+{% if more %}<p style="margin:8px 0 0;color:#667186;">And {{ more }} more row{{ more|pluralize }}.</p>{% endif %}
+{% else %}
+<p style="margin:0;">Nothing for this period.</p>
+{% endif %}
+<p style="margin:12px 0 0;color:#667186;">Every row is in the attached CSV file.</p>
+{% include "email/button.html" with url=report_url label="Open the report" %}
+{% endblock %}
+{% block footer %}You asked for this report {{ frequency }} as an owner or admin of {{ workspace_name }}. Stop it from the report's page.{% endblock %}

@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { exportPaths } from '@/api/exports'
-import { PERIOD_LABELS, useReport, useRunReport } from '@/api/reports'
+import { FREQUENCY_LABELS, PERIOD_LABELS, useReport, useReportSchedule, useRunReport, useSetReportSchedule, type Frequency } from '@/api/reports'
+import { errorMessage } from '@/api/setup'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Label, PageHeader, Select } from '@/components/ui/field'
 import type { QueryAst, Ref } from '@/features/analysis/result'
 import { ExportButton } from '@/features/exports/ExportButton'
+import { CrossTable } from '@/features/analysis/CrossTable'
 import { Kpis, ResultView } from '@/features/analysis/ResultView'
 import { useWorkspace } from '@/features/workspace/context'
 import { formatDate } from '@/lib/format'
@@ -125,13 +127,18 @@ export function ReportPage() {
                 Previous period: {periodText(data.previous_period.start, data.previous_period.end)}
               </p>
             )}
-            <ResultView
-              result={data.result}
-              chart={report.data?.chart}
-              ast={report.data?.query as QueryAst}
-              dateField={report.data?.date_field as Ref | null}
-              period={data.period}
-            />
+            {report.data?.chart === 'pivot' && data.result.columns.filter((c) => c.role === 'dimension').length === 2 ? (
+              <CrossTable result={data.result} margins={data.margins} totals={data.totals} />
+            ) : (
+              <ResultView
+                result={data.result}
+                chart={report.data?.chart}
+                ast={report.data?.query as QueryAst}
+                dateField={report.data?.date_field as Ref | null}
+                period={data.period}
+              />
+            )}
+            {canExport(workspace.role) && report.data && <EmailMe reportId={report.data.id} />}
           </>
         )
       )}
@@ -140,3 +147,34 @@ export function ReportPage() {
 }
 
 
+
+/** "Email me this report" (Phase 7): owners and admins, like exports, since it carries rows. */
+function EmailMe({ reportId }: { reportId: string }) {
+  const { workspace } = useWorkspace()
+  const schedule = useReportSchedule(workspace.id, reportId, true)
+  const set = useSetReportSchedule(workspace.id, reportId)
+  if (!schedule.data) return null
+  return (
+    <div className="flex flex-wrap items-end gap-3 border-t pt-4">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="report-email">Email me this report</Label>
+        <Select
+          id="report-email"
+          value={schedule.data.frequency ?? ''}
+          disabled={set.isPending}
+          onChange={(e) => set.mutate((e.target.value || null) as Frequency | null)}
+        >
+          <option value="">Never</option>
+          {Object.entries(FREQUENCY_LABELS).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <p className="pb-3 text-sm text-text-secondary">
+        {set.error ? errorMessage(set.error) : schedule.data.frequency ? 'Sent to your email with every row as a CSV file.' : 'It comes with every row as a CSV file.'}
+      </p>
+    </div>
+  )
+}

@@ -20,6 +20,7 @@ class Report(models.Model):
         BAR = "bar", "Bars"
         NUMBER = "number", "Numbers"
         TABLE = "table", "Table"
+        PIVOT = "pivot", "Cross-table"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="reports")
@@ -80,3 +81,33 @@ class Dashboard(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class ReportSchedule(models.Model):
+    """One member's standing request to get a report by email (Phase 7): every morning for
+    yesterday, every Monday for last week, or on the 1st for last month. Owners and admins
+    only, like exports, since the email carries the report's rows."""
+
+    class Frequency(models.TextChoices):
+        DAILY = "daily", "Every morning, for yesterday"
+        WEEKLY = "weekly", "Every Monday, for last week"
+        MONTHLY = "monthly", "On the 1st, for last month"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report = models.ForeignKey(Report, on_delete=models.CASCADE, related_name="schedules")
+    membership = models.ForeignKey(
+        "tenancy.Membership", on_delete=models.CASCADE, related_name="report_schedules"
+    )
+    frequency = models.CharField(max_length=10, choices=Frequency.choices)
+    # The start of the last period sent, so a period is never sent twice.
+    last_sent_for = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "report_schedules"
+        constraints = [
+            models.UniqueConstraint(fields=["report", "membership"], name="one_schedule_each")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.report} ({self.frequency})"

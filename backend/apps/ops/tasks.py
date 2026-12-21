@@ -126,6 +126,14 @@ def send_due_digests() -> int:
     return queued
 
 
+@shared_task(name="syntropy.reports.send_due")
+def send_due_reports() -> int:
+    """Hourly: email the reports members asked for, where their time has come."""
+    from apps.reports.emails import send_due
+
+    return send_due()
+
+
 @workspace_job("syntropy.digest.send_workspace")
 def send_workspace_digest(workspace: Workspace) -> dict[str, object]:
     from apps.notifications.digest import send_digest

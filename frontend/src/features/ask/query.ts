@@ -15,8 +15,13 @@ export type Sort = { by: string; dir: 'asc' | 'desc' }
 export type Related = { table: string; link?: string; on?: string; to?: string; where?: { all?: Condition[] } }
 export type RelatedCondition = { related: Related; has: string; agg?: string; field?: string; value?: unknown }
 export type RelatedColumn = { related: Related; agg?: string; field?: string }
+/** A worked-out measure (Phase 7): arithmetic over the summary's measures. */
+export type CalcTerm = { measure: number } | { number: string } | CalcExpr
+export type CalcExpr = { op: '+' | '-' | '*' | '/'; left: CalcTerm; right: CalcTerm }
+export type Calc = { label: string; expr: CalcExpr; format?: 'number' | 'money' | 'percent' }
 export type Ast = {
   table: string
+  calcs?: Calc[]
   where?: { all?: (Condition | RelatedCondition)[]; any?: (Condition | RelatedCondition)[] }
   select?: Ref[]
   related?: RelatedColumn[]
