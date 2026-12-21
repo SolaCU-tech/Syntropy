@@ -28,11 +28,12 @@ from apps.schema_registry.ssd import SSDValidationError
 from apps.storage.models import BusinessRecord, RecordRelationship
 from apps.storage.store import get_record_store
 
-from . import convert
+from . import convert, restructure
 from . import impact as impact_mod
 from .models import ChangeProposal
 from .operations import (
     CONVERSIONS,
+    RESTRUCTURE_OPS,
     STRUCTURE_OPS,
     AddChoice,
     AddField,
@@ -74,10 +75,15 @@ def _document(workspace) -> tuple[Any, dict[str, Any]]:
 
 def _check(workspace, doc: dict[str, Any], ops: list[Any]) -> dict[str, Any]:
     """The document after the change, refused if it isn't a valid structure."""
+    if any(isinstance(op, RESTRUCTURE_OPS) for op in ops) and len(ops) > 1:
+        raise ChangeError("A change that moves or removes what is there is made on its own.")
     after = apply_structure(doc, ops, currency=workspace.currency)
     try:
         registry.validate_document(after)
     except SSDValidationError as exc:
+        op = _restructuring(ops)
+        if op is not None:
+            restructure.plan(workspace, doc, op)  # raises the reason in plain words, if it can
         message = exc.errors[0]["message"] if exc.errors else str(exc)
         raise ChangeError(f"This change would leave the structure invalid: {message}") from None
     tables = {t["id"]: t for t in after["tables"]}
@@ -283,9 +289,26 @@ def _plain(exc: Exception) -> str:
     return "Something went wrong while applying this change; nothing was changed."
 
 
+def _restructuring(ops: list[Any]) -> Any:
+    return next((op for op in ops if isinstance(op, RESTRUCTURE_OPS)), None)
+
+
 def _apply(proposal: ChangeProposal, user) -> dict[str, Any]:
     workspace = proposal.workspace
     ops = parse(proposal.operations)
+    op = _restructuring(ops)
+    if op is not None:
+        _version, doc = _document(workspace)
+        plan = restructure.plan(workspace, doc, op)  # against the records as they are now
+        after = _check(workspace, doc, ops)
+        try:
+            draft = registry.create_draft(workspace, after, created_by=user)
+            registry.publish(draft, published_by=user)
+        except SSDValidationError as exc:
+            raise ChangeError(exc.errors[0]["message"] if exc.errors else str(exc)) from None
+        undo = restructure.apply(workspace, op, plan, doc, user)
+        undo["after"] = _document(workspace)[1]
+        return {"restructure": undo}
     structure = [op for op in ops if isinstance(op, STRUCTURE_OPS)]
     originals: dict[str, dict[str, Any]] = {}
     if structure:
@@ -444,6 +467,9 @@ def blockers(proposal: ChangeProposal) -> list[str]:
         return ["Only an applied change can be undone."]
     workspace = proposal.workspace
     ops = parse(proposal.operations)
+    op = _restructuring(ops)
+    if op is not None:
+        return restructure.blockers(proposal, op)
     added = added_ids(ops)
     filled = {f: set(ids) for f, ids in (proposal.undo or {}).get("filled", {}).items()}
     _version, doc = _document(workspace)
@@ -538,7 +564,11 @@ def undo(proposal: ChangeProposal, user) -> ChangeProposal:
     workspace = proposal.workspace
     ops = parse(proposal.operations)
     kept = 0
+    op = _restructuring(ops)
     with transaction.atomic():
+        if op is not None:
+            kept = restructure.undo(proposal, op, user)
+            ops = []
         store = get_record_store(workspace)
         for item in reversed((proposal.undo or {}).get("replaced", [])):
             if not _write(

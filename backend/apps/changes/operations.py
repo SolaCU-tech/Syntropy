@@ -157,6 +157,75 @@ class AddReport(_Op):
     report_id: str | None = None
 
 
+# --- Restructuring (Phase 7): changes that move or remove what is there --------------------
+#
+# Each is proposed alone, previewed against every record, refused with the reason when the
+# data doesn't allow it (two values where one must go, a value that can't become a number),
+# and undone by putting the structure from before back with the values it replaced
+# (``restructure.py``). Values a change takes out of the records are kept with it.
+
+ChangeTo = Literal["text", "integer", "decimal", "money", "date", "boolean"]
+FieldList = Annotated[list[str], Field(min_length=1, max_length=20)]
+
+
+class Rename(_Op):
+    """A new name for a table (no ``field``) or a field. IDs stay, so nothing else changes."""
+
+    op: Literal["rename"] = "rename"
+    table: str
+    field: str | None = None
+    label: Label
+
+
+class RetireField(_Op):
+    """A field nobody needs any more leaves the forms, tables and imports. Its values are
+    kept with the change, so undo brings them back."""
+
+    op: Literal["retire_field"] = "retire_field"
+    table: str
+    field: str
+
+
+class ChangeType(_Op):
+    """A field's values become another type (text to numbers, dates or yes/no, numbers to
+    text, ...). Every value must convert, or the change is refused with examples."""
+
+    op: Literal["change_type"] = "change_type"
+    table: str
+    field: str
+    to: ChangeTo
+    # How dates written like 3/12/2026 are read; settled from the values when proposed.
+    date_order: Literal["day_first", "month_first"] | None = None
+
+
+class MoveFields(_Op):
+    """Fields typed on every record of a table (a customer's phone on each sale) move to the
+    record they link to (the customer), which gets the value its records share."""
+
+    op: Literal["move_fields"] = "move_fields"
+    table: str
+    fields: FieldList
+    via: str  # the link field in ``table``
+    new_ids: dict[str, str] = Field(default_factory=dict)  # moved field -> its ID there
+
+
+class SplitTable(_Op):
+    """Some fields of a table describe another thing (a supplier's name and phone on each
+    purchase): they become a table of their own, one record per name, and each record of
+    ``table`` links to its one."""
+
+    op: Literal["split_table"] = "split_table"
+    table: str
+    fields: FieldList  # moved to the new table; ``title`` names its records
+    title: str
+    label: Label  # the new table
+    link_label: Label | None = None  # the link field in ``table``; default: the new table's
+    table_id: str | None = None
+    field_id: str | None = None  # the link field
+    relationship_id: str | None = None
+    new_ids: dict[str, str] = Field(default_factory=dict)
+
+
 Operation = Annotated[
     AddField
     | AddChoice
@@ -166,7 +235,12 @@ Operation = Annotated[
     | MergeRecords
     | ConvertToChoice
     | ConvertToLink
-    | AddReport,
+    | AddReport
+    | Rename
+    | RetireField
+    | ChangeType
+    | MoveFields
+    | SplitTable,
     Field(discriminator="op"),
 ]
 
@@ -175,7 +249,16 @@ class Operations(BaseModel):
     items: list[Operation] = Field(min_length=1, max_length=20)
 
 
-STRUCTURE_OPS = (AddField, AddChoice, AddTable, AddLink, ConvertToChoice, ConvertToLink)
+RESTRUCTURE_OPS = (Rename, RetireField, ChangeType, MoveFields, SplitTable)
+STRUCTURE_OPS = (
+    AddField,
+    AddChoice,
+    AddTable,
+    AddLink,
+    ConvertToChoice,
+    ConvertToLink,
+    *RESTRUCTURE_OPS,
+)
 CONVERSIONS = (ConvertToChoice, ConvertToLink)
 
 
@@ -210,6 +293,13 @@ def assign_ids(ops: list[Any]) -> list[Any]:
             op.relationship_id = op.relationship_id or new_id("relationship")
         elif isinstance(op, AddReport):
             op.report_id = op.report_id or str(uuid4())
+        elif isinstance(op, MoveFields):
+            op.new_ids = {f: op.new_ids.get(f) or new_id("field") for f in op.fields}
+        elif isinstance(op, SplitTable):
+            op.table_id = op.table_id or new_id("table")
+            op.field_id = op.field_id or new_id("field")
+            op.relationship_id = op.relationship_id or new_id("relationship")
+            op.new_ids = {f: op.new_ids.get(f) or new_id("field") for f in op.fields}
     return ops
 
 
@@ -361,6 +451,10 @@ def apply_structure(doc: dict[str, Any], ops: list[Any], *, currency: str) -> di
                     f"{_one(target['label'])}"[:120],
                 }
             )
+        elif isinstance(op, RESTRUCTURE_OPS):
+            from .restructure import structure
+
+            doc = structure(doc, op, currency=currency)
     return doc
 
 

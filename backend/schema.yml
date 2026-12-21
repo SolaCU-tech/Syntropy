@@ -548,6 +548,47 @@ paths:
                 items:
                   $ref: '#/components/schemas/ChangeProposal'
           description: ''
+    post:
+      operationId: changes_restructure
+      description: Propose a restructuring change (Phase 7). It waits for the owner's
+        approval like any suggestion; the data is checked now and the change refused,
+        with the reason, if the records don't allow it.
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestructureRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RestructureRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RestructureRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/workspaces/{workspace_id}/changes/{proposal_id}/:
     get:
       operationId: changes_retrieve
@@ -6511,6 +6552,16 @@ components:
             $ref: '#/components/schemas/DecisionRequest'
       required:
       - decisions
+    RestructureRequestRequest:
+      type: object
+      properties:
+        operation:
+          type: object
+          additionalProperties: {}
+          description: 'One restructuring change: rename, retire_field, change_type,
+            move_fields or split_table (apps/changes/operations.py).'
+      required:
+      - operation
     Review:
       type: object
       properties:

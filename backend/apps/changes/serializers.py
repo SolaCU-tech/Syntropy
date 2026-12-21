@@ -141,3 +141,10 @@ class QualityTableSerializer(serializers.Serializer):
 
 class QualitySerializer(serializers.Serializer):
     tables = QualityTableSerializer(many=True)
+
+
+class RestructureRequestSerializer(serializers.Serializer):
+    operation = serializers.DictField(
+        help_text="One restructuring change: rename, retire_field, change_type, move_fields "
+        "or split_table (apps/changes/operations.py)."
+    )
