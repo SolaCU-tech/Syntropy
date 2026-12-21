@@ -1,5 +1,6 @@
 """Golden workbooks end to end: every case must come out exactly as its spreadsheet says."""
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,31 @@ pytestmark = [pytest.mark.django_db, pytest.mark.golden]
 def test_golden_case(slug):
     result = journey(load_case(slug))
     assert not result.problems, result.summary()
+    assert no_unusual_days() == []
+
+
+def no_unusual_days() -> list:
+    """No golden workbook has an unusual day planted, so none may be found on any day of
+    its records (a false alarm would be a card telling the owner to worry for nothing)."""
+    from datetime import timedelta
+
+    from apps.insights import anomalies
+    from apps.insights.services import context
+    from apps.tenancy.models import Workspace
+
+    ctx = context(Workspace.objects.latest("created_at"))
+    found = []
+    for table, money, when, done in anomalies.money_tables(ctx.ssd) if ctx else []:
+        totals, _ = anomalies.daily(
+            ctx, table, money, when, done, date(2000, 1, 1), date(2100, 1, 1)
+        )
+        if not totals:
+            continue
+        first, last = min(totals), max(totals)
+        ctx.today = last + timedelta(days=1)
+        days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+        found += [(c.series.table.label, c.day) for c in anomalies.candidates(ctx, days=days)]
+    return found
 
 
 LIVE = Path(__file__).parent / "data" / "live"

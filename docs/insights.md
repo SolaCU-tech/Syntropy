@@ -15,6 +15,35 @@ and fields are recognised from the structure the same way as the starter reports
 | Debtors | Any sale is unpaid or part paid | Total owed, how many owe, the biggest debtor, the oldest unpaid sale |
 | Low stock | Items at or below their reorder level (or out of stock when there's no reorder level) | Count and the item with least left |
 | Concentration | The top 3 customers bring in 50% or more of the last 90 days (5 customers or more) | Share and names |
+| Unusual days (Phase 7) | One of the last 7 finished days is far from the usual for sales or expenses, and the AI judges it worth a look | The day's total against the usual, the reason, 28 days of daily totals |
+
+## Unusual days (Phase 7, step 1)
+
+`backend/apps/insights/anomalies.py`. Code finds the candidates and every number; the AI
+judges them and says why.
+
+- **The usual:** the same weekday over the previous 12 weeks (all days when there are fewer
+  than 6 of that weekday), by median and median absolute deviation, so one earlier spike
+  doesn't hide the next. A business must have records on at least 70% of those days: one
+  that records a few times a week has no "usual day".
+- **Unusual:** at least 3.5 deviations and 80% above the usual; or at least 2.5 deviations
+  and 65% below it; or no records at all on a day that almost always has some. Today is never
+  judged, because it isn't over. Cancelled or returned records don't count.
+- **What was different** (worked out by code): the number of records against the usual, the
+  largest single record's share of the day, a customer, product or choice (status, payment
+  method) that made up far more of the day than usual, earlier days that were just as
+  unusual (and whether they all fell at a month end), and the weekday and day of the month.
+- **The AI's judgement** (one call a night, only when there are new candidates; at most 5):
+  whether the owner should look, and a one-sentence reason written with `{placeholders}`.
+  It sees labels, ratios and shares, never names or amounts. A sentence that names a value
+  it wasn't offered, repeats one, misses `{day}` or writes a digit is replaced by code's own
+  sentence. Judgements are kept (`AnomalyReview`) and only asked again when the day's numbers
+  change. Without the AI (`ANOMALY_AI=false`, no quota, an error) every candidate is shown
+  with code's sentence.
+- **Checked by:** `apps/insights/tests/test_anomalies.py` (planted spikes and empty days found
+  with numbers equal to direct queries; no alarms on 13 weeks of ordinary trading, steady
+  growth or 12 other random shops; a month-end rush found with the evidence to call it
+  ordinary) and the golden workbooks (no unusual day on any day of any case).
 
 Each card stores its numbers, the query AST behind the headline number, a link to the
 matching records, a small chart and a "Why am I seeing this?" explanation.

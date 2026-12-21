@@ -58,6 +58,7 @@ class Finding:
     why: str
     link: dict[str, Any] | None = None
     chart: dict[str, Any] | None = None
+    by_ai: bool = False  # the AI already wrote the sentence (unusual days)
 
     @property
     def values(self) -> dict[str, str]:
@@ -595,12 +596,91 @@ def concentration(ctx: Context) -> list[Finding]:
     ]
 
 
+def unusual_days(ctx: Context) -> list[Finding]:
+    """Days far from normal, judged and explained by the AI (apps/insights/anomalies.py)."""
+    from . import anomalies
+
+    cands = anomalies.candidates(ctx)
+    for c in cands:
+        anomalies.gather(ctx, c)
+    verdicts = anomalies.judge(ctx.workspace, cands) if cands else {}
+    findings = []
+    for c in cands:
+        show, sentence, by_ai = verdicts[c.key]
+        if not show:
+            continue
+        s = c.series
+        noun = s.table.label.lower()
+        start = c.day - timedelta(days=27)
+        _, trend = ctx.run(
+            {
+                "table": s.table.id,
+                **({"where": {"all": [s.done]}} if s.done else {}),
+                "group_by": [{"field": s.when.id, "bucket": "day"}],
+                "measures": [{"agg": "sum", "field": s.money.id}],
+                "order_by": [{"by": "g0", "dir": "asc"}],
+            },
+            Window("trend", start, c.day + timedelta(days=1)),
+            on=s.when,
+        )
+        compared = (
+            f"the same weekday ({c.names['weekday']}) over the previous "
+            f"{anomalies.LOOKBACK_WEEKS} weeks"
+            if c.baseline == "weekday"
+            else f"every day over the previous {anomalies.LOOKBACK_WEEKS} weeks"
+        )
+        day_query = {
+            "table": s.table.id,
+            "where": {"all": anomalies._day_filter(c)},
+            "measures": [{"agg": "sum", "field": s.money.id}, {"agg": "count"}],
+        }
+        findings.append(
+            Finding(
+                key=c.key,
+                kind="unusual_day",
+                score=80 if c.high or c.count == 0 else 75,
+                title=f"Unusual day: {s.table.label} {'high' if c.high else 'low'} on "
+                f"{c.names['day']}",
+                template=sentence,
+                numbers=c.numbers,
+                names=c.names,
+                headline="total",
+                query=day_query,
+                why=(
+                    f"We compare the total {s.money.label.lower()} of your {noun} on each of "
+                    f"the last {anomalies.RECENT_DAYS} days with {compared}. A day shows here "
+                    "when it is far outside the usual range and at least 80% above or 65% "
+                    "below it. The numbers come from your records; "
+                    + (
+                        "the AI read what was different about the day and wrote the reason."
+                        if by_ai
+                        else "the sentence is a standard one."
+                    )
+                ),
+                link=table_link(s.table, anomalies._day_filter(c)),
+                chart={
+                    "kind": "line",
+                    "type": "money",
+                    "currency": s.money.currency,
+                    "points": [
+                        {"label": str(r["g0"])[:10], "value": str(text.decimal(r["m0"]))}
+                        for r in trend.rows
+                        if r.get("g0")
+                    ],
+                },
+                by_ai=by_ai,
+            )
+        )
+    return findings
+
+
 DETECTORS: list[Callable[[Context], list[Finding]]] = [
     debtors,
     low_stock,
     period_change,
     top_movers,
     concentration,
+    unusual_days,
 ]
 
 

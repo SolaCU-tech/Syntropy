@@ -52,6 +52,8 @@ def acceptable(phrased: str, template: str) -> bool:
 def phrase(workspace, finding: Finding) -> tuple[str, bool]:
     """The sentence to show, and whether the model's phrasing was used."""
     fallback = finding.sentence()
+    if finding.by_ai:
+        return fallback, True
     if not settings.INSIGHT_PHRASING:
         return fallback, False
     slots = {k: KINDS.get(v["type"], "a number") for k, v in finding.numbers.items()}

@@ -2224,9 +2224,10 @@ export interface components {
          *     * `debtors` - Who owes you
          *     * `low_stock` - Low stock
          *     * `concentration` - Sales concentration
+         *     * `unusual_day` - Unusual day
          * @enum {string}
          */
-        InsightKindEnum: "period_change" | "top_mover" | "debtors" | "low_stock" | "concentration";
+        InsightKindEnum: "period_change" | "top_mover" | "debtors" | "low_stock" | "concentration" | "unusual_day";
         InsightLink: {
             /** @description The table key to open. */
             table: string;
