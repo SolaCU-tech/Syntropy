@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { errorMessage, useStartOnboarding, type OnboardingStart } from '@/api/setup'
 import { Button } from '@/components/ui/button'
 import { Card, Input, Label, Select } from '@/components/ui/field'
+import { useAuth } from '@/features/auth/auth-context'
 import { RecentlyDeleted } from '@/features/settings/RecentlyDeleted'
 
 import { BUSINESS_TYPES, CURRENCIES, SIZES } from './labels'
@@ -12,6 +13,7 @@ import { Chip, SetupProgress } from './Progress'
 /** Onboarding step 2: name the business. This creates the organization and workspace. */
 export function StartPage() {
   const navigate = useNavigate()
+  const { user, logout } = useAuth()
   const start = useStartOnboarding()
   const [name, setName] = useState('')
   const [type, setType] = useState<OnboardingStart['business_type'] | ''>('')
@@ -36,7 +38,16 @@ export function StartPage() {
   return (
     <div className="min-h-dvh bg-canvas px-4 py-10">
       <div className="mx-auto max-w-xl">
-        <p className="mb-6 text-lg font-semibold text-primary">Syntropy</p>
+        {/* This page has no app shell, so it needs its own way out: signed-in people can't open /login. */}
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <p className="text-lg font-semibold text-primary">Syntropy</p>
+          <div className="flex min-w-0 items-center gap-2">
+            {user && <span className="truncate text-sm text-text-secondary">{user.email || user.username}</span>}
+            <Button variant="ghost" size="sm" onClick={() => void logout()}>
+              Sign out
+            </Button>
+          </div>
+        </div>
         <SetupProgress step="business" />
         <Card className="p-6">
           <h1 className="text-2xl font-semibold tracking-tight">Tell us about your business</h1>
