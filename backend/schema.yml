@@ -1773,7 +1773,9 @@ paths:
   /api/workspaces/{workspace_id}/ledgers/{page_id}/import/:
     post:
       operationId: ledgers_import
-      description: The checked page becomes an import, with the same checks as a spreadsheet's.
+      description: |-
+        The checked page becomes an import, with the same checks as a spreadsheet's. During
+        setup, before there are tables, it becomes one of the setup's files instead.
       parameters:
       - in: path
         name: page_id
@@ -5429,6 +5431,17 @@ components:
           - 'null'
           format: uuid
           readOnly: true
+        source_file:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+        for_setup:
+          type: boolean
+          readOnly: true
+          description: 'Added before the workspace has tables: the checked page becomes
+            a setup file.'
         saved_at:
           type:
           - string
@@ -5443,11 +5456,13 @@ components:
       - created_at
       - data_import
       - error
+      - for_setup
       - height
       - id
       - name
       - reading
       - saved_at
+      - source_file
       - status
       - table_id
       - width

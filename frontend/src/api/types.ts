@@ -976,7 +976,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description The checked page becomes an import, with the same checks as a spreadsheet's. */
+        /**
+         * @description The checked page becomes an import, with the same checks as a spreadsheet's. During
+         *     setup, before there are tables, it becomes one of the setup's files instead.
+         */
         post: operations["ledgers_import"];
         delete?: never;
         options?: never;
@@ -2461,6 +2464,10 @@ export interface components {
             readonly reading: unknown | null;
             /** Format: uuid */
             readonly data_import: string | null;
+            /** Format: uuid */
+            readonly source_file: string | null;
+            /** @description Added before the workspace has tables: the checked page becomes a setup file. */
+            readonly for_setup: boolean;
             /** Format: date-time */
             readonly saved_at: string | null;
             /** Format: date-time */

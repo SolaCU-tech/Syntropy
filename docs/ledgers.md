@@ -58,6 +58,17 @@ box round the spot on the photo it was read from.
 `PATCH .../ledgers/<page>/` takes `cells` [{row, column, value}], `remove_rows`, `add_row`,
 `table` and `columns` {column: field}; `POST .../ledgers/<page>/import/` makes the import.
 
+## A ledger photo during setup
+
+A business that keeps its records on paper can start from a ledger photo. Step 3 of setup
+("Add your records") has **Photo of a paper ledger**: the page is read the same way, with no
+tables to match, so the reading also says whether each column holds numbers, dates or text
+(`read_kind`), and cells are checked as that kind (a number column still flags "12k" read as
+1200). The owner checks the page on the same screen, without the table and field choices,
+and **Use for setup** turns it into a CSV setup file (`LedgerPage.source_file`). The design
+then reads it like a spreadsheet, and its rows are imported when the workspace starts.
+Pages not yet checked are listed on the setup step with a **Check it** link.
+
 ## Accuracy check (exit gate)
 
 `python manage.py run_ledger_eval <folder> --save` reads every photo in the folder with the

@@ -63,7 +63,7 @@ export function AddFileButton({ label = 'Add a file' }: { label?: string }) {
 }
 
 /** The button that adds a photo of a handwritten ledger page and opens its check screen. */
-export function AddLedgerButton() {
+export function AddLedgerButton({ label = 'Add a ledger photo' }: { label?: string }) {
   const { workspace } = useWorkspace()
   const add = useAddLedger(workspace.id)
   const toast = useToast()
@@ -92,7 +92,7 @@ export function AddLedgerButton() {
         }}
       />
       <Button variant="outline" disabled={add.isPending} onClick={() => input.current?.click()}>
-        {add.isPending ? <Loader2 className="animate-spin" /> : <Camera />} {add.isPending ? 'Sending your photo…' : 'Add a ledger photo'}
+        {add.isPending ? <Loader2 className="animate-spin" /> : <Camera />} {add.isPending ? 'Sending your photo…' : label}
       </Button>
     </>
   )

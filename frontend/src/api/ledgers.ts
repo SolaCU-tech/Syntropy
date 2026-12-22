@@ -1,12 +1,13 @@
 /**
  * Handwritten ledger pages (Phase 7, docs/ledgers.md): add a photo, check what was read,
- * then send the rows to an import. These screens need a connection.
+ * then send the rows to an import. A page added during setup, before there are tables,
+ * becomes one of the setup's files instead. These screens need a connection.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, type Schemas } from './client'
 import { importKeys } from './imports'
-import { POLL_MS, postFile } from './setup'
+import { POLL_MS, postFile, setupKeys } from './setup'
 
 export type LedgerPageInfo = Schemas['LedgerPage']
 
@@ -135,6 +136,7 @@ export function useImportLedger(ws: string, id: string) {
       client.setQueryData(ledgerKeys.one(ws, id), page)
       void client.invalidateQueries({ queryKey: ledgerKeys.list(ws) })
       void client.invalidateQueries({ queryKey: importKeys.list(ws) })
+      void client.invalidateQueries({ queryKey: setupKeys.files(ws) })
     },
   })
 }

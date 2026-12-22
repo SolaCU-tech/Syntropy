@@ -19,7 +19,7 @@ class LedgerPage(models.Model):
         READING = "reading", "Being read"
         READY = "ready", "Ready to check"
         FAILED = "failed", "Couldn't be read"
-        SAVED = "saved", "Sent to import"
+        SAVED = "saved", "Sent to import"  # or, during setup, added to the setup's files
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="ledger_pages")
@@ -42,6 +42,10 @@ class LedgerPage(models.Model):
     # The import a checked page became (step 4): its rows go in like a spreadsheet's.
     data_import = models.ForeignKey(
         "ingestion.DataImport", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # The setup file a checked page became when it was added before there were tables.
+    source_file = models.ForeignKey(
+        "ingestion.SourceFile", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     saved_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

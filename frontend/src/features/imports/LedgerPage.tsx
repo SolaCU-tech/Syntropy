@@ -28,7 +28,9 @@ export function LedgerPage() {
   const { pageId = '' } = useParams()
   const { workspace } = useWorkspace()
   const page = useLedger(workspace.id, pageId)
-  const back = `/w/${workspace.slug}/imports`
+  const imports = `/w/${workspace.slug}/imports`
+  const setup = page.data?.for_setup === true
+  const back = setup ? `/w/${workspace.slug}/setup` : imports
 
   if (page.isPending) return <p className="text-text-secondary">Loading the page…</p>
   if (page.error) return <EmptyState title="We couldn't load this page">It needs a connection. Try again in a moment.</EmptyState>
@@ -36,9 +38,16 @@ export function LedgerPage() {
   return (
     <div className="flex flex-col gap-4">
       <Link to={back} className="flex items-center gap-1 text-sm text-text-secondary hover:text-primary">
-        <ArrowLeft className="size-4" aria-hidden="true" /> Imports
+        <ArrowLeft className="size-4" aria-hidden="true" /> {setup ? 'Setup' : 'Imports'}
       </Link>
-      <PageHeader title={p.name} description="Check what was read from your ledger page. Nothing is saved until you import it." />
+      <PageHeader
+        title={p.name}
+        description={
+          setup
+            ? 'Check what was read from your ledger page. Then we use it like a spreadsheet to set up your tables.'
+            : 'Check what was read from your ledger page. Nothing is saved until you import it.'
+        }
+      />
       {p.status === 'reading' && (
         <Card className="flex items-center gap-3 p-4" role="status">
           <Loader2 className="size-5 animate-spin text-ai" aria-hidden="true" /> Reading your page twice, to be sure. This takes about a minute.
@@ -52,8 +61,16 @@ export function LedgerPage() {
       {p.status === 'saved' && p.data_import && (
         <Card className="flex items-center gap-3 p-4">
           <Check className="size-5 text-success" aria-hidden="true" /> These rows went to an import.
-          <Link to={`${back}/${p.data_import}`} className="font-medium text-primary hover:underline">
+          <Link to={`${imports}/${p.data_import}`} className="font-medium text-primary hover:underline">
             Open the import
+          </Link>
+        </Card>
+      )}
+      {p.status === 'saved' && p.source_file && (
+        <Card className="flex items-center gap-3 p-4">
+          <Check className="size-5 text-success" aria-hidden="true" /> This page was added to your setup files.
+          <Link to={back} className="font-medium text-primary hover:underline">
+            Back to setup
           </Link>
         </Card>
       )}
@@ -72,6 +89,7 @@ function Checker({ page, reading }: { page: LedgerPageDetail; reading: LedgerRea
   const locked = page.status !== 'ready'
   const table = tables.find((t) => t.id === reading.table)
   const open = reading.flagged
+  const setup = page.for_setup
 
   const change = (body: Parameters<typeof edit.mutate>[0]) => edit.mutate(body, { onError: (e) => toast(errorMessage(e)) })
   const box = spot ? reading.rows[spot.row]?.cells[spot.column]?.box : null
@@ -90,6 +108,7 @@ function Checker({ page, reading }: { page: LedgerPageDetail; reading: LedgerRea
       </Card>
       <div className="flex min-w-0 flex-col gap-4">
         <Card className="flex flex-wrap items-end gap-3 p-4">
+          {!setup && (
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="font-medium">These rows go into</span>
             <Select value={reading.table ?? ''} disabled={locked} onChange={(e) => change({ table: e.target.value })}>
@@ -101,6 +120,7 @@ function Checker({ page, reading }: { page: LedgerPageDetail; reading: LedgerRea
               ))}
             </Select>
           </label>
+          )}
           <p className="text-sm text-text-secondary">
             {open === 0 ? 'Every cell is checked.' : `${open} ${open === 1 ? 'cell needs' : 'cells need'} a look: confirm or correct the highlighted ones.`}
           </p>
@@ -112,6 +132,7 @@ function Checker({ page, reading }: { page: LedgerPageDetail; reading: LedgerRea
                 {reading.columns.map((c) => (
                   <th key={c.key} className="min-w-28 p-2 align-bottom font-medium">
                     <div>{c.heading}</div>
+                    {!setup && (
                     <Select
                       aria-label={`Field for ${c.heading}`}
                       className="mt-1 h-8 text-xs"
@@ -126,6 +147,7 @@ function Checker({ page, reading }: { page: LedgerPageDetail; reading: LedgerRea
                         </option>
                       ))}
                     </Select>
+                    )}
                   </th>
                 ))}
                 <th className="w-10" />
@@ -198,15 +220,18 @@ function Checker({ page, reading }: { page: LedgerPageDetail; reading: LedgerRea
           <div className="flex items-center justify-end gap-3">
             {edit.isPending && <Loader2 className="size-4 animate-spin text-text-muted" aria-label="Saving" />}
             <Button
-              disabled={open > 0 || !reading.table || send.isPending}
+              disabled={open > 0 || (!setup && !reading.table) || send.isPending}
               onClick={() =>
                 send.mutate(undefined, {
-                  onSuccess: (p) => p.data_import && navigate(`/w/${workspace.slug}/imports/${p.data_import}`),
+                  onSuccess: (p) => {
+                    if (p.source_file) navigate(`/w/${workspace.slug}/setup`)
+                    else if (p.data_import) navigate(`/w/${workspace.slug}/imports/${p.data_import}`)
+                  },
                   onError: (e) => toast(errorMessage(e)),
                 })
               }
             >
-              {send.isPending && <Loader2 className="animate-spin" />} Continue to import
+              {send.isPending && <Loader2 className="animate-spin" />} {setup ? 'Use for setup' : 'Continue to import'}
             </Button>
           </div>
         )}

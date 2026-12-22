@@ -70,6 +70,11 @@ class Row(BaseModel):
 class Column(BaseModel):
     heading: str = Field(description="The heading as written, or a short name if none.")
     field: str = Field(description="The id of the field this column fills, or empty.")
+    kind: str = Field(
+        default="",
+        description="When there are no tables yet: number, date or text, from what the column "
+        "holds. Otherwise empty.",
+    )
 
 
 class Total(BaseModel):
@@ -212,6 +217,11 @@ class Col:
         if f.type == LogicalType.BOOLEAN:
             return "yes_no"
         return "text"
+
+
+def read_kind(kind: str) -> str | None:
+    kind = (kind or "").strip().lower()
+    return kind if kind in ("number", "date") else None
 
 
 def check_cell_value(col: Col, value: str) -> tuple[str | None, str | None]:
@@ -434,6 +444,8 @@ def build(
         if f is not None:
             used.add(f.id)
         forced = kinds[n] if kinds is not None and n < len(kinds) else None
+        if forced is None and ssd is None:
+            forced = read_kind(c.kind)
         cols.append(Col(f"c{n}", c.heading.strip() or f"Column {n + 1}", f, forced))
     rows = []
     for r in first.rows:
@@ -465,6 +477,9 @@ def build(
                 "heading": c.heading,
                 "field": c.field.id if c.field is not None else None,
                 "kind": c.kind,
+                # Before setup there are no fields, so the reading says what kind each
+                # column holds and the cells are checked as that kind.
+                "read_kind": c.forced if ssd is None else None,
             }
             for c in cols
         ],
@@ -481,15 +496,19 @@ def read_page(page) -> dict[str, Any]:
     """Read a stored page (twice, unless LEDGER_SECOND_READING is off) and check it."""
     from apps.ingestion.uploads import upload_storage
     from apps.query.engine import workspace_today
+    from apps.storage.errors import StorageError
     from apps.storage.schema import active_schema
 
     with upload_storage().open(page.storage_key, "rb") as handle:
         photo = handle.read()
-    ssd = active_schema(page.workspace).ssd
+    try:
+        ssd = active_schema(page.workspace).ssd
+    except StorageError:
+        ssd = None  # a page added during setup, before there are tables
     year = workspace_today(page.workspace).year
     table_id = page.table_id or None
     first = ask_reading(photo, ssd, workspace=page.workspace, table_id=table_id, year=year)
-    chosen = table_id or (first.table if ssd.table_by_id(first.table) else None)
+    chosen = table_id or (first.table if ssd is not None and ssd.table_by_id(first.table) else None)
     second = None
     if settings.LEDGER_SECOND_READING and first.rows:
         second = ask_reading(

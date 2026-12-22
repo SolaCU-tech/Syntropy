@@ -39,6 +39,17 @@ class LedgerPageSerializer(serializers.ModelSerializer):
         help_text="Columns, rows of cells (text, value, box, flags) and written totals.",
     )
 
+    for_setup = serializers.SerializerMethodField(
+        help_text="Added before the workspace has tables: the checked page becomes a setup file."
+    )
+
+    def get_for_setup(self, page) -> bool:
+        if "for_setup" in self.context:  # worked out once for a list
+            return self.context["for_setup"]
+        from .services import for_setup
+
+        return for_setup(page)
+
     class Meta:
         model = LedgerPage
         fields = [
@@ -51,6 +62,8 @@ class LedgerPageSerializer(serializers.ModelSerializer):
             "height",
             "reading",
             "data_import",
+            "source_file",
+            "for_setup",
             "saved_at",
             "created_at",
         ]

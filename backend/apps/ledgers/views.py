@@ -35,8 +35,11 @@ class LedgerListView(_LedgerView):
 
     @extend_schema(operation_id="ledgers_list", responses=LedgerPageSerializer(many=True))
     def get(self, request: Request, workspace_id: str) -> Response:
+        from .services import _ssd
+
         pages = self.pages().defer("reading")[:200]
-        data = LedgerPageSerializer(pages, many=True).data
+        setup = _ssd(self.workspace_context.workspace) is None
+        data = LedgerPageSerializer(pages, many=True, context={"for_setup": setup}).data
         for item in data:
             item["reading"] = None  # the list stays light; open a page for its reading
         return Response(data)
@@ -92,7 +95,8 @@ class LedgerDetailView(_LedgerView):
 class LedgerImportView(_LedgerView):
     @extend_schema(operation_id="ledgers_import", request=None, responses=LedgerPageSerializer)
     def post(self, request: Request, workspace_id: str, page_id: str) -> Response:
-        """The checked page becomes an import, with the same checks as a spreadsheet's."""
+        """The checked page becomes an import, with the same checks as a spreadsheet's. During
+        setup, before there are tables, it becomes one of the setup's files instead."""
         page = to_import(self.page(page_id), request.user)
         return Response(LedgerPageSerializer(page).data)
 
