@@ -5,6 +5,9 @@ import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 
 import type { BusinessProfile, GenerationJob, Review, ReviewTable, SourceFile } from '@/api/setup'
+import { AuthProvider } from '@/features/auth/AuthProvider'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { useAuth } from '@/features/auth/auth-context'
 import { WorkspaceContext } from '@/features/workspace/context'
 import { workspace } from '@/test/render'
 
@@ -53,7 +56,7 @@ function renderAt(path: string, element: ReactNode, { ws = workspace, inWorkspac
       {inWorkspace ? (
         <WorkspaceContext.Provider value={{ workspace: ws, ssd: null, schemaVersion: 0, offline: false, tables: [] }}>{routed}</WorkspaceContext.Provider>
       ) : (
-        routed
+        <AuthProvider>{routed}</AuthProvider>
       )}
     </QueryClientProvider>,
   )
@@ -145,6 +148,27 @@ describe('starting a business', () => {
       size: '2_5',
       currency: 'NGN',
     })
+  })
+})
+
+describe('leaving the first setup page', () => {
+  /** Like the app's RequireAuth: signed-out people go to the sign-in page. */
+  function Guarded() {
+    const { user, loading } = useAuth()
+    if (loading) return null
+    return user ? <StartPage /> : <LoginPage />
+  }
+
+  it('signs out and shows the sign-in page', async () => {
+    const fetch = mockApi({
+      'GET /api/auth/session/': { authenticated: true, user: { id: 7, username: 'ade', first_name: '', email: 'ade@example.com' } },
+      'POST /api/auth/logout/': { status: 204, body: null },
+    })
+    renderAt('/start', <Guarded />, { inWorkspace: false })
+    expect(await screen.findByText('ade@example.com')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByLabelText('Email or username')).toBeInTheDocument()
+    expect(calls(fetch, 'POST /api/auth/logout/')).toHaveLength(1)
   })
 })
 

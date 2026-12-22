@@ -34,8 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api(paths.logout, { method: 'POST' }).catch(() => undefined)
       await deleteUserDB()
       localStorage.removeItem('syntropy-session')
-      queryClient.clear()
+      // Update the session entry in place: clear() would detach it from useSession, so the
+      // app would keep showing the signed-in screens until a reload.
+      await queryClient.cancelQueries({ queryKey: keys.session })
       queryClient.setQueryData(keys.session, { authenticated: false, user: null })
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== keys.session[0] })
+      queryClient.getMutationCache().clear()
       return 'done' as const
     },
     [queryClient],
