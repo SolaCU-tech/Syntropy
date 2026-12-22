@@ -37,6 +37,7 @@ function renderAt(path: string) {
             <Route path="/w/:slug/imports" element={<ImportsPage />} />
             <Route path="/w/:slug/imports/ledgers/:pageId" element={<LedgerPage />} />
             <Route path="/w/:slug/imports/:importId" element={<p>Import screen</p>} />
+            <Route path="/w/:slug/setup" element={<p>Setup screen</p>} />
           </Routes>
         </WorkspaceContext.Provider>
       </MemoryRouter>
@@ -66,6 +67,8 @@ function page(over: Partial<LedgerPageDetail> = {}, amount: LedgerCell = cell('5
     width: 1000,
     height: 1400,
     data_import: null,
+    source_file: null,
+    for_setup: false,
     saved_at: null,
     created_at: '2026-12-21T10:00:00Z',
     reading: {
@@ -132,5 +135,27 @@ describe('ledger photos', () => {
     mockApi({ [`GET ${base}/ledgers/lp-1/`]: () => page({ status: 'reading', reading: null }) })
     renderAt(`/w/${workspace.slug}/imports/ledgers/lp-1`)
     expect(await screen.findByRole('status')).toHaveTextContent(/Reading your page twice/)
+  })
+
+  it('during setup, uses a checked page as a setup file instead of an import', async () => {
+    const setupPage = (over: Partial<LedgerPageDetail> = {}) => {
+      const p = page({ for_setup: true, table_id: '', ...over }, { ...cell('5O0', '500', ['check']), checked: true })
+      return { ...p, reading: p.reading && { ...p.reading, table: null, columns: p.reading.columns.map((c) => ({ ...c, field: null })) } }
+    }
+    let current = setupPage()
+    mockApi({
+      [`GET ${base}/ledgers/lp-1/`]: () => current,
+      [`POST ${base}/ledgers/lp-1/import/`]: () => {
+        current = setupPage({ status: 'saved', source_file: 'sf-1' })
+        return current
+      },
+    })
+    renderAt(`/w/${workspace.slug}/imports/ledgers/lp-1`)
+    const go = await screen.findByRole('button', { name: /Use for setup/ })
+    expect(screen.queryByText('These rows go into')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Field for/)).not.toBeInTheDocument()
+    expect(go).toBeEnabled()
+    await userEvent.click(go)
+    expect(await screen.findByText('Setup screen')).toBeInTheDocument()
   })
 })

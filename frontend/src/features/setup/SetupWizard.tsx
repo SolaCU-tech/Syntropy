@@ -1,6 +1,6 @@
 import { Camera, Loader2, Upload } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import {
   errorMessage,
@@ -18,6 +18,9 @@ import { Badge, Card, EmptyState, Label, Textarea } from '@/components/ui/field'
 import { useToast } from '@/components/toast-context'
 import { useWorkspace } from '@/features/workspace/context'
 import { cn } from '@/lib/utils'
+
+import { useLedgers } from '@/api/ledgers'
+import { AddLedgerButton } from '@/features/imports/ImportsPage'
 
 import { FileCard } from './FileCard'
 import { BUSINESS_TYPES, canSetUp, DESCRIBE_PROMPTS, plural, QUICK_FACTS, SIZES, STEPS } from './labels'
@@ -216,11 +219,7 @@ function Records({
         <FileCard key={file.id} ws={ws} file={file} />
       ))}
 
-      <Card className="flex items-center gap-3 p-4 text-text-secondary">
-        <Camera className="size-5 shrink-0" aria-hidden="true" />
-        <span className="flex-1">Photo of a paper ledger</span>
-        <Badge tone="gold">Coming soon</Badge>
-      </Card>
+      <LedgerPhotos ws={ws} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="ghost" onClick={onBack} disabled={saving}>
@@ -248,6 +247,41 @@ function Records({
         </p>
       )}
     </div>
+  )
+}
+
+/** Photos of paper ledger pages: each is read, checked by the owner, then used as a file. */
+function LedgerPhotos({ ws }: { ws: string }) {
+  const { workspace } = useWorkspace()
+  const pages = useLedgers(ws)
+  const waiting = (pages.data ?? []).filter((p) => p.status !== 'saved')
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Camera className="size-5 shrink-0 text-text-secondary" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">Photo of a paper ledger</p>
+          <p className="text-sm text-text-secondary">One page at a time. You check what was read before it's used.</p>
+        </div>
+        <AddLedgerButton label="Add a photo" />
+      </div>
+      {waiting.length > 0 && (
+        <ul className="flex flex-col divide-y border-t">
+          {waiting.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center gap-3 pt-3">
+              <span className="min-w-0 flex-1 truncate">{p.name || 'Ledger page'}</span>
+              {p.status === 'reading' && <Badge tone="primary">Being read</Badge>}
+              {p.status === 'failed' && <Badge tone="danger">Couldn't be read</Badge>}
+              {p.status === 'ready' && (
+                <Link to={`/w/${workspace.slug}/imports/ledgers/${p.id}`} className="text-sm font-medium text-primary hover:underline">
+                  Check it
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   )
 }
 
