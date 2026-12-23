@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { isRunning, useAddImportFile, useImports, type ImportSummary } from '@/api/imports'
-import { useAddLedger, useLedgers, type LedgerPageInfo } from '@/api/ledgers'
+import { newBatchId, useAddLedger, useLedgers, type LedgerPageInfo } from '@/api/ledgers'
 import { errorMessage } from '@/api/setup'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/field'
@@ -67,8 +67,8 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 /** At most this many photos in one go: each page is read twice by the AI. */
 export const MAX_LEDGER_PHOTOS = 30
 
-/** Photos of ledger pages: several at once or a whole folder, one page per photo. One photo
- * opens its check screen; several are read in turn and listed for checking. */
+/** Photos of ledger pages: several at once or a whole folder, one page per photo. Photos added
+ * together are one batch, reviewed together on the photo review. */
 export function AddLedgerButton({ label = 'Add ledger photos' }: { label?: string }) {
   const { workspace } = useWorkspace()
   const add = useAddLedger(workspace.id)
@@ -91,10 +91,11 @@ export function AddLedgerButton({ label = 'Add ledger photos' }: { label?: strin
     }
     const added: string[] = []
     const problems: string[] = []
+    const batch = newBatchId()
     setSending({ done: 0, total: photos.length })
     for (const file of photos) {
       try {
-        const page = await add.mutateAsync({ file })
+        const page = await add.mutateAsync({ file, batch })
         added.push(page.id)
       } catch (err) {
         problems.push(`${file.name}: ${errorMessage(err)}`)
@@ -103,11 +104,8 @@ export function AddLedgerButton({ label = 'Add ledger photos' }: { label?: strin
     }
     setSending(null)
     problems.forEach((p) => toast(p))
-    if (photos.length === 1 && added.length === 1) {
-      navigate(`/w/${workspace.slug}/imports/ledgers/${added[0]}`)
-    } else if (added.length > 0) {
-      toast(`${added.length} ${added.length === 1 ? 'page' : 'pages'} added. They're being read; check each one when it's ready.`)
-    }
+    // On to the photo review, which shows the pages as they're read.
+    if (added.length > 0) navigate(`/w/${workspace.slug}/imports/photos/${batch}`)
   }
 
   const input = (ref: typeof files, props: { folder?: boolean; label: string }) => (
@@ -163,7 +161,9 @@ function LedgerList({ pages }: { pages: LedgerPageInfo[] }) {
             <li key={p.id} className="flex flex-wrap items-center gap-3 p-4">
               <NotebookPen className="size-5 shrink-0 text-text-secondary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <Link to={`/w/${workspace.slug}/imports/ledgers/${p.id}`} className="font-medium text-ink hover:text-primary hover:underline">
+                <Link
+                  to={p.batch && p.status !== 'saved' ? `/w/${workspace.slug}/imports/photos/${p.batch}` : `/w/${workspace.slug}/imports/ledgers/${p.id}`}
+                  className="font-medium text-ink hover:text-primary hover:underline">
                   {p.name || 'Ledger page'}
                 </Link>
                 {p.status === 'failed' && p.error && <p className="text-sm text-text-secondary">{p.error}</p>}

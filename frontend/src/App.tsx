@@ -14,6 +14,7 @@ import { SetupCard } from '@/features/setup/SetupCard'
 import { ImportPage } from '@/features/imports/ImportPage'
 import { ImportsPage } from '@/features/imports/ImportsPage'
 import { LedgerPage } from '@/features/imports/LedgerPage'
+import { PhotoReview } from '@/features/imports/PhotoReview'
 import { NotCachedError } from '@/features/sync/cache'
 import { useWorkspace } from '@/features/workspace/context'
 import { FullPageSpinner, WorkspaceLayout } from '@/features/workspace/WorkspaceLayout'
@@ -184,6 +185,7 @@ const routes: RouteObject[] = [
           },
           { path: 'imports', element: <Imports /> },
           { path: 'imports/ledgers/:pageId', element: <LedgerPage /> },
+          { path: 'imports/photos/:batch', element: <PhotoReview /> },
           { path: 'imports/:importId', element: <ImportPage /> },
           {
             element: (

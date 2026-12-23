@@ -64,6 +64,7 @@ function page(over: Partial<LedgerPageDetail> = {}, amount: LedgerCell = cell('5
     status: 'ready',
     error: '',
     table_id: 'tbl_sales',
+    batch: null,
     width: 1000,
     height: 1400,
     data_import: null,

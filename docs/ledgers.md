@@ -36,7 +36,28 @@ The page then waits for a person to check it (step 4). Nothing is saved as recor
 `GET .../ledgers/<page>/image/` the photo. Only owners and admins add and check pages, as
 with spreadsheet imports (spec s.5).
 
-## Checking and saving a page (step 4)
+## Photos added together: two reviews
+
+Photos added in one go (several pictures, or a folder) are one batch (`LedgerPage.batch`).
+A photo import has two reviews:
+
+1. **The photo review** (`/imports/photos/<batch>`, API `GET/PATCH .../ledgers/batches/<batch>/`):
+   one page for the whole batch, with a strip of every photo and only what was flagged
+   (unreadable, unsure, not what's written, the two readings differ, a total that doesn't
+   add up, a row only one reading saw), each shown magnified on its photo. Clean pages ask
+   nothing. After setup it also shows the table and the field each column fills, as the AI
+   chose them, to change if wrong.
+2. **The data review**: `POST .../batches/<batch>/continue/` combines pages with the same
+   columns into one CSV: during setup a setup file, read by the design and reviewed on the
+   setup review page; after setup one import of the chosen table, reviewed on the import
+   screen (links, new records, duplicates, missing values).
+
+What the data review catches on photo data is what it catches on a spreadsheet: values that
+don't fit, unknown choices, names that don't match, duplicates, dates read two ways and
+worked-out numbers that don't add up. A plausible misread that both readings agree on, with
+no written total over it, is caught by neither: `run_ledger_eval` measures how often.
+
+## Checking a single page (step 4)
 
 Imports > **Add ledger photos** takes one photo or several (or **Add a folder**), one page
 per photo, up to 30 at a time; files that aren't JPEG, PNG or WebP are skipped. One photo
