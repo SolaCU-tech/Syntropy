@@ -254,31 +254,43 @@ function Records({
 function LedgerPhotos({ ws }: { ws: string }) {
   const { workspace } = useWorkspace()
   const pages = useLedgers(ws)
-  const waiting = (pages.data ?? []).filter((p) => p.status !== 'saved')
+  // Photos not yet sent on, grouped by the batch they were added in.
+  const groups = new Map<string, NonNullable<typeof pages.data>>()
+  for (const p of pages.data ?? []) {
+    if (p.status === 'saved') continue
+    const key = p.batch ?? p.id
+    groups.set(key, [...(groups.get(key) ?? []), p])
+  }
+  const batches = [...groups.entries()]
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <Camera className="size-5 shrink-0 text-text-secondary" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="font-medium">Photo of a paper ledger</p>
-          <p className="text-sm text-text-secondary">One page at a time. You check what was read before it's used.</p>
+          <p className="text-sm text-text-secondary">One photo per page. Add several, or a folder of them. You check each page before it's used.</p>
         </div>
-        <AddLedgerButton label="Add a photo" />
+        <div className="flex flex-wrap gap-2">
+          <AddLedgerButton label="Add photos" />
+        </div>
       </div>
-      {waiting.length > 0 && (
+      {batches.length > 0 && (
         <ul className="flex flex-col divide-y border-t">
-          {waiting.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-3 pt-3">
-              <span className="min-w-0 flex-1 truncate">{p.name || 'Ledger page'}</span>
-              {p.status === 'reading' && <Badge tone="primary">Being read</Badge>}
-              {p.status === 'failed' && <Badge tone="danger">Couldn't be read</Badge>}
-              {p.status === 'ready' && (
-                <Link to={`/w/${workspace.slug}/imports/ledgers/${p.id}`} className="text-sm font-medium text-primary hover:underline">
-                  Check it
+          {batches.map(([key, pages]) => {
+            const reading = pages.filter((p) => p.status === 'reading').length
+            const to = pages[0].batch ? `/w/${workspace.slug}/imports/photos/${pages[0].batch}` : `/w/${workspace.slug}/imports/ledgers/${pages[0].id}`
+            return (
+              <li key={key} className="flex flex-wrap items-center gap-3 pt-3">
+                <span className="min-w-0 flex-1 truncate">
+                  {pages.length === 1 ? pages[0].name || 'Ledger page' : `${pages.length} ledger photos`}
+                </span>
+                {reading > 0 && <Badge tone="primary">Reading {reading}</Badge>}
+                <Link to={to} className="text-sm font-medium text-primary hover:underline">
+                  Review photos
                 </Link>
-              )}
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
       )}
     </Card>

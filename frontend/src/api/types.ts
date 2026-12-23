@@ -987,6 +987,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspace_id}/ledgers/batches/{batch}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The photo review: photos added together, showing only what was flagged. */
+        get: operations["ledger_batches_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Correct or confirm flagged cells, keep or remove rows in doubt, or choose the table
+         *     and fields for every page.
+         */
+        patch: operations["ledger_batches_partial_update"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspace_id}/ledgers/batches/{batch}/continue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description On to the data review: pages with the same columns become one setup file (during
+         *     setup) or one import.
+         */
+        post: operations["ledger_batches_continue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspace_id}/me/": {
         parameters: {
             query?: never;
@@ -1794,6 +1835,72 @@ export interface components {
              */
             subtract: components["schemas"]["Movement"][];
         };
+        Batch: {
+            /** Format: uuid */
+            batch: string;
+            for_setup: boolean;
+            pages: components["schemas"]["BatchPage"][];
+            /** @description Pages still being read. */
+            reading: number;
+            /** @description Flagged cells and rows still to look at. */
+            flagged: number;
+            /** @description Only what was flagged, page by page. */
+            items: components["schemas"]["BatchItem"][];
+            table: string | null;
+            columns: components["schemas"]["BatchColumn"][];
+            /** @description Every page read and nothing left to look at. */
+            ready: boolean;
+            /** @description Already sent on to the data review. */
+            saved: boolean;
+            source_files: string[];
+            imports: string[];
+        };
+        BatchCellEditRequest: {
+            /** Format: uuid */
+            page: string;
+            row: number;
+            column: string;
+            value: string | null;
+        };
+        BatchColumn: {
+            heading: string;
+            field: string | null;
+            kind: string;
+        };
+        BatchItem: {
+            /** Format: uuid */
+            page: string;
+            page_name: string;
+            row: number;
+            /** @description None: the whole row is in doubt. */
+            column: string | null;
+            heading: string;
+            kind: string;
+            text: string;
+            value: string | null;
+            second: string | null;
+            flags: string[];
+            notes: string[];
+            box: number[] | null;
+            /** @description For a row in doubt: heading to text, as read. */
+            cells: unknown;
+        };
+        BatchPage: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: string;
+            error: string;
+            width: number;
+            height: number;
+            rows: number;
+            flagged: number;
+        };
+        BatchRowRequest: {
+            /** Format: uuid */
+            page: string;
+            row: number;
+        };
         /** @enum {unknown} */
         BlankEnum: "";
         BusinessProfile: {
@@ -2458,6 +2565,8 @@ export interface components {
             readonly status: components["schemas"]["LedgerPageStatusEnum"];
             readonly error: string;
             readonly table_id: string;
+            /** Format: uuid */
+            readonly batch: string | null;
             readonly width: number;
             readonly height: number;
             /** @description Columns, rows of cells (text, value, box, flags) and written totals. */
@@ -2489,6 +2598,11 @@ export interface components {
             image: string;
             /** @description The table the rows are for, if known. */
             table?: string;
+            /**
+             * Format: uuid
+             * @description Photos added together share one: they're reviewed together.
+             */
+            batch?: string;
         };
         /**
          * LogicalType
@@ -2590,6 +2704,18 @@ export interface components {
          * @enum {string}
          */
         OutcomeEnum: "answer" | "clarify" | "cannot_answer";
+        PatchedBatchEditRequest: {
+            /** @description Correct a cell, or send its value to confirm it. */
+            cells?: components["schemas"]["BatchCellEditRequest"][];
+            /** @description Keep a row only one reading saw. */
+            keep_rows?: components["schemas"]["BatchRowRequest"][];
+            remove_rows?: components["schemas"]["BatchRowRequest"][];
+            table?: string;
+            /** @description Column heading to the field it fills on every page (blank: none). */
+            columns?: {
+                [key: string]: string;
+            };
+        };
         PatchedBusinessProfileRequest: {
             business_type?: components["schemas"]["BusinessTypeEnum"];
             size?: components["schemas"]["SizeEnum"] | components["schemas"]["BlankEnum"];
@@ -5020,6 +5146,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerPage"];
+                };
+            };
+        };
+    };
+    ledger_batches_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+        };
+    };
+    ledger_batches_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedBatchEditRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedBatchEditRequest"];
+                "multipart/form-data": components["schemas"]["PatchedBatchEditRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+        };
+    };
+    ledger_batches_continue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
                 };
             };
         };

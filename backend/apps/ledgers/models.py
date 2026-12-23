@@ -32,6 +32,9 @@ class LedgerPage(models.Model):
     sha256 = models.CharField(max_length=64)
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()
+    # Photos added together: reviewed together and, where their columns match, saved as one
+    # file or import. Pages from before batches have none and are checked one by one.
+    batch = models.UUIDField(null=True, blank=True, db_index=True)
     # The table the rows are for, when the person chose one; else the AI suggests one.
     table_id = models.CharField(max_length=52, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.READING)

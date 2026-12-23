@@ -12,8 +12,22 @@ from apps.tenancy.api import WorkspaceScopedAPIView
 from apps.tenancy.permissions import Action
 
 from .models import LedgerPage
-from .serializers import LedgerEditSerializer, LedgerPageSerializer, LedgerUploadSerializer
-from .services import add_page, edit_page, to_import
+from .serializers import (
+    BatchEditSerializer,
+    BatchSerializer,
+    LedgerEditSerializer,
+    LedgerPageSerializer,
+    LedgerUploadSerializer,
+)
+from .services import (
+    add_page,
+    batch_pages,
+    batch_summary,
+    continue_batch,
+    edit_batch,
+    edit_page,
+    to_import,
+)
 
 
 class _LedgerView(WorkspaceScopedAPIView):
@@ -57,6 +71,7 @@ class LedgerListView(_LedgerView):
             request.user,
             body.validated_data["image"],
             table_id=body.validated_data.get("table") or "",
+            batch=body.validated_data.get("batch"),
         )
         return Response(LedgerPageSerializer(page).data, status=status.HTTP_201_CREATED)
 
@@ -114,3 +129,45 @@ class LedgerImageView(_LedgerView):
         )
         response["Cache-Control"] = "private, max-age=3600"
         return response
+
+
+class _BatchView(_LedgerView):
+    def pages_of(self, batch) -> list[LedgerPage]:
+        pages = batch_pages(self.workspace_context.workspace, batch)
+        if not pages:
+            raise NotFound("There's no such batch of photos.")
+        return pages
+
+    def summary(self, batch) -> Response:
+        ws = self.workspace_context.workspace
+        return Response(BatchSerializer(batch_summary(ws, batch, self.pages_of(batch))).data)
+
+
+class LedgerBatchView(_BatchView):
+    """The photo review: photos added together, showing only what was flagged."""
+
+    @extend_schema(operation_id="ledger_batches_retrieve", responses=BatchSerializer)
+    def get(self, request: Request, workspace_id: str, batch: str) -> Response:
+        return self.summary(batch)
+
+    @extend_schema(
+        operation_id="ledger_batches_partial_update",
+        request=BatchEditSerializer,
+        responses=BatchSerializer,
+    )
+    def patch(self, request: Request, workspace_id: str, batch: str) -> Response:
+        """Correct or confirm flagged cells, keep or remove rows in doubt, or choose the table
+        and fields for every page."""
+        body = BatchEditSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        edit_batch(self.pages_of(batch), body.validated_data)
+        return self.summary(batch)
+
+
+class LedgerBatchContinueView(_BatchView):
+    @extend_schema(operation_id="ledger_batches_continue", request=None, responses=BatchSerializer)
+    def post(self, request: Request, workspace_id: str, batch: str) -> Response:
+        """On to the data review: pages with the same columns become one setup file (during
+        setup) or one import."""
+        continue_batch(self.workspace_context.workspace, request.user, self.pages_of(batch))
+        return self.summary(batch)

@@ -1800,6 +1800,105 @@ paths:
               schema:
                 $ref: '#/components/schemas/LedgerPage'
           description: ''
+  /api/workspaces/{workspace_id}/ledgers/batches/{batch}/:
+    get:
+      operationId: ledger_batches_retrieve
+      description: 'The photo review: photos added together, showing only what was
+        flagged.'
+      parameters:
+      - in: path
+        name: batch
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+          description: ''
+    patch:
+      operationId: ledger_batches_partial_update
+      description: |-
+        Correct or confirm flagged cells, keep or remove rows in doubt, or choose the table
+        and fields for every page.
+      parameters:
+      - in: path
+        name: batch
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBatchEditRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBatchEditRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBatchEditRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+          description: ''
+  /api/workspaces/{workspace_id}/ledgers/batches/{batch}/continue/:
+    post:
+      operationId: ledger_batches_continue
+      description: |-
+        On to the data review: pages with the same columns become one setup file (during
+        setup) or one import.
+      parameters:
+      - in: path
+        name: batch
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workspaces
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+          description: ''
   /api/workspaces/{workspace_id}/me/:
     get:
       operationId: workspaces_my_settings
@@ -3840,6 +3939,204 @@ components:
       - start
       title: Balance
       type: object
+    Batch:
+      type: object
+      properties:
+        batch:
+          type: string
+          format: uuid
+        for_setup:
+          type: boolean
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchPage'
+        reading:
+          type: integer
+          description: Pages still being read.
+        flagged:
+          type: integer
+          description: Flagged cells and rows still to look at.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchItem'
+          description: Only what was flagged, page by page.
+        table:
+          type:
+          - string
+          - 'null'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchColumn'
+        ready:
+          type: boolean
+          description: Every page read and nothing left to look at.
+        saved:
+          type: boolean
+          description: Already sent on to the data review.
+        source_files:
+          type: array
+          items:
+            type: string
+            format: uuid
+        imports:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - batch
+      - columns
+      - flagged
+      - for_setup
+      - imports
+      - items
+      - pages
+      - reading
+      - ready
+      - saved
+      - source_files
+      - table
+    BatchCellEditRequest:
+      type: object
+      properties:
+        page:
+          type: string
+          format: uuid
+        row:
+          type: integer
+          minimum: 0
+        column:
+          type: string
+          minLength: 1
+          maxLength: 10
+        value:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+      required:
+      - column
+      - page
+      - row
+      - value
+    BatchColumn:
+      type: object
+      properties:
+        heading:
+          type: string
+        field:
+          type:
+          - string
+          - 'null'
+        kind:
+          type: string
+      required:
+      - field
+      - heading
+      - kind
+    BatchItem:
+      type: object
+      properties:
+        page:
+          type: string
+          format: uuid
+        page_name:
+          type: string
+        row:
+          type: integer
+        column:
+          type:
+          - string
+          - 'null'
+          description: 'None: the whole row is in doubt.'
+        heading:
+          type: string
+        kind:
+          type: string
+        text:
+          type: string
+        value:
+          type:
+          - string
+          - 'null'
+        second:
+          type:
+          - string
+          - 'null'
+        flags:
+          type: array
+          items:
+            type: string
+        notes:
+          type: array
+          items:
+            type: string
+        box:
+          type:
+          - array
+          - 'null'
+          items:
+            type: integer
+        cells:
+          description: 'For a row in doubt: heading to text, as read.'
+      required:
+      - box
+      - cells
+      - column
+      - flags
+      - heading
+      - kind
+      - notes
+      - page
+      - page_name
+      - row
+      - second
+      - text
+      - value
+    BatchPage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+        error:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+        rows:
+          type: integer
+        flagged:
+          type: integer
+      required:
+      - error
+      - flagged
+      - height
+      - id
+      - name
+      - rows
+      - status
+      - width
+    BatchRowRequest:
+      type: object
+      properties:
+        page:
+          type: string
+          format: uuid
+        row:
+          type: integer
+          minimum: 0
+      required:
+      - page
+      - row
     BlankEnum:
       enum:
       - ''
@@ -5412,6 +5709,12 @@ components:
         table_id:
           type: string
           readOnly: true
+        batch:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
         width:
           type: integer
           readOnly: true
@@ -5453,6 +5756,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - batch
       - created_at
       - data_import
       - error
@@ -5488,6 +5792,10 @@ components:
         table:
           type: string
           description: The table the rows are for, if known.
+        batch:
+          type: string
+          format: uuid
+          description: 'Photos added together share one: they''re reviewed together.'
       required:
       - image
     LogicalType:
@@ -5727,6 +6035,31 @@ components:
         * `answer` - answer
         * `clarify` - clarify
         * `cannot_answer` - cannot_answer
+    PatchedBatchEditRequest:
+      type: object
+      properties:
+        cells:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchCellEditRequest'
+          description: Correct a cell, or send its value to confirm it.
+        keep_rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchRowRequest'
+          description: Keep a row only one reading saw.
+        remove_rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchRowRequest'
+        table:
+          type: string
+        columns:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Column heading to the field it fills on every page (blank:
+            none).'
     PatchedBusinessProfileRequest:
       type: object
       properties:

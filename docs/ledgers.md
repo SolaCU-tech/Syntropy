@@ -36,10 +36,33 @@ The page then waits for a person to check it (step 4). Nothing is saved as recor
 `GET .../ledgers/<page>/image/` the photo. Only owners and admins add and check pages, as
 with spreadsheet imports (spec s.5).
 
-## Checking and saving a page (step 4)
+## Photos added together: two reviews
 
-Imports > **Add a ledger photo** (on a phone it opens the camera) uploads the page and opens
-its check screen: the photo on one side, what was read on the other. Picking a cell draws a
+Photos added in one go (several pictures, or a folder) are one batch (`LedgerPage.batch`).
+A photo import has two reviews:
+
+1. **The photo review** (`/imports/photos/<batch>`, API `GET/PATCH .../ledgers/batches/<batch>/`):
+   one page for the whole batch, with a strip of every photo and only what was flagged
+   (unreadable, unsure, not what's written, the two readings differ, a total that doesn't
+   add up, a row only one reading saw), each shown magnified on its photo. Clean pages ask
+   nothing. After setup it also shows the table and the field each column fills, as the AI
+   chose them, to change if wrong.
+2. **The data review**: `POST .../batches/<batch>/continue/` combines pages with the same
+   columns into one CSV: during setup a setup file, read by the design and reviewed on the
+   setup review page; after setup one import of the chosen table, reviewed on the import
+   screen (links, new records, duplicates, missing values).
+
+What the data review catches on photo data is what it catches on a spreadsheet: values that
+don't fit, unknown choices, names that don't match, duplicates, dates read two ways and
+worked-out numbers that don't add up. A plausible misread that both readings agree on, with
+no written total over it, is caught by neither: `run_ledger_eval` measures how often.
+
+## Checking a single page (step 4)
+
+Imports > **Add ledger photos** takes one photo or several (or **Add a folder**), one page
+per photo, up to 30 at a time; files that aren't JPEG, PNG or WebP are skipped. One photo
+opens its check screen; several are read in turn and listed to check one by one. The check
+screen shows the photo on one side, what was read on the other. Picking a cell draws a
 box round the spot on the photo it was read from.
 
 - Flagged cells are highlighted with the reason and the other reading. Typing a new value
@@ -61,7 +84,7 @@ box round the spot on the photo it was read from.
 ## A ledger photo during setup
 
 A business that keeps its records on paper can start from a ledger photo. Step 3 of setup
-("Add your records") has **Photo of a paper ledger**: the page is read the same way, with no
+("Add your records") has **Photo of a paper ledger** (several photos or a folder at once, as on Imports): each page is read the same way, with no
 tables to match, so the reading also says whether each column holds numbers, dates or text
 (`read_kind`), and cells are checked as that kind (a number column still flags "12k" read as
 1200). The owner checks the page on the same screen, without the table and field choices,
