@@ -566,7 +566,7 @@ Users belong to organizations, each organization has workspaces (one in the MVP)
 
 **Command palette** (⌘K): jump to any table, record or report; run actions such as "New sale" or "Record payment"; search records by their title field.
 
-**URLs:** `/w/:workspaceSlug/home`, `/w/:slug/tables/:tableKey`, `/w/:slug/tables/:tableKey/:recordId`, `/w/:slug/forms/:formId`, `/w/:slug/ask`, `/w/:slug/reports/:reportId`, `/w/:slug/suggestions/:id`, `/w/:slug/imports/:jobId`, `/w/:slug/activity`, `/w/:slug/settings/:section`. The slug routes; the server authorizes.
+**URLs:** `/w/:workspaceSlug/home`, `/w/:slug/tables/:tableKey`, `/w/:slug/tables/:tableKey/:recordId`, `/w/:slug/forms/:formId`, `/w/:slug/ask`, `/w/:slug/reports/:reportId`, `/w/:slug/suggestions/:id`, `/w/:slug/imports/:jobId`, `/w/:slug/activity`, `/w/:slug/settings/:section`. The slug routes; the server authorizes. Every workspace has a slug of its own, deleted ones included: a second business with the same name gets "-2", then "-3".
 
 **Settings**
 
