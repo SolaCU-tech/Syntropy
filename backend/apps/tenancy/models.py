@@ -65,11 +65,11 @@ class Workspace(models.Model):
     deleted_from_status = models.CharField(max_length=16, blank=True)
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["name", "created_at"]
         constraints = [
-            models.UniqueConstraint(
-                fields=["organization", "slug"], name="workspace_slug_unique_in_org"
-            ),
+            # The slug is the workspace's web address (/w/<slug>/home), so no two share one,
+            # not even a deleted one: it may be restored.
+            models.UniqueConstraint(fields=["slug"], name="workspace_slug_unique"),
             models.CheckConstraint(
                 condition=models.Q(status__in=["setup", "active", "archived"]),
                 name="workspace_status_valid",

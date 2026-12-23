@@ -121,11 +121,17 @@ function Sidebar({ base, onNavigate }: { base: string; onNavigate?: () => void }
   )
 }
 
+/** "23 Dec, 21:40": tells businesses with one name apart. */
+function started(value: string): string {
+  return new Date(value).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
 /** The business name opens a list of your businesses, plus "New business" (onboarding). */
 export function WorkspaceSwitcher({ current, name, onNavigate }: { current: string; name: string; onNavigate?: () => void }) {
   const { user } = useAuth()
   const workspaces = useWorkspaces(user?.id)
   const [open, setOpen] = useState(false)
+  const sameName = (n: string) => (workspaces.data ?? []).filter((w) => w.name.trim().toLowerCase() === n.trim().toLowerCase()).length > 1
   const close = () => {
     setOpen(false)
     onNavigate?.()
@@ -154,8 +160,11 @@ export function WorkspaceSwitcher({ current, name, onNavigate }: { current: stri
               aria-current={w.slug === current ? 'true' : undefined}
               className={cn('flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-accent', w.slug === current && 'font-medium')}
             >
-              <span className="truncate">{w.name}</span>
-              {w.status === 'setup' && <span className="text-xs text-text-muted">Setting up</span>}
+              <span className="min-w-0">
+                <span className="block truncate">{w.name}</span>
+                {sameName(w.name) && <span className="block text-xs text-text-muted">Started {started(w.created_at)}</span>}
+              </span>
+              {w.status === 'setup' && <span className="shrink-0 text-xs text-text-muted">Setting up</span>}
             </Link>
           ))}
           <RecentlyDeleted className="mt-1 border-t pt-1" onRestored={close} />
