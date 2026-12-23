@@ -98,7 +98,10 @@ def design_map(reference: dict[str, Any], actual: dict[str, Any]) -> DesignMap:
                 g["label"]
                 for t in same_sheet
                 for g in t.get("fields", [])
-                if column and _text(g.get("source_column") or "") == column
+                if column
+                and _text(g.get("source_column") or "") == column
+                # Numbers counted in one column's words are told apart by the word.
+                and _text(g.get("count_word") or "") == _text(f.get("count_word") or "")
             ]
             if found:
                 out.fields[(_text(ref["label"]), _text(f["label"]))] = found

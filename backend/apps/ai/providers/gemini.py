@@ -83,13 +83,20 @@ class GeminiProvider:
             },
         }
 
-    def generate_json(self, request: JsonRequest) -> JsonResponse:
+    def generate_json(self, request: JsonRequest, *, send_schema: bool = True) -> JsonResponse:
         url = f"{API_ROOT}/models/{self.model}:generateContent"
         started = time.monotonic()
+        body = self.build_body(request)
+        if not send_schema:
+            del body["generationConfig"]["responseJsonSchema"]
+            schema = json.dumps(request.schema, ensure_ascii=False)
+            body["systemInstruction"]["parts"].append(
+                {"text": f"Answer with one JSON object that fits this JSON Schema:\n{schema}"}
+            )
         try:
             response = self._client.post(
                 url,
-                json=self.build_body(request),
+                json=body,
                 headers={"x-goog-api-key": self._api_key, "Content-Type": "application/json"},
             )
         except httpx.TimeoutException as exc:
@@ -100,6 +107,10 @@ class GeminiProvider:
             ) from exc
         latency = int((time.monotonic() - started) * 1000)
 
+        if response.status_code == 400 and send_schema and _schema_refused(response):
+            # Gemini turns down a schema it finds too large ("too many states for serving"):
+            # ask with the schema written out instead. The answer is validated either way.
+            return self.generate_json(request, send_schema=False)
         if response.status_code == 429:
             message = _error_message(response)
             raise RateLimited(
@@ -149,6 +160,11 @@ class GeminiProvider:
             output_tokens=output_tokens,
             latency_ms=latency,
         )
+
+
+def _schema_refused(response: httpx.Response) -> bool:
+    message = _error_message(response).casefold()
+    return "schema" in message or "too many states" in message
 
 
 def _error_message(response: httpx.Response) -> str:

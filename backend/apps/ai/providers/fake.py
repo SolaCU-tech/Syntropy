@@ -16,6 +16,7 @@ DEFAULT_QA = {"verdict": "accept", "confidence": 0.95, "summary": "Looks right."
 # The read-only checks (ADR-34): by default the fake AI asks for none.
 NO_CHECKS = {"checks": [], "done": True}
 NO_EXPLANATIONS = {"explanations": []}
+NO_CODES = {"codes": []}
 
 
 class FakeProvider:
@@ -37,6 +38,7 @@ class FakeProvider:
                 "investigate": NO_CHECKS,
                 "qa_investigate": NO_CHECKS,
                 "explain": NO_EXPLANATIONS,
+                "codes": NO_CODES,
                 **responder,
             }
 

@@ -1,3 +1,4 @@
+import copy
 import json
 from decimal import Decimal
 
@@ -117,6 +118,21 @@ def test_gemini_errors(response, error, retryable):
     assert caught.value.retryable is retryable
 
 
+def test_gemini_is_asked_again_without_a_schema_it_turns_down():
+    message = "The specified schema produces a constraint that has too many states for serving."
+
+    def answer(request):
+        if "responseJsonSchema" in json.loads(request.content)["generationConfig"]:
+            return httpx.Response(400, json={"error": {"message": message}})
+        return httpx.Response(200, json=ok_body({"a": 1}))
+
+    provider, seen = gemini_with(answer)
+    assert provider.generate_json(REQUEST).data == {"a": 1}
+    assert len(seen) == 2
+    told = json.loads(seen[1].content)["systemInstruction"]["parts"]
+    assert json.dumps(REQUEST.schema) in told[-1]["text"]
+
+
 def test_gemini_needs_a_key():
     with pytest.raises(ProviderError):
         GeminiProvider(api_key="", model="m")
@@ -183,7 +199,13 @@ def test_budget_stops_calls(workspace, settings):
 @pytest.mark.parametrize("case", load_cases(), ids=lambda c: c["slug"])
 def test_gold_proposals_fit_the_published_schema(case):
     # What we send Gemini as the response schema accepts what a perfect answer looks like.
-    jsonschema.validate(case["gold_proposal"], PROPOSAL_JSON_SCHEMA)
+    # (The gold answers predate two answers it now insists on: the owner's requests, and a
+    # null for a field with no codes.)
+    answer = {"owner_requests": [], **copy.deepcopy(case["gold_proposal"])}
+    for table in answer["tables"]:
+        for f in table["fields"]:
+            f.setdefault("option_labels", None)
+    jsonschema.validate(answer, PROPOSAL_JSON_SCHEMA)
     Proposal.model_validate(case["gold_proposal"])
 
 
@@ -192,6 +214,7 @@ def test_qa_schema_accepts_a_report():
         "verdict": "flag",
         "confidence": 0.6,
         "summary": "Check the links.",
+        "against_owner": [],
         "issues": [
             {
                 "severity": "warning",

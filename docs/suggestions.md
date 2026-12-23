@@ -27,7 +27,7 @@ Each night at 01:15 UTC ("Nightly suggestions"), and when someone presses "Check
 | Text field used like a short list (2 to 12 values, 20+ records) | Make it a list of choices |
 | Text field holding another table's record names (80%+ match) | Make it a link; missing names are added when that table needs nothing else |
 | Notes that keep saying "Label: value" | A new field, filled from the notes |
-| Text that is only counts of a few kinds ("5 ripe 5 unripe", "2 large, 1 small"), each kind in 3+ records | A number field per kind, filled from those values; the text stays, other records are left empty |
+| Text that is only counts of a few kinds ("5 ripe 5 unripe", "2 large, 1 small"), each kind in 3+ records | A number field per kind, filled from those values ("all ripe" is the record's whole quantity); the text stays, records that don't say are left empty. Setup does this itself (spec s.7); this catches text typed in later |
 | Phrases that recur in notes (AI, weekly) | A new yes/no or number field, checked against the records first |
 | A text or choice field that is the same on every record linking to the same record (3+ linked records with 2+ each, 10+ values, none without a link) | Move it to the linked table (Phase 7) |
 

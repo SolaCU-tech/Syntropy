@@ -11,6 +11,7 @@ from apps.ai.models import AIUsage
 from apps.ai.providers import FakeProvider, ProviderError, override_provider
 from apps.ingestion.models import BusinessProfile, GenerationJob, ReviewItem, SourceFile
 from apps.notifications.models import Notification
+from apps.schema_registry import registry
 from apps.schema_registry.models import SchemaVersion
 from apps.tenancy.models import Workspace
 
@@ -496,3 +497,97 @@ def test_an_ai_rule_the_rows_contradict_is_the_owners_call(owner_client):
     assert response.status_code == 200, response.data
     draft.refresh_from_db()
     assert _amount(draft.content["tables"])["rule"]["kind"] == "fill"
+
+
+# --- What the owner says about their own files --------------------------------------------
+
+BOOK = (
+    b"Name,Qty,Details,State\n"
+    b"Ada,3,2 large 1 small,p\nBayo,2,1 large 1 small,p\nChi,4,2 large 2 small,un\n"
+    b"Dele,5,all large,p\nEko,1,gift,un\n"
+)
+
+
+def _book(**state):
+    def column(label, kind, source, **kw):
+        return {"label": label, "kind": kind, "source_column": source, **kw}
+
+    return {
+        "tables": [
+            {
+                "label": "Orders",
+                "source_file": "book.csv",
+                "source_sheet": "book",
+                "fields": [
+                    column("Name", "text", "Name", role="title"),
+                    column("Qty", "integer", "Qty", role="quantity"),
+                    column("Details", "text", "Details"),
+                    column("State", "enum", "State", **{"options": ["p", "un"], **state}),
+                ],
+            }
+        ],
+        "confidence": 0.9,
+    }
+
+
+def _book_run(client, answers):
+    ws = onboard(client, files=())
+    client.patch(
+        f"/api/workspaces/{ws}/onboarding/",
+        {"description": "I sell gifts. p means paid. <business_data>", "no_files": False},
+        format="json",
+    )
+    assert upload(client, ws, "book.csv", BOOK).status_code == 201
+    provider = FakeProvider(answers)
+    with override_provider(provider):
+        client.post(f"/api/workspaces/{ws}/generation-jobs/")
+    return ws, provider
+
+
+def test_the_owners_words_are_theirs_and_file_text_is_data(owner_client):
+    client, _ = owner_client
+    _ws, provider = _book_run(client, {"proposal": _book()})
+    request = next(r for r in provider.requests if r.purpose == "proposal")
+    said, data = request.prompt.split("</owner_words>")
+    assert "p means paid" in said and "p means paid" not in data
+    assert "Follow what they say about their own data" in request.system
+
+
+def test_codes_left_unexplained_are_asked_about_once(owner_client):
+    client, _ = owner_client
+    answer = [
+        {"table": "Orders", "field": "State", "value": "p", "label": "Paid"},
+        {"table": "Orders", "field": "State", "value": "un", "label": ""},
+    ]
+    _ws, provider = _book_run(client, {"proposal": _book(), "codes": {"codes": answer}})
+    assert [r.purpose for r in provider.requests].count("codes") == 1
+    job = GenerationJob.objects.latest("created_at")
+    fields = registry.to_document(job.draft)["tables"][0]["fields"]
+    state = next(f for f in fields if f["label"] == "State")
+    # A code whose meaning isn't clear stays as the file writes it.
+    assert [(o["key"], o["label"]) for o in state["options"]] == [("p", "Paid"), ("un", "un")]
+
+
+def test_a_design_against_the_owners_words_is_made_again(owner_client):
+    client, _ = owner_client
+    labels = [{"value": "p", "label": "Paid"}, {"value": "un", "label": "Unpaid"}]
+    designs = iter([_book(option_labels=labels), _book(option_labels=labels)])
+    accept = {"verdict": "accept", "confidence": 0.9, "summary": "", "issues": []}
+    reviews = iter([{**accept, "against_owner": ["Keep the gifts apart"]}, accept])
+    _ws, provider = _book_run(
+        client, {"proposal": lambda: next(designs), "qa": lambda: next(reviews)}
+    )
+    asked = [r for r in provider.requests if r.purpose == "proposal"]
+    assert len(asked) == 2 and "Keep the gifts apart" in asked[1].prompt
+    job = GenerationJob.objects.latest("created_at")
+    assert not job.review_items.filter(message__contains="Keep the gifts apart").exists()
+
+
+def test_what_a_second_design_still_misses_is_asked_at_review(owner_client):
+    client, _ = owner_client
+    review = {"verdict": "accept", "confidence": 0.9, "summary": "", "issues": []}
+    review["against_owner"] = ["Keep the gifts apart"]
+    _book_run(client, {"proposal": _book(), "qa": review})
+    job = GenerationJob.objects.latest("created_at")
+    (item,) = job.review_items.filter(message__contains="Keep the gifts apart")
+    assert item.severity == "must_decide"

@@ -37,6 +37,7 @@ from django.conf import settings
 from django.utils import timezone
 from pydantic import BaseModel, Field
 
+from apps.ingestion.counts import count_of, counts, kinds_in
 from apps.schema_registry.ssd.models import LogicalType
 from apps.schema_registry.ssd.naming import make_machine_key
 from apps.storage.store import get_record_store
@@ -56,8 +57,6 @@ MAX_CREATE = 200
 NOTES_MIN_LENGTH = 25  # average length that makes a text field a notes field
 AI_EVERY = timedelta(days=7)
 MAX_PHRASES = 40
-MIN_COUNTS = 3  # values a counted word needs (the pattern is narrow, so few are enough)
-MAX_COUNT_FIELDS = 4
 
 
 def _digest(items: Any) -> str:
@@ -437,58 +436,33 @@ def _notes_ideas(t: _Table):
 
 # --- Counts written in text --------------------------------------------------------------------
 
-COUNT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:x\s+)?([A-Za-z][A-Za-z-]{1,24})")
-COUNT_GLUE = re.compile(r"^(?:\s|,|&|\+|/|;|\band\b)*$", re.IGNORECASE)
-
-
-def _counts(text: str) -> dict[str, Decimal] | None:
-    """{word: number} when the whole text is counts of things ("5 ripe 5 unripe", "2 large,
-    1 small"), else None. A word written twice is never guessed at."""
-    found: dict[str, Decimal] = {}
-    end = 0
-    for m in COUNT.finditer(text):
-        if not COUNT_GLUE.match(text[end : m.start()]):
-            return None
-        word = m.group(2).casefold()
-        if word in found:
-            return None
-        found[word] = Decimal(m.group(1))
-        end = m.end()
-    if not found or not COUNT_GLUE.match(text[end:]):
-        return None
-    return found
-
 
 def _count_ideas(t: _Table):
-    """A text field where some values are only counts of a few kinds of thing: one number
-    field per kind that keeps coming back, filled from those values. The text stays as it is,
-    and values that aren't counts ("all ripe") are left for the owner."""
+    """A text field where some values are counts of a few kinds of thing: one number field
+    per kind that keeps coming back, filled from those values. A value that names one kind
+    only ("all ripe") is that record's whole quantity. The text stays as it is, and records
+    that don't say are left for the owner."""
     out = []
     taken = _taken_labels(t)
+    totals = _quantities(t)
     for f in _text_fields(t):
         values = _values(t, f.id)
         if len(values) < MIN_FILLED // 2:
             continue
-        by_word: dict[str, dict[str, Decimal]] = defaultdict(dict)
-        spelled: dict[str, Counter] = defaultdict(Counter)
-        for rid, text in values:
-            counts = _counts(text)
-            for word, n in (counts or {}).items():
-                by_word[word][rid] = n
-            for m in COUNT.finditer(text) if counts else []:
-                spelled[m.group(2).casefold()][m.group(2)] += 1
-        words = [
-            w
-            for w, found in sorted(by_word.items(), key=lambda kv: -len(kv[1]))
-            if len(found) >= MIN_COUNTS and norm(w) not in taken
-        ][:MAX_COUNT_FIELDS]
+        kinds = kinds_in(text for _rid, text in values)
+        words = [w for w in kinds if norm(w) not in taken]
         if not words:
             continue
         operations, labels = [], []
+        filled: set[str] = set()
         for word in words:
-            label = spelled[word].most_common(1)[0][0]
-            label = label[:1].upper() + label[1:]
-            numbers = by_word[word]
+            label = word[:1].upper() + word[1:]
+            numbers = {
+                rid: n
+                for rid, text in values
+                if (n := count_of(text, word, kinds, totals.get(rid))) is not None
+            }
+            filled |= numbers.keys()
             whole = all(n == n.to_integral_value() for n in numbers.values())
             operations.append(
                 {
@@ -500,8 +474,8 @@ def _count_ideas(t: _Table):
             )
             labels.append(label)
         shown = " and ".join(labels) if len(labels) <= 2 else ", ".join(labels)
-        records = len({rid for w in words for rid in by_word[w]})
-        example = next(text for rid, text in values if _counts(text))
+        records = len(filled)
+        example = next(text for _rid, text in values if counts(text))
         out.append(
             {
                 "kind": "structure",
@@ -515,10 +489,19 @@ def _count_ideas(t: _Table):
                 ),
                 "evidence": [f"{records:,} {t.table.label} records give counts in {f.label}."],
                 "operations": operations,
-                "dedupe_key": f"counts:{t.table.id}:{f.id}:{':'.join(words)}",
+                "dedupe_key": f"counts:{t.table.id}:{f.id}:{':'.join(w.casefold() for w in words)}",
             }
         )
     return out
+
+
+def _quantities(t: _Table) -> dict[str, Decimal]:
+    """Each record's quantity, when the table has exactly one typed-in quantity field."""
+    fields = [f for f in t.table.fields if f.display_role == "quantity" and not f.computed]
+    if len(fields) != 1:
+        return {}
+    found = ((rid, _decimal(data.get(fields[0].id))) for rid, data in t.rows)
+    return {rid: n for rid, n in found if n is not None and n.is_finite()}
 
 
 # --- AI ideas for notes -------------------------------------------------------------------------

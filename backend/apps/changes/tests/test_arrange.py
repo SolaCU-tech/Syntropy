@@ -220,9 +220,15 @@ def test_counts_written_in_words_become_number_fields(store, owner, workspace):
     assert {"Ripe", "Unripe", "Notes"} <= labels
 
 
-def test_counts_need_a_word_that_keeps_coming_back():
-    assert arrange._counts("5 ripe 5 unripe") == {"ripe": 5, "unripe": 5}
-    assert arrange._counts("2 large and 1 small") == {"large": 2, "small": 1}
-    assert arrange._counts("all ripe") is None
-    assert arrange._counts("jar. 6800") is None
-    assert arrange._counts("paid 7k each") is None
+def test_a_value_naming_one_kind_is_the_records_whole_quantity(store, workspace, make_sale):
+    """ "all ripe" on a quantity of 4 is 4 ripe and 0 unripe; other text is left empty."""
+    texts = ["1 ripe 1 unripe"] * 3 + ["all ripe", "ripe"] + ["jar. 6800"] * 7
+    made = [
+        make_sale(fld_sale_quantity=2 if i < 3 else 4, fld_sale_notes=t)
+        for i, t in enumerate(texts)
+    ]
+    idea = next(i for i in arrange.ideas(workspace) if i["source"] == "detector:counts")
+    ripe, unripe = (op["fill"] for op in idea["operations"])
+    ids = [str(r.id) for r in made[:5]]
+    assert ripe == dict(zip(ids, [1, 1, 1, 4, 4], strict=True))
+    assert unripe == dict(zip(ids, [1, 1, 1, 0, 0], strict=True))

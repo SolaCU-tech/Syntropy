@@ -144,3 +144,42 @@ def test_rows_the_design_set_aside_come_back_with_one_undo():
     assert item.source_row == 5 and "a note, not a sale" in item.message
     again = _map(built, sources, {item.fingerprint: {"choice": "undo"}})
     assert again.counts()[table] == 5
+
+
+def test_counts_in_words_are_read_into_each_record_and_again_from_a_later_file():
+    from apps.ai.proposal import Proposal, build_ssd
+    from apps.ingestion.imports import _count_mappings, suggest_columns
+    from apps.ingestion.pipeline import SourceInput, _source_sheet, map_and_collect
+
+    rows = [["Name", "Qty", "Sizes"], ["Ada", "3", "2 large 1 small"]]
+    rows += [["Bayo", "2", "1 large 1 small"], ["Chi", "4", "2 large 2 small"]]
+    rows += [["Dele", "5", "all large"], ["Eko", "1", "gift, 2k deposit"], ["Femi", "2", ""]]
+    sheet = split_sheet(_raw(rows))
+    fields = [
+        {"label": "Name", "kind": "text", "source_column": "Name", "role": "title"},
+        {"label": "Qty", "kind": "integer", "source_column": "Qty", "role": "quantity"},
+        {"label": "Notes", "kind": "text", "source_column": "Sizes"},
+    ]
+    table = {"label": "Orders", "source_file": "book.xlsx", "source_sheet": "Sheet1"}
+    built = build_ssd(
+        Proposal(tables=[{**table, "fields": fields}]),
+        [_source_sheet("book.xlsx", sheet)],
+        currency="NGN",
+    )
+    ssd, result = map_and_collect(built.document, built.plan, [SourceInput("book.xlsx", [sheet])])
+    orders = ssd.tables[0]
+    by_label = {f.label: f.id for f in orders.fields}
+    got = [
+        (r.values.get(by_label["Large"]), r.values.get(by_label["Small"]))
+        for r in result.tables[orders.id].records.values()
+    ]
+    assert got == [(2, 1), (1, 1), (2, 2), (5, 0), (None, None), (None, None)]
+    assert not [i for i in result.items if i.severity == "must_decide"]
+
+    # A later file: the column still fills Notes, and its words are read again.
+    columns = suggest_columns(ssd, orders, ["Name", "qty", "SIZES"])
+    assert columns["SIZES"] == by_label["Notes"]
+    later = split_sheet(_raw([["Name", "qty", "SIZES"], ["Gbenga", "2", "large"]]))
+    again = _count_mappings(ssd, orders, later, columns)
+    assert [(m.column, m.count.total_column) for m in again] == [("SIZES", "qty")] * 2
+    assert not _count_mappings(ssd, orders, later, {**columns, "x": by_label["Large"]})[1:]

@@ -65,6 +65,26 @@
      "role": null
     },
     {
+     "label": "Ripe",
+     "kind": "integer",
+     "source_column": "ORDER",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "count_word": "ripe",
+     "count_total_column": "NUMBER"
+    },
+    {
+     "label": "Unripe",
+     "kind": "integer",
+     "source_column": "ORDER",
+     "required": false,
+     "unique": false,
+     "role": null,
+     "count_word": "unripe",
+     "count_total_column": "NUMBER"
+    },
+    {
      "label": "Payment",
      "kind": "enum",
      "source_column": "Column 5",

@@ -24,12 +24,15 @@ from apps.ai.explain import (
 from apps.ai.formula_rules import apply_explanation
 from apps.ai.investigate import CHECK_PLAN_JSON_SCHEMA, CheckPlan, Investigator
 from apps.ai.prompts import (
+    CODES_SYSTEM,
     INVESTIGATE_SYSTEM,
     PROPOSAL_SYSTEM,
     QA_INVESTIGATE_SYSTEM,
     QA_SYSTEM,
     business_payload,
+    codes_prompt,
     design_summary,
+    follow_owner_prompt,
     investigate_prompt,
     proposal_again_prompt,
     proposal_prompt,
@@ -38,11 +41,15 @@ from apps.ai.prompts import (
     sheet_summary,
 )
 from apps.ai.proposal import (
+    CODES_JSON_SCHEMA,
     PROPOSAL_JSON_SCHEMA,
+    CodeLabels,
     Proposal,
     SourceSheet,
     build_ssd,
     missed_sheets,
+    unexplained_codes,
+    with_code_labels,
 )
 from apps.ai.providers import JsonRequest, ProviderError
 from apps.ai.qa import QA_JSON_SCHEMA, QAReport
@@ -181,7 +188,6 @@ def propose_and_check(
     business: BusinessInput, sources: list[SourceInput], sink: UsageSink
 ) -> Design:
     """Steps 3 to 5: proposal, SSD build and validation, independent QA."""
-    threshold = float(settings.AI_REVIEW_CONFIDENCE_THRESHOLD)
     payload = build_payload(business, sources)
     source_sheets = [
         _source_sheet(s.file, sheet) for s in sources for sheet in s.sheets if sheet.headers
@@ -192,9 +198,7 @@ def propose_and_check(
         JsonRequest(
             purpose="proposal",
             system=PROPOSAL_SYSTEM,
-            prompt=proposal_prompt(
-                {**payload, "investigation": investigation} if investigation else payload
-            ),
+            prompt=proposal_prompt(_with(payload, investigation)),
             schema=PROPOSAL_JSON_SCHEMA,
             max_output_tokens=settings.AI_MAX_OUTPUT_TOKENS,
         ),
@@ -207,7 +211,9 @@ def propose_and_check(
     # A separate list beside a main table may be left out without a reason: it is listed
     # under "What we assumed", but never worth another design call on its own.
     if any(m.part_of is None for m in missed):
-        again = _propose_again(payload, investigation, [m.sheet for m in missed], sink)
+        again = _propose_again(
+            proposal_again_prompt(_with(payload, investigation), [m.sheet for m in missed]), sink
+        )
         better = (
             again is not None
             and not again.abstain
@@ -216,7 +222,51 @@ def propose_and_check(
         )
         if better:
             proposal = again
-        missed = missed_sheets(proposal, source_sheets)
+    design, qa = _check_design(business, payload, proposal, investigation, source_sheets, sink)
+    if qa is None or not qa.against_owner:
+        return design
+    # The review found the design goes against what the owner said in their own words (a
+    # list they asked to leave out, a split they asked for): designed once more, told what it
+    # missed. The second design is kept when it follows them better.
+    try:
+        again = _propose_again(
+            follow_owner_prompt(_with(payload, investigation), qa.against_owner), sink
+        )
+        if again is None or again.abstain or not again.tables:
+            return design
+        second, second_qa = _check_design(
+            business, payload, again, investigation, source_sheets, sink
+        )
+    except ProviderError as exc:
+        # The first design stands, with what it missed asked about at review.
+        logger.warning("Second design not checked", extra={"error_code": exc.code})
+        return design
+    better = (
+        second.status == "ready"
+        and second_qa is not None
+        and len(second_qa.against_owner) < len(qa.against_owner)
+    )
+    return second if better or design.status != "ready" and second.status == "ready" else design
+
+
+def _with(payload: dict[str, Any], investigation: list[dict[str, Any]]) -> dict[str, Any]:
+    return {**payload, "investigation": investigation} if investigation else payload
+
+
+def _check_design(
+    business: BusinessInput,
+    payload: dict[str, Any],
+    proposal: Proposal,
+    investigation: list[dict[str, Any]],
+    source_sheets: list[SourceSheet],
+    sink: UsageSink,
+) -> tuple[Design, QAReport | None]:
+    """Steps 4 and 5 for one proposal: build and validate its SSD, then the independent QA
+    (None when the design didn't get that far)."""
+    threshold = float(settings.AI_REVIEW_CONFIDENCE_THRESHOLD)
+    if not proposal.abstain:
+        proposal = _label_codes(payload, proposal, source_sheets, sink)
+    missed = missed_sheets(proposal, source_sheets) if not proposal.abstain else []
     design = Design(
         status="ready",
         summary=proposal.business_summary,
@@ -227,7 +277,7 @@ def propose_and_check(
     if proposal.abstain or not proposal.tables:
         design.status = "needs_info"
         design.reason = proposal.abstain_reason or "The description and files weren't enough."
-        return design
+        return design, None
 
     built = build_ssd(proposal, source_sheets, currency=business.currency)
     # ADR-34 phase 6: rows a worked-out rule doesn't fit may share a reason (every cancelled
@@ -240,11 +290,13 @@ def propose_and_check(
     except SSDValidationError as exc:
         design.status = "needs_info"
         design.reason = f"The proposed design didn't pass our checks: {exc.errors[0]['message']}"
-        return design
+        return design, None
     design.document = built.document
     design.plan = built.plan
 
     summary = design_summary(built.document, built.plan)
+    if proposal.left_out_sheets:
+        summary["left_out_sheets"] = proposal.left_out_sheets
     # ADR-34 / ADR-05: the QA runs checks of its own. It sees the design and the fact sheet,
     # never the designer's checks or reasoning, so it can't simply agree with them.
     qa_checks = _qa_investigate(payload, summary, source_sheets, sink)
@@ -265,7 +317,7 @@ def propose_and_check(
     if qa.verdict == "reject":
         design.status = "needs_info"
         design.reason = qa.summary or "Our check found the design wouldn't work."
-        return design
+        return design, qa
 
     items: list[Item] = []
     for flag in built.flags:
@@ -369,6 +421,27 @@ def propose_and_check(
                 message=f"Not made into a table: {text}",
             )
         )
+    for text in qa.against_owner:
+        items.append(
+            Item(
+                fingerprint=_fp("qa_flag", "owner", text),
+                kind="qa_flag",
+                severity=MUST,
+                message=f"This may not match what you told us: {text}",
+                group_key="design",
+                choices=["accept"],
+                payload={"severity": "warning", "confidence": qa.confidence},
+            )
+        )
+    for text in proposal.owner_requests:
+        items.append(
+            Item(
+                fingerprint=_fp("ai_assumption", "owner", text),
+                kind="ai_assumption",
+                severity=ASSUMED,
+                message=f"You told us: {text}",
+            )
+        )
     for text in proposal.assumptions:
         items.append(
             Item(
@@ -379,19 +452,16 @@ def propose_and_check(
             )
         )
     design.base_items = items
-    return design
+    return design, qa
 
 
-def _propose_again(payload, investigation, missed: list[str], sink: UsageSink):
+def _propose_again(prompt: str, sink: UsageSink) -> Proposal | None:
     try:
         return ask_json(
             JsonRequest(
                 purpose="proposal",
                 system=PROPOSAL_SYSTEM,
-                prompt=proposal_again_prompt(
-                    {**payload, "investigation": investigation} if investigation else payload,
-                    missed,
-                ),
+                prompt=prompt,
                 schema=PROPOSAL_JSON_SCHEMA,
                 max_output_tokens=settings.AI_MAX_OUTPUT_TOKENS,
             ),
@@ -403,6 +473,34 @@ def _propose_again(payload, investigation, missed: list[str], sink: UsageSink):
             raise
         logger.warning("Second design skipped", extra={"error_code": exc.code})
         return None
+
+
+def _label_codes(
+    payload: dict[str, Any], proposal: Proposal, sheets: list[SourceSheet], sink: UsageSink
+) -> Proposal:
+    """Codes such as "p" and "un" that the design left without a plain label: asked about
+    once, with the owner's own words. A code whose meaning isn't clear stays as written."""
+    codes = unexplained_codes(proposal, sheets)
+    if not codes:
+        return proposal
+    try:
+        answer = ask_json(
+            JsonRequest(
+                purpose="codes",
+                system=CODES_SYSTEM,
+                prompt=codes_prompt(payload, codes),
+                schema=CODES_JSON_SCHEMA,
+                max_output_tokens=8192,
+            ),
+            CodeLabels,
+            sink,
+        )
+    except ProviderError as exc:
+        if exc.code == "budget_exceeded":
+            raise
+        logger.warning("Code labels skipped", extra={"error_code": exc.code})
+        return proposal
+    return with_code_labels(proposal, answer.codes)
 
 
 def _investigate(

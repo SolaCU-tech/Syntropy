@@ -572,6 +572,16 @@ class Relationship(_Model):
         return self
 
 
+class CountOf(_Model):
+    """How a number is read from words: how many ``word`` a cell such as "5 ripe 5 unripe"
+    or "all ripe" says there are (``apps.ingestion.counts``). ``kinds`` are the words the
+    column counts; ``total_column`` holds the row's whole quantity."""
+
+    word: Label
+    kinds: Annotated[list[Label], Field(min_length=1, max_length=20)]
+    total_column: Label | None = None
+
+
 class SourceMapping(_Model):
     """Links one column of an uploaded file to a field (spec section 8)."""
 
@@ -582,6 +592,8 @@ class SourceMapping(_Model):
     table: TableId
     field: FieldId
     transform: Transform = Transform.NONE
+    # Set when the field counts one kind of thing written in the column's text.
+    count: CountOf | None = None
 
 
 class SSD(_Model):

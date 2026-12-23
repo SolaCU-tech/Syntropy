@@ -63,17 +63,20 @@ def test_saved_live_runs_replay_clean(run):
     assert result.score["questions"] == 0
 
 
-def test_preorder_counts_in_words_become_a_suggestion():
-    """After setup, the Suggestions feed offers Ripe and Unripe as number fields from the
-    orders' details ("5 ripe 5 unripe"). Prices written in text ("jar. 6800", "Paid 7k
-    each", "2k deposit") mean different things on each row, so they stay text."""
+def test_preorder_comes_out_right_from_a_careless_design():
+    """The design Sola's run came back with on 23 December: plain choices ("Paid", "Unpaid")
+    beside the file's codes, and nothing said about ripe and unripe. The checks put both
+    right, so the workspace is the one the careful design gives, with nothing left for the
+    Suggestions feed to split."""
     from apps.changes import arrange
     from apps.tenancy.models import Workspace
 
-    result = journey(load_case("preorder"))
+    case = load_case("preorder")
+    orders = case.proposal["tables"][1]
+    orders["fields"] = [f for f in orders["fields"] if not f.get("count_word")]
+    payment = next(f for f in orders["fields"] if f["label"] == "Payment")
+    payment.update(options=["Paid", "Unpaid"], option_labels=None)
+    result = journey(case)
     assert not result.problems, result.summary()
     workspace = Workspace.objects.latest("created_at")
-    counts = [i for i in arrange.ideas(workspace) if i["source"] == "detector:counts"]
-    assert len(counts) == 1
-    added = [(op["field"]["label"], len(op["fill"])) for op in counts[0]["operations"]]
-    assert added == [("Ripe", 3), ("Unripe", 3)]
+    assert not [i for i in arrange.ideas(workspace) if i["source"] == "detector:counts"]
