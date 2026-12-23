@@ -1,5 +1,5 @@
-import { AlertTriangle, Camera, Check, CheckCircle2, FileSpreadsheet, Loader2, NotebookPen, Upload } from 'lucide-react'
-import { useRef } from 'react'
+import { AlertTriangle, Camera, Check, CheckCircle2, FileSpreadsheet, FolderOpen, Loader2, NotebookPen, Upload } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { isRunning, useAddImportFile, useImports, type ImportSummary } from '@/api/imports'
@@ -63,36 +63,81 @@ export function AddFileButton({ label = 'Add a file' }: { label?: string }) {
 }
 
 /** The button that adds a photo of a handwritten ledger page and opens its check screen. */
-export function AddLedgerButton({ label = 'Add a ledger photo' }: { label?: string }) {
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+/** At most this many photos in one go: each page is read twice by the AI. */
+export const MAX_LEDGER_PHOTOS = 30
+
+/** Photos of ledger pages: several at once or a whole folder, one page per photo. One photo
+ * opens its check screen; several are read in turn and listed for checking. */
+export function AddLedgerButton({ label = 'Add ledger photos' }: { label?: string }) {
   const { workspace } = useWorkspace()
   const add = useAddLedger(workspace.id)
   const toast = useToast()
   const navigate = useNavigate()
-  const input = useRef<HTMLInputElement>(null)
+  const files = useRef<HTMLInputElement>(null)
+  const folder = useRef<HTMLInputElement>(null)
+  const [sending, setSending] = useState<{ done: number; total: number } | null>(null)
+
+  const send = async (list: FileList | null) => {
+    const all = Array.from(list ?? [])
+    const photos = all.filter((f) => PHOTO_TYPES.includes(f.type)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    if (photos.length === 0) {
+      if (all.length > 0) toast('No photos there. Use JPEG, PNG or WebP pictures.')
+      return
+    }
+    if (photos.length > MAX_LEDGER_PHOTOS) {
+      toast(`You can add up to ${MAX_LEDGER_PHOTOS} photos at a time. Choose fewer and add the rest next.`)
+      return
+    }
+    const added: string[] = []
+    const problems: string[] = []
+    setSending({ done: 0, total: photos.length })
+    for (const file of photos) {
+      try {
+        const page = await add.mutateAsync({ file })
+        added.push(page.id)
+      } catch (err) {
+        problems.push(`${file.name}: ${errorMessage(err)}`)
+      }
+      setSending((s) => s && { ...s, done: s.done + 1 })
+    }
+    setSending(null)
+    problems.forEach((p) => toast(p))
+    if (photos.length === 1 && added.length === 1) {
+      navigate(`/w/${workspace.slug}/imports/ledgers/${added[0]}`)
+    } else if (added.length > 0) {
+      toast(`${added.length} ${added.length === 1 ? 'page' : 'pages'} added. They're being read; check each one when it's ready.`)
+    }
+  }
+
+  const input = (ref: typeof files, props: { folder?: boolean; label: string }) => (
+    <input
+      ref={ref}
+      type="file"
+      accept={PHOTO_TYPES.join(',')}
+      multiple
+      className="sr-only"
+      aria-label={props.label}
+      {...(props.folder ? { webkitdirectory: '' } : {})}
+      onChange={(e) => {
+        const list = e.target.files
+        void send(list).finally(() => {
+          e.target.value = ''
+        })
+      }}
+    />
+  )
+
   return (
     <>
-      <input
-        ref={input}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        capture="environment"
-        className="sr-only"
-        aria-label="Choose a photo of a ledger page"
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ''
-          if (!file) return
-          add.mutate(
-            { file },
-            {
-              onSuccess: (page) => navigate(`/w/${workspace.slug}/imports/ledgers/${page.id}`),
-              onError: (err) => toast(errorMessage(err)),
-            },
-          )
-        }}
-      />
-      <Button variant="outline" disabled={add.isPending} onClick={() => input.current?.click()}>
-        {add.isPending ? <Loader2 className="animate-spin" /> : <Camera />} {add.isPending ? 'Sending your photo…' : label}
+      {input(files, { label: 'Choose photos of ledger pages' })}
+      {input(folder, { folder: true, label: 'Choose a folder of ledger photos' })}
+      <Button variant="outline" disabled={sending !== null} onClick={() => files.current?.click()}>
+        {sending ? <Loader2 className="animate-spin" /> : <Camera />}{' '}
+        {sending ? `Sending photo ${Math.min(sending.done + 1, sending.total)} of ${sending.total}…` : label}
+      </Button>
+      <Button variant="ghost" disabled={sending !== null} onClick={() => folder.current?.click()}>
+        <FolderOpen /> Add a folder
       </Button>
     </>
   )

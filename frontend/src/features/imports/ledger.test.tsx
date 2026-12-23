@@ -97,7 +97,31 @@ describe('ledger photos', () => {
     renderAt(`/w/${workspace.slug}/imports`)
     expect(await screen.findByRole('link', { name: 'Monday page' })).toHaveAttribute('href', `/w/${workspace.slug}/imports/ledgers/lp-1`)
     expect(screen.getByText('Ready to check')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Add a ledger photo/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Add ledger photos/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Add a folder/ })).toBeInTheDocument()
+  })
+
+  it('adds several photos in one go, one page each, and skips files that are not photos', async () => {
+    let n = 0
+    const sent: string[] = []
+    mockApi({
+      [`GET ${base}/imports/`]: () => ({ imports: [], setup: null }),
+      [`GET ${base}/ledgers/`]: () => [],
+      [`POST ${base}/ledgers/`]: (init) => {
+        sent.push(((init!.body as FormData).get('image') as File).name)
+        n += 1
+        return { ...page({ id: `lp-${n}`, status: 'reading' }), reading: null }
+      },
+    })
+    renderAt(`/w/${workspace.slug}/imports`)
+    await screen.findByRole('button', { name: /Add ledger photos/ })
+    const photo = (name: string, type = 'image/jpeg') => new File(['x'], name, { type })
+    await userEvent.upload(
+      screen.getByLabelText('Choose a folder of ledger photos'),
+      [photo('page10.jpg'), photo('page2.jpg'), photo('notes.txt', 'text/plain'), photo('page1.png', 'image/png')],
+      { applyAccept: false },
+    )
+    await waitFor(() => expect(sent).toEqual(['page1.png', 'page2.jpg', 'page10.jpg']))
   })
 
   it('holds the import until flagged cells are checked, then opens the import', async () => {

@@ -261,9 +261,11 @@ function LedgerPhotos({ ws }: { ws: string }) {
         <Camera className="size-5 shrink-0 text-text-secondary" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="font-medium">Photo of a paper ledger</p>
-          <p className="text-sm text-text-secondary">One page at a time. You check what was read before it's used.</p>
+          <p className="text-sm text-text-secondary">One photo per page. Add several, or a folder of them. You check each page before it's used.</p>
         </div>
-        <AddLedgerButton label="Add a photo" />
+        <div className="flex flex-wrap gap-2">
+          <AddLedgerButton label="Add photos" />
+        </div>
       </div>
       {waiting.length > 0 && (
         <ul className="flex flex-col divide-y border-t">
