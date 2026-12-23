@@ -20,6 +20,7 @@ from apps.schema_registry.ssd import SSD, FieldDef, LogicalType, Table
 
 from . import cells
 from .cells import Certainty, DateOrder
+from .counts import count_of
 from .entities import duplicate_groups
 from .profiling import DataRow, SheetData
 
@@ -520,6 +521,27 @@ class _Mapper:
             if f is not None and idx is not None:
                 yield m, f, idx
 
+    @staticmethod
+    def counted(m, f: FieldDef, raw: str, row: DataRow, sheet: SheetData) -> str | int | None:
+        """The number a cell's words give for one kind ("5 ripe 5 unripe"). A cell that
+        doesn't say leaves the field empty: the text itself is kept in its own field."""
+        total_idx = sheet.column_index(m.count.total_column) if m.count.total_column else None
+        total = cells.parse_number(row.get(total_idx)) if total_idx is not None else None
+        number = count_of(
+            cells.clean_text(raw),
+            m.count.word,
+            list(m.count.kinds),
+            Decimal(total.value)
+            if total is not None and total.certainty == Certainty.CERTAIN
+            else None,
+        )
+        if number is None:
+            return None
+        if f.type == LogicalType.INTEGER:
+            return int(number) if number == number.to_integral_value() else None
+        parsed = cells.parse_number(str(number), scale=f.scale)
+        return parsed.value if parsed.certainty == Certainty.CERTAIN else None
+
     def map_rows(self, table: Table, key: SheetKey, sheet: SheetData) -> None:
         result = self.results[table.id]
         columns = list(self._columns(table, sheet))
@@ -545,6 +567,11 @@ class _Mapper:
                         self.deferred.append((table, f, raw, key, row, m.column, record))
                         continue
                     skip = self.link_value(table, f, raw, key, row, m.column, record) or skip
+                    continue
+                if m.count is not None:
+                    number = self.counted(m, f, raw, row, sheet)
+                    if number is not None:
+                        record.values[f.id] = number
                     continue
                 value, skip_row = self.cell_value(
                     table, f, raw, key, row, m.column, orders.get(f.id), record
@@ -726,7 +753,9 @@ class _Mapper:
             record.source_rows.extend(r.number for r in rows)
             first = groups[target][0] if target in groups else rows[0]
             for m, f, idx in columns:
-                if f.id == title.id or f.id in record.values or f.id in record.links:
+                if m.count is not None or f.id == title.id:
+                    continue
+                if f.id in record.values or f.id in record.links:
                     continue
                 if f.type == LogicalType.REFERENCE:
                     # A receipt's customer: matched like any link, from its first row.
@@ -811,7 +840,7 @@ class _Mapper:
                 }
             )
             for m, f, idx in self._columns(table, sheet):
-                if f.type != LogicalType.DECIMAL or f.currency is None:
+                if m.count is not None or f.type != LogicalType.DECIMAL or f.currency is None:
                     continue
                 if f.rule is not None:
                     # Worked out by its rule (ADR-32): filled in or live, not the file's own

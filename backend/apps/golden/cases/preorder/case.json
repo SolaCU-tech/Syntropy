@@ -4,7 +4,7 @@
  "business": {
   "name": "OtessChips",
   "business_type": "restaurant",
-  "description": "I sell plantain chips to students on campus by preorder. People order ripe or unripe chips (or a mix), some buy a jar. I note their room, how many packs, and p for paid or un for unpaid.",
+  "description": "I sell plantain chips to students on campus by preorder. People order ripe or unripe chips (or a mix), some buy a jar. I note their room, how many packs, and p for paid or un for unpaid. The short list on the right is separate from the preorders, leave it out.",
   "quick_facts": [],
   "currency": "NGN"
  },

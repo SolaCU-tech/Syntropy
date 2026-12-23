@@ -4383,6 +4383,40 @@ components:
       - filled
       - name
       - samples
+    CountOf:
+      additionalProperties: false
+      description: |-
+        How a number is read from words: how many ``word`` a cell such as "5 ripe 5 unripe"
+        or "all ripe" says there are (``apps.ingestion.counts``). ``kinds`` are the words the
+        column counts; ``total_column`` holds the row's whole quantity.
+      properties:
+        word:
+          maxLength: 120
+          minLength: 1
+          title: Word
+          type: string
+        kinds:
+          items:
+            maxLength: 120
+            minLength: 1
+            type: string
+          maxItems: 20
+          minItems: 1
+          title: Kinds
+          type: array
+        total_column:
+          anyOf:
+          - maxLength: 120
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Total Column
+      required:
+      - word
+      - kinds
+      title: CountOf
+      type: object
     CurrencyEnum:
       enum:
       - NGN
@@ -7709,6 +7743,11 @@ components:
         transform:
           $ref: '#/components/schemas/Transform'
           default: none
+        count:
+          anyOf:
+          - $ref: '#/components/schemas/CountOf'
+          - type: 'null'
+          default: null
       required:
       - id
       - source_file

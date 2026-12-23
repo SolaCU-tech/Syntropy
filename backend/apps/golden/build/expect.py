@@ -43,7 +43,8 @@ def table_values(table: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
         k = str(plain(k)).strip()
         values = {}
         for f in table["fields"]:
-            col = f.get("source_column") or f["label"]
+            # A number counted in a column's words has an answer of its own, by its label.
+            col = f["label"] if f.get("count_word") else f.get("source_column") or f["label"]
             if col not in row:
                 continue
             values[f["label"]] = plain(row.get(col))

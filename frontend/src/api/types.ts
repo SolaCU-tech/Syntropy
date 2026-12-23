@@ -1999,6 +1999,23 @@ export interface components {
             samples: string[];
         };
         /**
+         * CountOf
+         * @description How a number is read from words: how many ``word`` a cell such as "5 ripe 5 unripe"
+         *     or "all ripe" says there are (``apps.ingestion.counts``). ``kinds`` are the words the
+         *     column counts; ``total_column`` holds the row's whole quantity.
+         */
+        CountOf: {
+            /** Word */
+            word: string;
+            /** Kinds */
+            kinds: string[];
+            /**
+             * Total Column
+             * @default null
+             */
+            total_column: string | null;
+        };
+        /**
          * @description * `NGN` - NGN
          *     * `GHS` - GHS
          *     * `KES` - KES
@@ -3496,6 +3513,8 @@ export interface components {
             field: string;
             /** @default none */
             transform: components["schemas"]["Transform"];
+            /** @default null */
+            count: components["schemas"]["CountOf"] | null;
         };
         Stage: {
             key: string;

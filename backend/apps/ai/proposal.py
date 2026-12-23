@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from apps.ingestion import cells
+from apps.ingestion.counts import counts, kinds_in, only_kind, same_kind
 from apps.schema_registry.record_numbers import add_record_number, needs_record_number
 from apps.schema_registry.ssd import make_machine_key, new_id
 from apps.schema_registry.ssd.models import MAX_ENUM_OPTIONS
@@ -62,6 +63,10 @@ class ProposedField(_Lenient):
     worked_out: LongText | None = None
     # Plain labels for an enum's codes ("p" -> "Paid"), when the business makes them clear.
     option_labels: Annotated[list[OptionLabel], Field(max_length=100)] | None = None
+    # A number read from words in source_column: how many ``count_word`` a cell such as
+    # "5 ripe 5 unripe" says; "all ripe" is the whole of ``count_total_column``.
+    count_word: ShortText | None = None
+    count_total_column: ShortText | None = None
 
 
 class ProposedTable(_Lenient):
@@ -83,6 +88,8 @@ class Proposal(_Lenient):
     abstain: bool = False
     abstain_reason: LongText | None = None
     business_summary: LongText = ""
+    # What the owner asked for in their own words, and how the design follows it.
+    owner_requests: Annotated[list[LongText], Field(max_length=20)] = []
     tables: Annotated[list[ProposedTable], Field(max_length=30)] = []
     assumptions: Annotated[list[LongText], Field(max_length=30)] = []
     # Sheets with rows that are deliberately not tables ("Summary: totals of the other
@@ -137,6 +144,20 @@ _FIELD_SCHEMA = {
                 "in the file and its plain label.",
             }
         ),
+        "count_word": _nullable(
+            {
+                **_TEXT,
+                "description": "Only for a number read from words in source_column: the word "
+                "counted, e.g. 'large' where cells say '2 large 1 small'.",
+            }
+        ),
+        "count_total_column": _nullable(
+            {
+                **_TEXT,
+                "description": "With count_word: the column holding the row's whole quantity, "
+                "used where a cell only says 'all large'.",
+            }
+        ),
         "worked_out": _nullable(
             {
                 **_TEXT,
@@ -146,7 +167,16 @@ _FIELD_SCHEMA = {
             }
         ),
     },
-    "required": ["label", "kind", "source_column", "required", "unique", "role"],
+    # option_labels is required (null when there are none), so codes are never passed over.
+    "required": [
+        "label",
+        "kind",
+        "source_column",
+        "required",
+        "unique",
+        "role",
+        "option_labels",
+    ],
 }
 PROPOSAL_JSON_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -160,6 +190,12 @@ PROPOSAL_JSON_SCHEMA: dict[str, Any] = {
         "business_summary": {
             **_TEXT,
             "description": "One sentence: how you understood the business.",
+        },
+        "owner_requests": {
+            "type": "array",
+            "items": _TEXT,
+            "description": "Each thing <owner_words> asks for or explains about the files, "
+            "and how the design follows it; [] when there is none.",
         },
         "tables": {
             "type": "array",
@@ -206,6 +242,7 @@ PROPOSAL_JSON_SCHEMA: dict[str, Any] = {
     "required": [
         "abstain",
         "business_summary",
+        "owner_requests",
         "tables",
         "assumptions",
         "left_out_sheets",
@@ -325,6 +362,8 @@ class _Builder:
         self.flags: list[dict[str, Any]] = []
         # Rules the AI proposed for fields (ADR-32): (table, field, sheet, column, formula).
         self.ai_rules: list[tuple[str, str, str, str, str]] = []
+        # The kinds counted in a column's words: (file, sheet, column) -> words.
+        self._counted: dict[tuple[str, str, str], list[str]] = {}
 
     def _find_source(self, table: ProposedTable) -> SourceSheet | None:
         if table.source_file is None and table.source_sheet is None:
@@ -400,6 +439,142 @@ class _Builder:
                 )
         self.proposal = self.proposal.model_copy(update={"tables": tables + added})
 
+    def _read_counts(self) -> None:
+        """Numbers written in words ("5 ripe 5 unripe", "all ripe"), in any business: each
+        kind the column counts becomes a number field, read from the words by trusted code.
+        The AI names the kinds (``count_word``); this checks its answer against the file, and
+        adds the fields itself when the column plainly counts the same kinds again and again
+        and the design missed it. The text stays in a field of its own, since it can say more
+        ("jar. 2k deposit"). Listed under "What we assumed"."""
+        tables = []
+        for ptable in self.proposal.tables:
+            source = self._find_source_quietly(ptable)
+            tables.append(ptable if source is None else self._counts_of(ptable, source))
+        self.proposal = self.proposal.model_copy(update={"tables": tables})
+
+    def _counts_of(self, ptable: ProposedTable, source: SourceSheet) -> ProposedTable:
+        headers = {_norm(h): h for h in source.headers}
+        fields = list(ptable.fields)
+
+        def column_of(f: ProposedField) -> str | None:
+            return headers.get(_norm(f.source_column)) if f.source_column else None
+
+        def is_number(column: str) -> bool:
+            values = _column_values(source, column)
+            read = [cells.parse_number(v).certainty != cells.Certainty.UNREADABLE for v in values]
+            return bool(values) and sum(read) * 2 >= len(read)
+
+        for column in source.headers:
+            here = [f for f in fields if column_of(f) == column]
+            if not here or is_number(column):
+                # A real column of numbers, or one the table doesn't read.
+                fields = [
+                    f.model_copy(update={"count_word": None}) if f in here else f for f in fields
+                ]
+                continue
+            values = _column_values(source, column)
+            common = [] if ptable.one_record_per != "row" else kinds_in(values)
+
+            def word_for(f: ProposedField, common=common) -> str | None:
+                if f.kind not in ("integer", "decimal"):
+                    return None
+                # A number field on a column of words can only be a count of one of them.
+                return f.count_word or next((k for k in common if same_kind(k, f.label)), None)
+
+            asked = {id(f): w for f in here if (w := word_for(f))}
+            kinds = list(dict.fromkeys(asked.values()))
+            kinds += [k for k in common if not any(same_kind(k, w) for w in kinds)]
+            said = [
+                k
+                for k in kinds
+                if ptable.one_record_per == "row"
+                and any(
+                    any(same_kind(k, w) for w in counts(v) or {}) or only_kind(v, [k])
+                    for v in values
+                )
+            ]
+            dropped = [f for f in here if id(f) in asked and asked[id(f)] not in said]
+            named = {_norm(f.label) for f in fields}
+            missing = [
+                k
+                for k in common
+                if len(common) >= 2
+                and not any(same_kind(k, w) for w in asked.values())
+                and _norm(k) not in named
+            ]
+            if not asked and not missing:
+                continue
+            total = next(
+                (
+                    c
+                    for f in here
+                    if id(f) in asked
+                    and (c := headers.get(_norm(f.count_total_column)))
+                    and is_number(c)
+                ),
+                None,
+            ) or next(
+                (
+                    c
+                    for f in fields
+                    if f.role == "quantity" and (c := column_of(f)) and c != column and is_number(c)
+                ),
+                None,
+            )
+            whole = all(
+                n == n.to_integral_value() for v in values for n in (counts(v) or {}).values()
+            )
+            plain = {"required": False, "unique": False, "role": None, "worked_out": None}
+            plain |= {"count_total_column": total, "kind": "integer" if whole else "decimal"}
+            out, labels = [], []
+            for f in fields:
+                if f in dropped:
+                    continue
+                if id(f) in asked:
+                    f = f.model_copy(update={**plain, "count_word": asked[id(f)]})
+                    labels.append(f.label)
+                elif f in here and f.count_word:
+                    f = f.model_copy(update={"count_word": None})  # not a number field
+                out.append(f)
+            for k in missing:
+                label = k[:1].upper() + k[1:]
+                out.append(ProposedField(label=label, source_column=column, count_word=k, **plain))
+                labels.append(label)
+            if not labels:
+                fields = out
+                continue
+            if not any(column_of(f) == column and not f.count_word for f in out):
+                label = column if _norm(column) not in {_norm(f.label) for f in out} else "Details"
+                out.append(ProposedField(label=label, kind="text", source_column=column))
+            self._counted[(source.file, source.sheet, _norm(column))] = said or kinds
+            example = next((v for v in values if counts(v)), values[0])
+            self.assumptions.append(
+                {
+                    "kind": "counts_in_words",
+                    "table": ptable.label,
+                    "field": labels[0],
+                    "message": f"Read {' and '.join(labels)} as numbers from '{column}' (like "
+                    f"“{cells.clean_text(example)[:60]}”)"
+                    + (f", with '{total}' where it names only one" if total else "")
+                    + ". Rows that don't say are left empty.",
+                }
+            )
+            fields = out
+        return ptable.model_copy(update={"fields": fields})
+
+    def _count(self, pfield: ProposedField, source: SourceSheet) -> dict[str, Any] | None:
+        """The read plan of a number counted in words, for its source mapping."""
+        if not pfield.count_word:
+            return None
+        kinds = self._counted.get((source.file, source.sheet, _norm(pfield.source_column)))
+        if not kinds:
+            return None
+        return {
+            "word": pfield.count_word,
+            "kinds": kinds,
+            **({"total_column": pfield.count_total_column} if pfield.count_total_column else {}),
+        }
+
     def _find_source_quietly(self, table: ProposedTable) -> SourceSheet | None:
         flags = list(self.flags)
         try:
@@ -409,6 +584,7 @@ class _Builder:
 
     def build(self) -> BuildResult:
         self._keep_every_row()
+        self._read_counts()
         tables_doc: list[dict[str, Any]] = []
         plan: dict[str, dict[str, Any]] = {}
         table_keys: set[str] = set()
@@ -465,6 +641,7 @@ class _Builder:
                             "table": tdoc["id"],
                             "field": fdoc["id"],
                             "transform": _TRANSFORMS[pfield.kind],
+                            **({"count": count} if (count := self._count(pfield, source)) else {}),
                         }
                     )
             if not tdoc["fields"]:
@@ -652,7 +829,7 @@ class _Builder:
             "_source_column": column,
             "_worked_out": pfield.worked_out,
         }
-        if column and _norm(column) != _norm(pfield.label):
+        if column and _norm(column) != _norm(pfield.label) and not pfield.count_word:
             self.assumptions.append(
                 {
                     "kind": "label_cleanup",
@@ -673,10 +850,23 @@ class _Builder:
                 }
             )
         labels: list[str] = []
+        codes: list[OptionLabel] = []
         if kind == "enum":
             labels = list(pfield.options or [])
             if column and source is not None:
-                labels, added = complete_options(labels, _column_values(source, column))
+                values = _column_values(source, column)
+                codes = plain_codes(labels, pfield.option_labels or [], values)
+                # A plain label is what its code is shown as, never a second choice beside it.
+                plain = {cells.normalize_key(c.label) for c in codes}
+                labels = [o for o in labels if cells.normalize_key(o) not in plain]
+            else:
+                codes = list(pfield.option_labels or [])
+            if column and source is not None:
+                known = {cells.normalize_key(c.value) for c in codes}
+                labels, added = complete_options(labels, values)
+                # The file's own "Paid" beside its "p" reads in through the label.
+                labels = [o for o in labels if cells.normalize_key(o) not in plain]
+                added = [a for a in added if cells.normalize_key(a) not in known | plain]
                 if len(labels) > MAX_ENUM_OPTIONS:
                     # Too many different values for a list of choices: it's free text.
                     labels = []
@@ -723,7 +913,7 @@ class _Builder:
                 okey = make_machine_key(label, seen)
                 seen.add(okey)
                 options.append({"key": okey, "label": label})
-            self._label_codes(ptable, pfield, options)
+            self._label_codes(ptable, pfield, options, codes)
             fdoc.update(type="enum", options=options)
         else:
             fdoc["type"] = kind
@@ -764,7 +954,7 @@ class _Builder:
             fdoc["display_role"] = "date"
             used_roles.add("date")
 
-        if column and kind not in ("text", "link"):
+        if column and kind not in ("text", "link") and not pfield.count_word:
             self.assumptions.append(
                 {
                     "kind": "type_choice",
@@ -810,17 +1000,21 @@ class _Builder:
             )
 
     def _label_codes(
-        self, ptable: ProposedTable, pfield: ProposedField, options: list[dict[str, str]]
+        self,
+        ptable: ProposedTable,
+        pfield: ProposedField,
+        options: list[dict[str, str]],
+        codes: list[OptionLabel],
     ) -> None:
         """The AI's plain labels for coded choices ("p" shown as "Paid"), checked: each code
         must be one of the choices (so it is in the file or the design), keep reading in as
         written, and no two choices may end up with the same label."""
-        if not pfield.option_labels:
+        if not codes:
             return
         by_value = {cells.normalize_key(o["label"]): o for o in options}
         taken = {cells.normalize_key(o["label"]) for o in options}
         done = []
-        for item in pfield.option_labels:
+        for item in codes:
             option = by_value.get(cells.normalize_key(item.value))
             label = cells.clean_text(item.label)
             if (
@@ -1085,6 +1279,128 @@ def build_ssd(proposal: Proposal, sources: list[SourceSheet], *, currency: str) 
 
 
 # --- Choice lists (enums) checked against the file ------------------------------------------
+
+MAX_CODE_LENGTH = 3
+
+
+def is_code(value: str) -> bool:
+    """A value too short to say what it means on its own: "p", "un", "N/A"."""
+    letters = [c for c in value if c.isalpha()]
+    return 0 < len(letters) <= MAX_CODE_LENGTH and not any(c.isdigit() for c in value)
+
+
+def plain_codes(
+    options: list[str], option_labels: list[OptionLabel], values: list[str]
+) -> list[OptionLabel]:
+    """The plain label of each code the file uses. The AI pairs them (option_labels), either
+    way round. When it only listed plain choices the file never uses ("Paid", "Unpaid") next
+    to codes it left unexplained ("p", "un"), a code goes with the one choice it starts."""
+    key = cells.normalize_key
+    in_file = {key(v): cells.clean_text(v) for v in values}
+    pairs: dict[str, OptionLabel] = {}
+    for item in option_labels:
+        value, label = key(item.value), key(item.label)
+        if value not in in_file and label in in_file and len(label) < len(value):
+            item = OptionLabel(value=item.label, label=item.value[:40])
+            value, label = label, value
+        if value != label:
+            pairs.setdefault(value, item)
+    taken = {key(p.label) for p in pairs.values()}
+    unused = [o for o in options if key(o) not in in_file and key(o) not in taken]
+    codes = [k for k, shown in in_file.items() if is_code(shown) and k not in pairs]
+    starts = {c: [o for o in unused if key(o).startswith(c) and key(o) != c] for c in codes}
+    for code, found in starts.items():
+        rivals = [c for c in codes if c != code and found and found[0] in starts[c]]
+        if len(found) == 1 and not rivals and len(found[0]) <= 40:
+            pairs[code] = OptionLabel(value=in_file[code], label=found[0])
+    return list(pairs.values())
+
+
+def unexplained_codes(proposal: Proposal, sources: list[SourceSheet]) -> list[dict[str, Any]]:
+    """Choice fields whose codes the design left without a plain label."""
+    builder = _Builder(proposal, sources, "")
+    out = []
+    for table in proposal.tables:
+        source = builder._find_source_quietly(table)
+        if source is None:
+            continue
+        for f in table.fields:
+            column = next((h for h in source.headers if _norm(h) == _norm(f.source_column)), None)
+            if f.kind != "enum" or column is None:
+                continue
+            values = _column_values(source, column)
+            done = {
+                cells.normalize_key(c.value)
+                for c in plain_codes(f.options or [], f.option_labels or [], values)
+            }
+            left = {
+                cells.normalize_key(v): cells.clean_text(v)
+                for v in values
+                if is_code(cells.clean_text(v)) and cells.normalize_key(v) not in done
+            }
+            if left:
+                out.append(
+                    {
+                        "table": table.label,
+                        "field": f.label,
+                        "column": column,
+                        "codes": sorted(left.values())[:MAX_ENUM_OPTIONS],
+                        "choices": list(f.options or []),
+                    }
+                )
+    return out
+
+
+def with_code_labels(proposal: Proposal, answers: list["CodeLabel"]) -> Proposal:
+    """The design with the plain labels the AI gave when asked again about its codes."""
+    by_field: dict[tuple[str, str], list[OptionLabel]] = {}
+    for a in answers:
+        if a.label and a.value:
+            by_field.setdefault((_norm(a.table), _norm(a.field)), []).append(
+                OptionLabel(value=a.value, label=a.label)
+            )
+    tables = [
+        t.model_copy(
+            update={
+                "fields": [
+                    f.model_copy(update={"option_labels": [*(f.option_labels or []), *extra]})
+                    if (extra := by_field.get((_norm(t.label), _norm(f.label))))
+                    else f
+                    for f in t.fields
+                ]
+            }
+        )
+        for t in proposal.tables
+    ]
+    return proposal.model_copy(update={"tables": tables})
+
+
+class CodeLabel(_Lenient):
+    table: ShortText
+    field: ShortText
+    value: ShortText
+    # Empty when nothing the owner said or wrote makes the code's meaning clear.
+    label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+
+
+class CodeLabels(_Lenient):
+    codes: Annotated[list[CodeLabel], Field(max_length=300)] = []
+
+
+CODES_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "codes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"table": _TEXT, "field": _TEXT, "value": _TEXT, "label": _TEXT},
+                "required": ["table", "field", "value", "label"],
+            },
+        }
+    },
+    "required": ["codes"],
+}
 
 _LOOSE = re.compile(r"[^a-z0-9]+")
 

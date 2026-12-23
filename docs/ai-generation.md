@@ -34,9 +34,11 @@ When rows of the file disagree with a rule the AI proposed, one more call shows 
 (and some that agree) and lets it write a corrected rule with a reason (ADR-34,
 `apps/ai/explain.py`). Code keeps the rule only if every row then agrees and its conditions
 are on columns of a few kinds; `AI_EXPLAIN_MISMATCHES=false` turns this off.
-Never whole files. Data sits
-inside `<business_data>` tags and the prompts tell the model to treat it as data, never as
-instructions (prompt-injection defence, tested in `apps/ingestion/tests/test_api.py`).
+Never whole files. Text from
+the files sits inside `<business_data>` tags and the prompts tell the model to treat it as
+data, never as instructions (prompt-injection defence, tested in
+`apps/ingestion/tests/test_api.py`). The owner's description and quick facts sit apart in
+`<owner_words>`, and the design follows what they say about their own files.
 
 **No sheet or row is lost silently.** Every sheet that holds records becomes a table, or the
 design lists it in `left_out_sheets` with a reason (a summary or notes sheet). When a design

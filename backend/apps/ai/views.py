@@ -21,6 +21,7 @@ from .models import AIUsage
 LABELS = {
     "proposal": "Designing your tables",
     "qa": "Checking the design",
+    "codes": "Reading short codes",
     "ask": "Ask",
     "insight_phrasing": "Insight wording",
     "anomaly_review": "Unusual days",

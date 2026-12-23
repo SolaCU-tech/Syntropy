@@ -719,6 +719,8 @@ def _apply_structure(job: GenerationJob, operations: list[dict[str, Any]]) -> No
                 for m in document.get("source_mappings", []):
                     if m["field"] == f["id"]:
                         m["transform"] = _TRANSFORM_FOR.get(op.get("type"), "trim")
+                        if op.get("type") not in ("integer", "decimal"):
+                            m.pop("count", None)  # no longer a count read from words
         elif kind in ("drop_rule", "set_rule"):
             found = fields.get(op.get("field_id"))
             if found is None:

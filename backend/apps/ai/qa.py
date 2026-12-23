@@ -32,6 +32,8 @@ class QAReport(BaseModel):
     confidence: Annotated[float, Field(ge=0, le=1)]
     summary: Text = ""
     issues: Annotated[list[QAIssue], Field(max_length=50)] = []
+    # What the owner asked for in their own words that the design goes against.
+    against_owner: Annotated[list[Text], Field(max_length=10)] = []
 
 
 QA_JSON_SCHEMA = {
@@ -40,6 +42,12 @@ QA_JSON_SCHEMA = {
         "verdict": {"type": "string", "enum": ["accept", "flag", "reject"]},
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
         "summary": {"type": "string"},
+        "against_owner": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Each thing <owner_words> asks for that the design does not do or "
+            "goes against; [] when it follows them all.",
+        },
         "issues": {
             "type": "array",
             "items": {
@@ -60,5 +68,5 @@ QA_JSON_SCHEMA = {
             },
         },
     },
-    "required": ["verdict", "confidence", "summary", "issues"],
+    "required": ["verdict", "confidence", "summary", "against_owner", "issues"],
 }

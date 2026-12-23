@@ -115,7 +115,9 @@ def suggest_columns(ssd: SSD, table: Table, headers: list[str]) -> dict[str, str
     """Which column fills which field: the column names the workspace was built from first,
     then the field's label or key. Each field is filled by one column at most."""
     known = {
-        cells.normalize_key(m.column): m.field for m in ssd.source_mappings if m.table == table.id
+        cells.normalize_key(m.column): m.field
+        for m in ssd.source_mappings
+        if m.table == table.id and m.count is None
     }
     fields = importable_fields(table)
     out: dict[str, str] = {}
@@ -246,6 +248,25 @@ def missing_required(table: Table, columns: dict[str, str]) -> list[str]:
     ]
 
 
+def _count_mappings(
+    ssd: SSD, table: Table, sheet: SheetData, columns: dict[str, str]
+) -> list[SourceMapping]:
+    """Numbers read from a text column's words at setup ("5 ripe 5 unripe") are read the
+    same way from a later file with that column, unless one of its columns fills them."""
+    headers = {cells.normalize_key(h): h for h in sheet.headers}
+    out = []
+    for m in ssd.source_mappings:
+        if m.table != table.id or m.count is None or m.field in columns.values():
+            continue
+        column = headers.get(cells.normalize_key(m.column))
+        if column is None or table.field_by_id(m.field) is None:
+            continue
+        total = headers.get(cells.normalize_key(m.count.total_column or ""))
+        count = m.count.model_copy(update={"total_column": total})
+        out.append(m.model_copy(update={"column": column, "count": count}))
+    return out
+
+
 class _Run:
     """One mapping run for an import: the result plus what the import adds on top."""
 
@@ -264,6 +285,7 @@ class _Run:
             for i, (column, fid) in enumerate(imp.columns.items())
             if table.field_by_id(fid) is not None
         ]
+        mappings += _count_mappings(ssd, table, sheet, imp.columns)
         mapped_ssd = ssd.model_copy(update={"source_mappings": mappings})
         plan = {
             table.id: {

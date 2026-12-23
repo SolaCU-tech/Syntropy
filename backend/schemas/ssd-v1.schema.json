@@ -42,6 +42,49 @@
       "title": "Cardinality",
       "type": "string"
     },
+    "CountOf": {
+      "additionalProperties": false,
+      "description": "How a number is read from words: how many ``word`` a cell such as \"5 ripe 5 unripe\"\nor \"all ripe\" says there are (``apps.ingestion.counts``). ``kinds`` are the words the\ncolumn counts; ``total_column`` holds the row's whole quantity.",
+      "properties": {
+        "kinds": {
+          "items": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Kinds",
+          "type": "array"
+        },
+        "total_column": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Column"
+        },
+        "word": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Word",
+          "type": "string"
+        }
+      },
+      "required": [
+        "word",
+        "kinds"
+      ],
+      "title": "CountOf",
+      "type": "object"
+    },
     "DeletePolicy": {
       "enum": [
         "restrict",
@@ -677,6 +720,17 @@
           "minLength": 1,
           "title": "Column",
           "type": "string"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CountOf"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "field": {
           "pattern": "^fld_[a-z0-9_]{3,48}$",

@@ -8,7 +8,7 @@ words explain the codes.
 
 What the case checks is the reading of the file, not perfection: the =SUM rows are totals,
 never orders; the side list is a list of its own, never columns of the orders; the codes
-show as Paid and Unpaid; the orders get record numbers as their names (nothing else tells
+show as Paid and Unpaid; "5 ripe 5 unripe" and "all ripe" are read as numbers of each; the orders get record numbers as their names (nothing else tells
 them apart); and no stock report is made from a table of orders. The recorded design is
 what a design that follows the prompt's rules returns (written by hand, then replayed).
 
@@ -23,6 +23,8 @@ FILE = "PREORDER.xlsx"
 SHEET = "Sheet1"
 TOTALS_ROWS = (18, 40)  # =SUM(C2:C17) and =SUM(C23:C39)
 LABELS = {"p": "Paid", "un": "Unpaid"}
+# What each order says, read by hand; "ripe" and "all ripe" are the whole NUMBER.
+KINDS = {"1 ripe 1 unripe": (1, 1), "5 ripe 5 unripe": (5, 5), "2 ripe 1 unripe": (2, 1)}
 
 
 def _field(label: str, kind: str, column: str | None, **extra) -> dict:
@@ -39,6 +41,7 @@ def _field(label: str, kind: str, column: str | None, **extra) -> dict:
 
 def design() -> dict:
     sheet = {"source_file": FILE, "source_sheet": SHEET}
+    total = {"count_total_column": "NUMBER"}
     out = proposal(
         "A small plantain chips business taking preorders: who ordered, their room, how many "
         "packs, ripe or unripe (or a jar), and whether they paid.",
@@ -63,6 +66,8 @@ def design() -> dict:
                     _field("Room", "text", "ROOM"),
                     _field("Packs", "integer", "NUMBER", role="quantity"),
                     _field("Order details", "text", "ORDER"),
+                    _field("Ripe", "integer", "ORDER", count_word="ripe") | total,
+                    _field("Unripe", "integer", "ORDER", count_word="unripe") | total,
                     _field(
                         "Payment",
                         "enum",
@@ -91,6 +96,9 @@ def rows() -> dict[str, list[dict]]:
         if n in TOTALS_ROWS or not any(v not in (None, "") for v in row):
             continue
         name, room, number, order, paid = row
+        ripe, unripe = KINDS.get(order, (None, None))
+        if order in ("ripe", "all ripe"):
+            ripe, unripe = number, 0
         out.append(
             {
                 "#row": n,
@@ -98,6 +106,8 @@ def rows() -> dict[str, list[dict]]:
                 "ROOM": room,
                 "NUMBER": number,
                 "ORDER": order,
+                "Ripe": ripe,
+                "Unripe": unripe,
                 "Column 5": LABELS[str(paid).strip().lower()],
             }
         )
@@ -120,7 +130,8 @@ def main() -> None:
             "business_type": "restaurant",
             "description": "I sell plantain chips to students on campus by preorder. People "
             "order ripe or unripe chips (or a mix), some buy a jar. I note their room, how "
-            "many packs, and p for paid or un for unpaid.",
+            "many packs, and p for paid or un for unpaid. The "
+            "short list on the right is separate from the preorders, leave it out.",
             "quick_facts": [],
             "currency": "NGN",
         },

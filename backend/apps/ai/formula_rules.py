@@ -44,6 +44,8 @@ class _Resolver:
         # (sheet, column) -> fields fed by it, in design order.
         self.columns: dict[tuple[str, str], list[str]] = {}
         for m in document["source_mappings"]:
+            if m.get("count"):
+                continue  # a number read from the column's words, not the column itself
             self.columns.setdefault((_norm(m.get("sheet")), _norm(m["column"])), []).append(
                 m["field"]
             )
@@ -600,7 +602,7 @@ def _source_columns(resolver: _Resolver, table: dict[str, Any]) -> dict[str, str
     return {
         own[m["field"]]: m["column"]
         for m in resolver.doc["source_mappings"]
-        if m["field"] in own and m.get("column")
+        if m["field"] in own and m.get("column") and not m.get("count")
     }
 
 
